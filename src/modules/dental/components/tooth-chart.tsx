@@ -24,6 +24,7 @@ import {
 } from "@/modules/dental/tooth-status";
 import { ToothEditor } from "@/modules/dental/components/tooth-editor";
 import { CONDITION_DOT, ENDO_BAR, SOUND_CLASS, STATUS_CLASS } from "@/modules/dental/components/tooth-colors";
+import { ToothGlyph, isUpperTooth } from "@/modules/dental/components/tooth-glyph";
 
 function toneFor(status?: ToothStatus): string {
   if (status === "sound") return SOUND_CLASS;
@@ -55,29 +56,12 @@ function ToothCell({
   // abbreviation and the note dot, and a bar survives a mono thermal print where a
   // colour would not.
   const endoMark = endo ? ENDO_BAR : "";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
-      aria-label={`Tooth ${n}${t ? `: ${toothLabel(t)}` : ""}${
-        tooth?.note?.trim() ? `. Note: ${tooth.note.trim()}` : ""
-      }`}
-      title={
-        (t ? `${n}: ${toothLabel(t)}${t.surfaces?.length ? ` (${t.surfaces.join("")})` : ""}` : n) +
-        (tooth?.note?.trim() ? `\n${tooth.note.trim()}` : "")
-      }
-      className={cn(
-        "flex w-8 shrink-0 flex-col items-center rounded-md border py-1 text-[10px] leading-tight transition-colors",
-        toneFor(status),
-        endoMark,
-        onClick && "cursor-pointer hover:ring-1 hover:ring-primary/50",
-        selected && "ring-2 ring-primary",
-      )}
-    >
-      <span className="tabular-nums opacity-60">{n}</span>
-      <span className="min-h-3 font-semibold">
-        {abbr || " "}
+  const upper = isUpperTooth(n);
+  const number = <span className="tabular-nums opacity-60">{n}</span>;
+  const marks = (
+    <span className="flex min-h-[1.1rem] flex-col items-center justify-center">
+      <span className="font-semibold">
+        {abbr}
         {/* A dot marks a tooth carrying a note, so the grid shows there is more to
             read without the note needing to fit in an 8px-wide cell. */}
         {tooth?.note?.trim() ? <span aria-hidden="true"> ·</span> : null}
@@ -91,6 +75,33 @@ function ToothCell({
           ))}
         </span>
       ) : null}
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      aria-label={`Tooth ${n}${t ? `: ${toothLabel(t)}` : ""}${
+        tooth?.note?.trim() ? `. Note: ${tooth.note.trim()}` : ""
+      }`}
+      title={
+        (t ? `${n}: ${toothLabel(t)}${t.surfaces?.length ? ` (${t.surfaces.join("")})` : ""}` : n) +
+        (tooth?.note?.trim() ? `\n${tooth.note.trim()}` : "")
+      }
+      className={cn(
+        "flex w-8 shrink-0 flex-col items-center gap-0.5 rounded-md border py-1 text-[10px] leading-tight transition-colors",
+        toneFor(status),
+        endoMark,
+        onClick && "cursor-pointer hover:ring-1 hover:ring-primary/50",
+        selected && "ring-2 ring-primary",
+      )}
+    >
+      {/* Upper teeth read number, tooth (roots up), marks; lower teeth the other way
+          round, so the crowns of both arches face the bite line between them. */}
+      {upper ? number : marks}
+      <ToothGlyph n={n} status={status} endo={endo} />
+      {upper ? marks : number}
     </button>
   );
 }
