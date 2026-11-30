@@ -5,6 +5,7 @@ import { SelectField } from "@/core/ui/select-field";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Plus, Trash2, ClipboardList, Pencil, FileText, Printer, Download } from "lucide-react";
 import { WhatsAppShareButton } from "@/core/ui/whatsapp-share-button";
+import { ChartItemsInput } from "./chart-items-input";
 import { planWhatsAppText, type ShareParty } from "@/core/appointments/whatsapp-share";
 import { ConfirmDialog } from "@/core/ui/confirm-dialog";
 import { Button } from "@/core/ui/button";
@@ -83,7 +84,14 @@ export function TreatmentPlansCard({
   canEdit,
   canDelete,
   share = null,
+  modulesEnabled = [],
+  chart = null,
 }: {
+  /** The clinic's modules: a module with a chart puts a "pick on the chart" button in
+   *  the Teeth box (2026-11-30). */
+  modulesEnabled?: readonly string[];
+  /** The patient's chart, when the viewer may see it, so the picker shows its state. */
+  chart?: unknown;
   /** "Send on WhatsApp" as text from the person's own WhatsApp (2026-11-20); null = not offered. */
   share?: ShareParty | null;
   plans: PlanRow[];
@@ -280,6 +288,8 @@ export function TreatmentPlansCard({
                             <td colSpan={5} className="py-1.5">
                               <EditItemForm
                                 item={it}
+                                modulesEnabled={modulesEnabled}
+                                chart={chart}
                                 pending={pending}
                                 onCancel={() => setEditingItem(null)}
                                 onSave={(patch) =>
@@ -408,7 +418,7 @@ export function TreatmentPlansCard({
                   </div>
                 )}
 
-                {canEdit ? <AddItem planId={p.id} patientId={patientId} procedures={procedures} pending={pending} onRun={run} /> : null}
+                {canEdit ? <AddItem planId={p.id} patientId={patientId} procedures={procedures} pending={pending} onRun={run} modulesEnabled={modulesEnabled} chart={chart} /> : null}
               </li>
             );
           })}
@@ -465,7 +475,7 @@ export function TreatmentPlansCard({
   );
 }
 
-function AddItem({ planId, patientId, procedures, pending, onRun }: { planId: string; patientId: string; procedures: Proc[]; pending: boolean; onRun: (fn: () => Promise<{ ok?: true; error?: string }>, ok: string) => void }) {
+function AddItem({ planId, patientId, procedures, pending, onRun, modulesEnabled, chart }: { planId: string; patientId: string; procedures: Proc[]; pending: boolean; onRun: (fn: () => Promise<{ ok?: true; error?: string }>, ok: string) => void; modulesEnabled: readonly string[]; chart: unknown }) {
   const [procId, setProcId] = useState("");
   const [tooth, setTooth] = useState("");
   const [qty, setQty] = useState("1");
@@ -493,17 +503,17 @@ function AddItem({ planId, patientId, procedures, pending, onRun }: { planId: st
         placeholder="Add procedure…"
         className="h-8 w-52"
       />
-      <Input
+      <ChartItemsInput
         value={tooth}
-        onChange={(e) => {
-          const next = e.target.value;
+        onChange={(next) => {
           setTooth(next);
           if (!qtyTouched) setQty(String(Math.max(1, next.split(/[\s,;/]+/).filter(Boolean).length)));
         }}
-        aria-label="Tooth or teeth"
+        modulesEnabled={modulesEnabled}
+        chart={chart}
+        ariaLabel="Tooth or teeth"
         placeholder="Teeth: 47, 48, 53"
-        maxLength={150}
-        className="h-7 w-36"
+        className="h-7 w-44"
       />
       <Input
         aria-label="Quantity"
@@ -562,9 +572,13 @@ function EditItemForm({
   pending,
   onSave,
   onCancel,
+  modulesEnabled,
+  chart,
 }: {
   item: PlanItemRow;
   pending: boolean;
+  modulesEnabled: readonly string[];
+  chart: unknown;
   onSave: (patch: {
     tooth: string | null;
     quantity: number;
@@ -590,7 +604,7 @@ function EditItemForm({
       <span className="w-full text-xs font-medium">{item.name}</span>
       <label className="block space-y-1">
         <span className="block text-xs text-muted-foreground">Teeth</span>
-        <Input value={tooth} onChange={(e) => changeTeeth(e.target.value)} placeholder="47, 48, 53" maxLength={150} className="h-8 w-36" />
+        <ChartItemsInput value={tooth} onChange={changeTeeth} modulesEnabled={modulesEnabled} chart={chart} placeholder="47, 48, 53" ariaLabel="Teeth" className="h-8 w-44" />
       </label>
       <label className="block space-y-1">
         <span className="block text-xs text-muted-foreground">Qty</span>

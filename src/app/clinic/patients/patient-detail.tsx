@@ -1017,6 +1017,8 @@ export async function PatientDetail({
           <CardContent>
             <TreatmentPlansCard
               share={share}
+              modulesEnabled={modulesEnabled}
+              chart={currentChart}
               plans={plans}
               procedures={planProcedures}
               doctors={planDoctors}

@@ -183,7 +183,7 @@ function AddProcedureForm({ templatesAvailable }: { templatesAvailable: boolean 
             name="price"
             type="number"
             min={0}
-            step={100}
+            step={1}
             placeholder="0"
             className="w-32"
             required
@@ -264,7 +264,7 @@ function ProcedureRow({
           name="price"
           type="number"
           min={0}
-          step={100}
+          step={1}
           defaultValue={procedure.price}
           aria-label="Price"
           className="w-28"

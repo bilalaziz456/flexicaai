@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { Download, FileText, Pencil, Pill, Plus, Printer, Trash2 } from "lucide-react";
+import { Download, FileText, MessageCircle, Pencil, Pill, Plus, Printer, Trash2 } from "lucide-react";
 import { Badge } from "@/core/ui/badge";
 import { Button, buttonVariants } from "@/core/ui/button";
 import { ConfirmDialog } from "@/core/ui/confirm-dialog";
@@ -21,7 +21,7 @@ import { checkPrescription, describePrescriptionItem, type PrescriptionItem, typ
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { MedicineRow, type MedicineOption } from "./medicine-row";
 import { WhatsAppShareButton } from "@/core/ui/whatsapp-share-button";
-import { prescriptionWhatsAppText, type ShareParty } from "@/core/appointments/whatsapp-share";
+import { prescriptionWhatsAppText, whatsAppChatUrl, type ShareParty } from "@/core/appointments/whatsapp-share";
 import { deletePrescriptionAction, savePrescriptionAction } from "./prescription-actions";
 
 export type TypedPrescription = {
@@ -46,6 +46,15 @@ export type GeneratedPrescription = {
 };
 
 type Option = { value: string; label: string };
+
+/** A prescription's medicines as message lines ("Augmentin 625mg · 1+0+1 · 5 days"). */
+function medicineLines(items: readonly PrescriptionItem[]): string[] {
+  return items
+    .filter((it) => it.name?.trim())
+    .map((it) => [`${it.name}${it.dose ? ` ${it.dose}` : ""}`, describePrescriptionItem(it), it.note].filter(Boolean).join(" · "));
+}
+const ymdLabel = (ymd: string) =>
+  new Date(`${ymd}T12:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 // A new line starts at "After meal" (owner's call); the desk picks None to drop it.
 // Meal timing starts at None (owner's call, 2026-10-21).
@@ -159,10 +168,7 @@ export function PrescriptionsCard({
                         text={prescriptionWhatsAppText(share, {
                           date: r.t.dateLabel,
                           doctor: r.t.doctorName,
-                          lines: r.t.items.map((it) => {
-                            const d = describePrescriptionItem(it);
-                            return [`${it.name}${it.dose ? ` ${it.dose}` : ""}`, d, it.note].filter(Boolean).join(" · ");
-                          }),
+                          lines: medicineLines(r.t.items),
                           notes: r.t.notes,
                         })}
                       />
@@ -256,6 +262,7 @@ export function PrescriptionsCard({
           defaults={defaults}
           allergies={allergies}
           medicineSuggestions={medicineSuggestions}
+          share={share}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -271,8 +278,11 @@ function PrescriptionDialog({
   defaults,
   allergies,
   medicineSuggestions,
+  share,
   onClose,
 }: {
+  /** Set → a "Save & send WhatsApp" button (2026-11-30). */
+  share: ShareParty | null;
   patientId: string;
   existing: TypedPrescription | null;
   doctors: Option[];
@@ -304,13 +314,13 @@ function PrescriptionDialog({
   const fieldProblem = (f: RxProblem["field"]) => problems.find((p) => p.field === f)?.message ?? null;
   const lineProblem = (i: number) => problems.find((p) => p.field === "line" && p.line === i)?.message ?? null;
 
-  const save = (then: "close" | "view" | "download") => {
+  const save = (then: "close" | "view" | "download" | "whatsapp") => {
     const found = checkPrescription({ doctorId, prescribedOn: date, items, notes }, defaults.date);
     setProblems(found);
     setError(null);
     if (found.length > 0) return;
     // Opened NOW, inside the click, so the browser does not block it as a pop-up.
-    const win = then === "view" ? window.open("", "_blank") : null;
+    const win = then === "view" || then === "whatsapp" ? window.open("", "_blank") : null;
     start(async () => {
       const r = await savePrescriptionAction(existing?.id ?? null, {
         patientId,
@@ -327,6 +337,19 @@ function PrescriptionDialog({
       }
       toast.success(existing ? "Prescription updated." : "Prescription saved.");
       if (r.id && then === "view" && win) win.location.href = `/api/rx/${r.id}`;
+      // Save & send WhatsApp: the patient's chat in the person's own WhatsApp, with the
+      // prescription just saved typed in (2026-11-30).
+      if (then === "whatsapp" && win && share) {
+        win.location.href = whatsAppChatUrl(
+          share.phone,
+          prescriptionWhatsAppText(share, {
+            date: ymdLabel(date),
+            doctor: doctors.find((d) => d.value === doctorId)?.label ?? null,
+            lines: medicineLines(items as PrescriptionItem[]),
+            notes: notes.trim() || null,
+          }),
+        );
+      }
       if (r.id && then === "download") {
         const a = document.createElement("a");
         a.href = `/api/rx/${r.id}?download=1`;
@@ -357,6 +380,11 @@ function PrescriptionDialog({
           <Button type="button" variant="outline" onClick={() => save("view")} disabled={pending}>
             <FileText className="size-4" aria-hidden="true" /> Save &amp; view
           </Button>
+          {share ? (
+            <Button type="button" variant="outline" onClick={() => save("whatsapp")} disabled={pending}>
+              <MessageCircle className="size-4" aria-hidden="true" /> Save &amp; send WhatsApp
+            </Button>
+          ) : null}
           {/* The one used most: the desk saves and hands over or sends the PDF. */}
           <Button type="button" onClick={() => save("download")} disabled={pending}>
             <Download className="size-4" aria-hidden="true" /> {pending ? "Saving…" : "Save & download"}

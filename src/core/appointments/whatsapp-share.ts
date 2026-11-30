@@ -6,6 +6,9 @@
  * (`scripts/test-whatsapp-share.ts`).
  */
 
+/** On a saved page's address: "Save & send WhatsApp" was pressed — open the chat. */
+export const WHATSAPP_ARRIVAL_PARAM = "wa";
+
 export type AppointmentShare = {
   patientName: string;
   clinicName: string;

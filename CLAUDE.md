@@ -400,6 +400,10 @@ are in `.env.example`.
   button is on each prescription and treatment plan on the patient's page
   (`core/ui/whatsapp-share-button.tsx`). Text only — a website cannot attach a file to a
   WhatsApp chat; the owner chose text over a link to the PDF.
+  **Save & send WhatsApp** (owner, 2026-11-30) on New appointment, New invoice and the
+  prescription form: saves, then opens that chat. A browser opens a tab only from a
+  click, so the click opens a placeholder tab and the saved page points it at the chat
+  (`core/ui/whatsapp-on-arrival.tsx`, `?wa=1`); without the tab it asks with one button.
   The appointments list and its printout run day by day in appointment-number order
   — those still to be seen first, then completed / cancelled / no-show — (time breaks
   ties; visits with no doctor, so no number, come last in each group).

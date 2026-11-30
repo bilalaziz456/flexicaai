@@ -2,8 +2,9 @@
 
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
 import { ActionForm } from "@/core/ui/action-form";
-import { startTransition, useActionState, useRef, useState } from "react";
-import { Check, Minus, Plus, Printer, Search, X } from "lucide-react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { Check, MessageCircle, Minus, Plus, Printer, Search, X } from "lucide-react";
+import { closeWhatsAppTab, openWhatsAppTab } from "@/core/ui/whatsapp-on-arrival";
 import { cn } from "@/core/lib/utils";
 import {
   createAppointment,
@@ -112,7 +113,11 @@ export function NewAppointmentForm({
   invoiceMode = false,
   canTakePayment = false,
   chargesEnabled = false,
+  canSendWhatsapp = false,
 }: {
+  /** Create mode: a "Save & send WhatsApp" button (owner, 2026-11-30) — saves, then
+   *  opens the patient's chat in the person's own WhatsApp with it typed in. */
+  canSendWhatsapp?: boolean;
   /** May change a procedure's or service's price on this bill (`bill_price:edit`).
    *  Without it the price is shown, not editable; the server ignores a typed one too. */
   canChangePrice?: boolean;
@@ -514,6 +519,11 @@ export function NewAppointmentForm({
   // object each time the action settles, so this bumps even for an identical
   // error message on a second attempt.
   useActionToast(state, { saved: invoiceMode ? "Invoice saved." : "Changes saved.", error: true });
+  // The save did not go through (an error, or the same-day question): close the tab
+  // "Save & send WhatsApp" opened. A window is an external thing, so an effect.
+  useEffect(() => {
+    if (state.error || state.duplicate) closeWhatsAppTab();
+  }, [state]);
 
   // Same-day duplicate: the action answered with a question instead of saving.
   // Open for THAT answer only — keyed on the state object's identity, so closing it
@@ -541,11 +551,30 @@ export function NewAppointmentForm({
       <Printer aria-hidden="true" /> {pending ? "Saving…" : `Save & print ${k === "thermal" ? "thermal" : k.toUpperCase()}`}
     </Button>
   ));
+  const whatsappButton = () =>
+    canSendWhatsapp && !isEdit ? (
+      <Button
+        type="submit"
+        variant="outline"
+        name="then"
+        value="whatsapp"
+        disabled={pending || !scheduledAt}
+        onClick={() => {
+          thenRef.current = "whatsapp";
+          // Opened in the click — a browser will not open it after the save.
+          openWhatsAppTab();
+        }}
+      >
+        <MessageCircle aria-hidden="true" /> {pending ? "Saving…" : "Save & send WhatsApp"}
+      </Button>
+    ) : null;
   function bookAnyway() {
     if (!formRef.current) return;
     const fd = new FormData(formRef.current);
     fd.set("confirmDuplicate", "1");
     if (thenRef.current) fd.set("then", thenRef.current);
+    // "Book anyway" is a click, so the WhatsApp tab may be opened again here.
+    if (thenRef.current === "whatsapp") openWhatsAppTab();
     setDismissedDuplicate(state);
     startTransition(() => formAction(fd));
   }
@@ -1381,7 +1410,7 @@ export function NewAppointmentForm({
               inputMode="numeric"
               min={0}
               max={discountType === "percent" ? MAX_DISCOUNT_PERCENT : undefined}
-              step={discountType === "percent" ? 1 : 50}
+              step={1}
               value={discountValue}
               onChange={(e) => {
                 // Digits only; allow empty so the field can be cleared. A percentage
@@ -1509,7 +1538,7 @@ export function NewAppointmentForm({
                           inputMode="numeric"
                           min={0}
                           max={shownSplitType === "percent" ? MAX_DISCOUNT_PERCENT : bill.appointmentDiscount || undefined}
-                          step={shownSplitType === "percent" ? 5 : 50}
+                          step={1}
                           value={shownSplitValue}
                           onChange={(e) => {
                             // Same clamp as the discount field above. Typing a part
@@ -1638,6 +1667,7 @@ export function NewAppointmentForm({
           >
             {pending ? "Saving…" : "Save"}
           </Button>
+          {whatsappButton()}
           {printButtons()}
         </div>
       ) : !isEdit && chargesEnabled && printPapers.length > 0 ? (
@@ -1651,11 +1681,12 @@ export function NewAppointmentForm({
           >
             {pending ? "Scheduling…" : "Schedule appointment"}
           </Button>
+          {whatsappButton()}
           {printButtons()}
         </div>
       ) : (
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={pending || !scheduledAt}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={pending || !scheduledAt} onClick={() => (thenRef.current = "")}>
             {pending
               ? isEdit
                 ? "Saving…"
@@ -1666,6 +1697,7 @@ export function NewAppointmentForm({
                   : "Save changes"
                 : "Schedule appointment"}
           </Button>
+          {whatsappButton()}
         </div>
       )}
 

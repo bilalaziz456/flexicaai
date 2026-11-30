@@ -66,6 +66,7 @@ import {
 import { syncDiscountApprovals } from "@/core/appointments/approvals";
 import { scheduleItemsOnAppointment } from "@/core/patients/treatment-plans";
 import { AUTO_PRINT_ID_PARAM, AUTO_PRINT_PARAM } from "@/core/lib/print-papers";
+import { WHATSAPP_ARRIVAL_PARAM } from "@/core/appointments/whatsapp-share";
 import { randomUUID } from "node:crypto";
 import { revalidateFinance } from "@/app/clinic/finance-revalidate";
 import {
@@ -633,7 +634,10 @@ export async function createAppointment(
   const then = String(formData.get("then") ?? "");
   const paper = /^print:(thermal|a4|a5)$/.exec(then)?.[1];
   // A one-time id rides with it, so the page prints this request once only.
-  const printQuery = paper ? `&${AUTO_PRINT_PARAM}=${paper}&${AUTO_PRINT_ID_PARAM}=${randomUUID()}` : "";
+  const printQuery =
+    (paper ? `&${AUTO_PRINT_PARAM}=${paper}&${AUTO_PRINT_ID_PARAM}=${randomUUID()}` : "") +
+    // "Save & send WhatsApp" (2026-11-30): the page it lands on opens the chat.
+    (then === "whatsapp" ? `&${WHATSAPP_ARRIVAL_PARAM}=1` : "");
   if (asInvoice) {
     revalidatePath("/clinic/invoices");
     revalidateFinance();

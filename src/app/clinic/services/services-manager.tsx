@@ -146,7 +146,7 @@ function AddServiceForm() {
             name="price"
             type="number"
             min={0}
-            step={50}
+            step={1}
             placeholder="0"
             className="w-32"
             required
@@ -208,7 +208,7 @@ function ServiceRow({
           name="price"
           type="number"
           min={0}
-          step={50}
+          step={1}
           defaultValue={service.price}
           aria-label="Price"
           className="w-28"

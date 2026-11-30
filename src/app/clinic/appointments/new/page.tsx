@@ -49,6 +49,7 @@ export default async function ClinicNewAppointmentPage({
         preselectedDate={date && YMD.test(date) ? date : localDateStr(new Date())}
         canTakePayment={canTakePayment}
         canChangePrice={can(user, "bill_price", "edit")}
+        canSendWhatsapp={can(user, "whatsapp", "create")}
       />
     </>
   );

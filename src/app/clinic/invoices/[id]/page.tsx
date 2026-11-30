@@ -29,6 +29,7 @@ import { DownloadLink } from "@/core/ui/download-link";
 import { PrintLinks } from "@/core/ui/print-links";
 import { offeredPapers } from "@/core/lib/print-papers";
 import { appointmentWhatsAppLink } from "@/core/appointments/whatsapp-share-link";
+import { WhatsAppOnArrival } from "@/core/ui/whatsapp-on-arrival";
 import { formatDateTime12h } from "@/core/lib/date-time";
 import { PrintOnArrival } from "@/core/ui/print-on-arrival";
 
@@ -45,14 +46,14 @@ export default async function InvoicePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string }>;
+  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string; wa?: string }>;
 }) {
   const user = await requireWorkspace("billing");
   const { clinicId } = user;
   const clinic = await getClinic(clinicId);
   if (!clinicHasFeature(clinic?.featuresEnabled, "sales")) notFound();
   const { id } = await params;
-  const { created, printPaper, printId } = await searchParams;
+  const { created, printPaper, printId, wa } = await searchParams;
 
   const appt = await getAppointmentDetail(clinicId, id);
   if (!appt) notFound();
@@ -99,6 +100,11 @@ export default async function InvoicePage({
       <FlashToast message={created ? `Invoice ${invoice.label} created.` : null} params={["created"]} />
       {/* "Save & print <size>" on the New invoice form: print it now. */}
       {/* After any print here, back to the list (owner's call, 2026-11-06). */}
+      {/* "Save & send WhatsApp" on the New invoice form: open the patient's chat now. */}
+      <WhatsAppOnArrival
+        flag={wa}
+        url={wa === "1" && can(user, "whatsapp", "create") ? await appointmentWhatsAppLink(user.clinicId, id, true, "invoice") : null}
+      />
       <PrintOnArrival
         href={`/clinic/invoices/${id}/print`}
         paper={printPaper}

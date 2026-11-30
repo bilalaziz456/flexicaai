@@ -7,6 +7,7 @@ import type {
 import { DentalPatientChart, DentalVisitEditor } from "@/modules/dental/components/tooth-chart";
 import { DentalPerioChart, DentalPerioEditor } from "@/modules/dental/components/perio-chart";
 import { DentalToothEditor } from "@/modules/dental/components/tooth-editor";
+import { ToothIcon } from "@/modules/dental/components/tooth-glyph";
 import { seedFromNote as dentalSeedFromNote } from "@/modules/dental/seed-from-note";
 
 /**
@@ -24,6 +25,9 @@ export type ClinicalRecordUI = {
   PatientChart: ComponentType<PatientChartProps>;
   /** Controls for ONE charted item, for recording a treatment on it. */
   ItemEditor?: ComponentType<ChartItemEditorProps>;
+  /** The icon of "pick on the chart" beside a typed list of items (a treatment
+   *  plan's teeth) — a tooth, for dental. */
+  ItemIcon?: ComponentType<{ className?: string }>;
   /** Map a scribe draft note into suggested chart edits (pure). */
   seedFromNote: (note: unknown) => unknown;
   /** Optional periodontal chart components (view + edit). */
@@ -38,6 +42,7 @@ const CLINICAL_UI: Record<string, ClinicalRecordUI> = {
     VisitEditor: DentalVisitEditor,
     PatientChart: DentalPatientChart,
     ItemEditor: DentalToothEditor,
+    ItemIcon: ToothIcon,
     seedFromNote: dentalSeedFromNote,
     perio: { Chart: DentalPerioChart, Editor: DentalPerioEditor },
   },

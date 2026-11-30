@@ -32,7 +32,7 @@ export function AvgVisitValueForm({ value }: { value: number }) {
           name="avgVisitValue"
           type="number"
           min={0}
-          step={100}
+          step={1}
           defaultValue={value}
           className="h-8 w-40"
         />

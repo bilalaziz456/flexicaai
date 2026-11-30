@@ -29,7 +29,10 @@ export async function NewAppointmentPanel({
   invoiceMode = false,
   canTakePayment = false,
   canChangePrice = false,
+  canSendWhatsapp = false,
 }: {
+  /** A "Save & send WhatsApp" button — `whatsapp:create` (2026-11-30). */
+  canSendWhatsapp?: boolean;
   clinicId: string;
   backHref: string;
   /** Start with this patient chosen (from "Book" on a patient row). */
@@ -107,6 +110,7 @@ export async function NewAppointmentPanel({
             preselectedTime={preselectedTime}
             invoiceMode={invoiceMode}
             canTakePayment={canTakePayment}
+            canSendWhatsapp={canSendWhatsapp}
             planItems={
               preselectedPatientId
                 ? await getBookablePlanItems(clinicId, preselectedPatientId)

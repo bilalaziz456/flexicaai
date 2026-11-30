@@ -35,6 +35,7 @@ export default async function NewInvoicePage({
       <NewAppointmentPanel
       clinicId={user.clinicId}
       canChangePrice={can(user, "bill_price", "edit")}
+      canSendWhatsapp={can(user, "whatsapp", "create")}
       backHref="/clinic/invoices"
       invoiceMode
       preselectedPatientId={patientId}

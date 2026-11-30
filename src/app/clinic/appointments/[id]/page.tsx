@@ -2,6 +2,11 @@ import { requireWorkspace } from "@/core/auth/user";
 import { AppointmentDetail } from "@/app/clinic/appointments/appointment-detail";
 import { FlashToast } from "@/core/ui/toast";
 import { PrintOnArrival } from "@/core/ui/print-on-arrival";
+import { WhatsAppOnArrival } from "@/core/ui/whatsapp-on-arrival";
+import { appointmentWhatsAppLink } from "@/core/appointments/whatsapp-share-link";
+import { getClinic } from "@/core/clinics/get-clinic";
+import { clinicHasFeature } from "@/core/lib/features";
+import { can } from "@/core/auth/permissions";
 
 /** Clinic workspace: open an appointment to manage it (needs `appointments`). */
 export default async function ClinicAppointmentDetailPage({
@@ -9,9 +14,10 @@ export default async function ClinicAppointmentDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string }>;
+  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string; wa?: string }>;
 }) {
-  const { clinicId } = await requireWorkspace("appointments");
+  const user = await requireWorkspace("appointments");
+  const { clinicId } = user;
   const { id } = await params;
   const sp = await searchParams;
   return (
@@ -26,6 +32,19 @@ export default async function ClinicAppointmentDetailPage({
       <FlashToast message={sp.created ? "Appointment scheduled." : null} />
       {/* "Save & print <size>" on the booking form: print its invoice now. */}
       {/* Then back to the list, as after any print here (owner's call, 2026-11-06). */}
+      {/* "Save & send WhatsApp" on the booking form: open the patient's chat now. */}
+      <WhatsAppOnArrival
+        flag={sp.wa}
+        url={
+          sp.wa === "1" && can(user, "whatsapp", "create")
+            ? await appointmentWhatsAppLink(
+                clinicId,
+                id,
+                clinicHasFeature((await getClinic(clinicId))?.featuresEnabled, "sales") && can(user, "billing", "view"),
+              )
+            : null
+        }
+      />
       <PrintOnArrival
         href={`/clinic/appointments/${id}/invoice`}
         paper={sp.printPaper}

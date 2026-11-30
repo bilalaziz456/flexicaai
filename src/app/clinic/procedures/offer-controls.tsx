@@ -274,7 +274,7 @@ export function OfferDialog({
             type="number"
             min={1}
             max={type === "percent" ? 100 : undefined}
-            step={type === "percent" ? 1 : 50}
+            step={1}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={type === "percent" ? "e.g. 10" : "e.g. 500"}

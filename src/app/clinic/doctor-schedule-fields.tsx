@@ -270,7 +270,7 @@ export function DoctorScheduleFields({
             name="fee"
             type="number"
             min={0}
-            step={100}
+            step={1}
             value={fee}
             onChange={(e) => setFee(e.target.value)}
             className="w-40"

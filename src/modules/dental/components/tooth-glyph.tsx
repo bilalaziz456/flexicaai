@@ -92,3 +92,14 @@ export function ToothGlyph({ n, status, endo }: { n: string; status?: ToothStatu
     </svg>
   );
 }
+
+/** A molar, as the icon of the "pick teeth on the chart" button (2026-11-30). */
+export function ToothIcon({ className }: { className?: string }) {
+  const s = SHAPES.molar;
+  return (
+    <svg viewBox="0 0 20 32" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round">
+      <path d={s.root} />
+      <path d={s.crown} />
+    </svg>
+  );
+}
