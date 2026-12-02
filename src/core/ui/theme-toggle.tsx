@@ -25,7 +25,12 @@ const OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", Icon: Moon },
 ];
 
-export function ThemeToggle({ initial }: { initial: ThemePreference }) {
+/**
+ * `labelled` is the Account settings form: each choice spelled out, with a tap
+ * target big enough for a finger. The compact icon-only switch is kept for the
+ * placeholder panels. (Owner, 2026-12-03: the choice moved off the top bar.)
+ */
+export function ThemeToggle({ initial, labelled = false }: { initial: ThemePreference; labelled?: boolean }) {
   const [theme, setTheme] = useState<ThemePreference>(initial);
 
   function choose(pref: ThemePreference) {
@@ -47,7 +52,10 @@ export function ThemeToggle({ initial }: { initial: ThemePreference }) {
 
   return (
     <div
-      className="inline-flex items-center gap-0.5 rounded-full border bg-card p-0.5"
+      className={cn(
+        "inline-flex items-center rounded-full border bg-card p-0.5",
+        labelled ? "flex-wrap gap-1 rounded-xl p-1" : "gap-0.5",
+      )}
       role="group"
       aria-label="Theme"
     >
@@ -56,16 +64,18 @@ export function ThemeToggle({ initial }: { initial: ThemePreference }) {
           key={value}
           type="button"
           onClick={() => choose(value)}
-          aria-label={label}
+          aria-label={labelled ? undefined : label}
           aria-pressed={theme === value}
-          title={label}
+          title={labelled ? undefined : label}
           className={cn(
-            "flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:text-foreground",
+            "flex items-center justify-center text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:text-foreground",
+            labelled ? "min-h-10 gap-2 rounded-lg px-4 text-sm font-medium" : "size-7 rounded-full",
             theme === value &&
               "bg-primary text-primary-foreground hover:text-primary-foreground",
           )}
         >
-          <Icon className="size-4" />
+          <Icon className="size-4" aria-hidden="true" />
+          {labelled ? label : null}
         </button>
       ))}
     </div>

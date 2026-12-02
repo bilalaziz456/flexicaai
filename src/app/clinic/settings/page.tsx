@@ -19,6 +19,8 @@ import { PrintingForm } from "./printing-form";
 import { PublicContactForm } from "./public-contact-form";
 import { DiscountDefaultForm } from "./discount-default-form";
 import { discountDefaultOf } from "@/core/clinics/discount-default";
+import { getThemeCookie } from "@/core/theme/server";
+import { ThemeToggle } from "@/core/ui/theme-toggle";
 
 function initialsOf(name: string): string {
   return name
@@ -36,7 +38,7 @@ function initialsOf(name: string): string {
  */
 export default async function ClinicSettingsPage() {
   const current = await requireWorkspace();
-  const u = await getMyProfile(current.id);
+  const [u, theme] = await Promise.all([getMyProfile(current.id), getThemeCookie()]);
   if (!u) return null;
 
   const displayName = u.fullName ?? u.username;
@@ -52,7 +54,7 @@ export default async function ClinicSettingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Settings</h1>
-        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">Your profile and password.</p>
+        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">Your profile, password and appearance.</p>
       </div>
 
       <Card>
@@ -88,6 +90,20 @@ export default async function ClinicSettingsPage() {
                 : "Your login username is managed by your clinic admin."
             }
           />
+        </CardContent>
+      </Card>
+
+      {/* Light / Dark / System lives here, not on the top bar (owner, 2026-12-03): it is
+          chosen once, and it is personal, so it sits with the person's own settings. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>
+            Light, dark, or follow this device&apos;s setting. Saved to your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemeToggle initial={theme} labelled />
         </CardContent>
       </Card>
 

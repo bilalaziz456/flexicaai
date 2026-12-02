@@ -20,6 +20,8 @@ import {
 } from "@/core/ui/account-forms";
 import { vocabularyLabel } from "@/core/db/vocabulary-cache";
 import { countOtherSessions } from "@/core/auth/session";
+import { getThemeCookie } from "@/core/theme/server";
+import { ThemeToggle } from "@/core/ui/theme-toggle";
 
 /** Account settings — any signed-in user manages their own profile, picture and
  * password. Standalone (not inside a panel); reached from the identity pill. */
@@ -27,9 +29,10 @@ export default async function AccountPage() {
   const current = await requireUser();
   // Account settings are ACL-gated for super-admins (Feature 9); clinic staff pass.
   if (!canUseAccount(current, "view")) redirect(ROLE_HOME_ROUTE[current.role]);
-  const [u, otherSessions] = await Promise.all([
+  const [u, otherSessions, theme] = await Promise.all([
     getMyProfile(current.id),
     countOtherSessions(current.id),
+    getThemeCookie(),
   ]);
   if (!u) return null;
 
@@ -94,6 +97,18 @@ export default async function AccountPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>
+            Light, dark, or follow this device&apos;s setting. Saved to your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemeToggle initial={theme} labelled />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

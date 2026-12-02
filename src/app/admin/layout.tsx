@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { requireRole } from "@/core/auth/user";
 import { adminCapabilitySet } from "@/core/auth/admin-permissions";
-import { getThemeCookie } from "@/core/theme/server";
 import { displayStaffName, staffInitials } from "@/core/types/auth";
 import { AdminShell } from "@/app/admin/admin-shell";
 
@@ -17,7 +16,6 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   const user = await requireRole("super_admin");
-  const theme = await getThemeCookie();
 
   return (
     <AdminShell
@@ -26,7 +24,6 @@ export default async function AdminLayout({
       userInitials={staffInitials(user.fullName, user.username)}
       accountHref="/admin/account"
       avatarVersion={user.avatarKey ?? "none"}
-      theme={theme}
       adminCapabilities={[...adminCapabilitySet(user)]}
     >
       {children}

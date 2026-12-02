@@ -20,8 +20,6 @@ import { ArrowLeft, ChevronRight, LogOut, Menu, UserRound, X } from "lucide-reac
 import { signOut } from "@/core/auth/actions";
 import { Logo } from "@/core/ui/logo";
 import { NotificationBell } from "@/core/ui/notification-bell";
-import { ThemeToggle } from "@/core/ui/theme-toggle";
-import type { ThemePreference } from "@/core/theme/theme";
 import { cn } from "@/core/lib/utils";
 import {
   isNavGroup as isGroup,
@@ -97,7 +95,6 @@ export type PanelShellProps = {
   avatarVersion?: string;
   /** Initial unread notification count (server-rendered so the badge has no flash). */
   notificationCount?: number;
-  theme: ThemePreference;
   /** Clinic features that are on, keyed by the `feature` a nav item declares (e.g.
    *  `{ sales: true, finance: false }`). An item naming a feature that isn't true
    *  here is hidden. */
@@ -135,7 +132,6 @@ export function PanelShell({
   accountHref = "/account",
   avatarVersion = "none",
   notificationCount = 0,
-  theme,
   features,
   gates,
   accessibleResources,
@@ -471,7 +467,9 @@ export function PanelShell({
             />
           </Suspense>
         ) : null}
-        {/* ---- Desktop top bar (clinic name left; theme + profile top-right) ---- */}
+        {/* ---- Desktop top bar (clinic name left; profile top-right) ----
+            The Light / Dark / System choice is not up here: it lives on the person's
+            Account settings page (owner, 2026-12-03), in every view. */}
         <header className="hidden items-center justify-between gap-4 border-b border-border/70 px-6 py-2.5 md:flex">
         {/* Where you are, then whose data you are looking at. The clinic name alone
             answered the second question and left the first to the sidebar, which meant
@@ -502,11 +500,10 @@ export function PanelShell({
           </span>
         </div>
         {searchBox ? (
-          <div className="mx-auto w-full max-w-sm shrink-0">{searchBox}</div>
+          <div className="mx-auto w-full max-w-sm min-w-0 shrink">{searchBox}</div>
         ) : null}
         <div className="flex shrink-0 items-center gap-1.5">
           <NotificationBell initialUnread={notificationCount} />
-          <ThemeToggle initial={theme} />
           <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
           <Link
             href={accountHref}
@@ -554,7 +551,6 @@ export function PanelShell({
           <Link href={accountHref} aria-label="Account settings" className="rounded-full p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <SelfAvatar key={avatarVersion} version={avatarVersion} initials={userInitials} className="size-7" />
           </Link>
-          <ThemeToggle initial={theme} />
           <form action={signOut}>
             <button
               type="submit"

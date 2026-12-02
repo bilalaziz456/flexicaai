@@ -12,7 +12,6 @@ import { getClinic } from "@/core/clinics/get-clinic";
 import { getAccountManagerContact, isRecentAssignment } from "@/core/clinics/account-manager";
 import { getClinicBalanceSummary } from "@/core/admin/billing";
 import { listActiveForClinic } from "@/core/admin/announcements";
-import { getThemeCookie } from "@/core/theme/server";
 import { clinicHasFeature } from "@/core/lib/features";
 import { getUnreadCount } from "@/core/notifications/in-app";
 import { accessibleResourceIds, can } from "@/core/auth/permissions";
@@ -48,9 +47,8 @@ export default async function ClinicLayout({
   //
   // The announcements read is fetched here but RENDERED further down, where the notice
   // order is decided: the impersonation banner has to come first.
-  const [clinic, theme, unread, announcements] = await Promise.all([
+  const [clinic, unread, announcements] = await Promise.all([
     getClinic(user.clinicId),
-    getThemeCookie(),
     getUnreadCount(user.clinicId, user.id),
     listActiveForClinic(user.clinicId, user.role),
   ]);
@@ -217,7 +215,6 @@ export default async function ClinicLayout({
       accountHref="/clinic/settings"
       avatarVersion={user.avatarKey ?? "none"}
       notificationCount={unread}
-      theme={theme}
       // Keyed by what the nav items declare, so adding a gated page is a change to
       // nav.ts alone (ADR-019).
       features={{
