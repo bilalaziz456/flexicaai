@@ -2079,3 +2079,56 @@ select:-webkit-autofill {
     display: block;
   }
 }
+
+/* ─── Sign-in screens (owner, 2026-12-03: "more aesthetic, modern, some animation") ─── */
+/*
+   CSS only: no script runs for it, so nothing can delay or break signing in, and the
+   public pages' CSP needs no change. Everything here moves slowly and stops entirely
+   for someone whose device asks for reduced motion. */
+@keyframes auth-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(7%, -5%) scale(1.08); }
+  66% { transform: translate(-6%, 6%) scale(0.94); }
+}
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes auth-float {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.7; }
+  88% { opacity: 0.7; }
+  100% { transform: translateY(-105vh); opacity: 0; }
+}
+/* The heartbeat line draws itself, holds, and draws again (pathLength = 100). */
+@keyframes auth-ecg {
+  0% { stroke-dashoffset: 100; }
+  55%, 75% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+@utility auth-ecg {
+  stroke-dasharray: 100;
+  animation: auth-ecg 3.2s ease-in-out infinite;
+}
+@keyframes auth-pulse-ring {
+  0% { transform: scale(0.85); opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@utility auth-drift {
+  animation: auth-drift 22s ease-in-out infinite;
+}
+@utility auth-rise {
+  animation: auth-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility auth-float {
+  animation: auth-float linear infinite;
+}
+@utility auth-pulse-ring {
+  animation: auth-pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-drift, .auth-float, .auth-pulse-ring { animation: none; }
+  .auth-ecg { animation: none; stroke-dashoffset: 0; }
+  .auth-rise { animation: none; opacity: 1; transform: none; }
+  .auth-float { display: none; }
+}
