@@ -21,7 +21,9 @@ export function Hero() {
       {/* Keeps the headline side calm over the scene. */}
       <div className="pointer-events-none absolute inset-y-0 left-0 -z-[5] hidden w-[52%] bg-gradient-to-r from-navy-900 via-navy-900/70 to-transparent lg:block" aria-hidden />
 
-      <Container className="pointer-events-none relative flex flex-col pb-16 pt-32 sm:pt-36 lg:min-h-svh lg:justify-center lg:pb-24 lg:pt-28">
+      {/* Tablet (md–lg): copy and scene side by side, like the computer, instead of the
+          phone's stack with the scene a screen below (owner, 2026-12-04). */}
+      <Container className="pointer-events-none relative flex flex-col pb-14 pt-28 sm:pt-36 md:max-lg:grid md:max-lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] md:max-lg:items-center md:max-lg:gap-8 md:max-lg:pb-16 md:max-lg:pt-32 lg:min-h-svh lg:justify-center lg:pb-24 lg:pt-28">
         <div className="pointer-events-auto max-w-[640px]">
           <p className="eyebrow sharpen flex items-center gap-3 text-teal-glow">
             <span className="relative flex size-2" aria-hidden>
@@ -30,7 +32,7 @@ export function Hero() {
             </span>
             The intelligent clinic platform
           </p>
-          <h1 id="hero-title" className="text-display mt-6 text-white">
+          <h1 id="hero-title" className="text-display mt-6 text-white md:max-lg:text-[2.85rem]">
             {HEADLINE.map((w, i) => (
               <span key={i} className="sharpen inline-block" style={{ animationDelay: `${80 + i * 70}ms` }}>
                 {w === "Smarter" ? <span className="bg-gradient-to-r from-teal-glow to-teal bg-clip-text text-transparent">{w}</span> : w}
@@ -38,11 +40,11 @@ export function Hero() {
               </span>
             ))}
           </h1>
-          <p className="text-lead sharpen mt-7 max-w-[560px] text-slate-300" style={{ animationDelay: "650ms" }}>
+          <p className="text-lead sharpen mt-6 max-w-[560px] text-slate-300 sm:mt-7" style={{ animationDelay: "650ms" }}>
             From the first patient conversation to the final payment, FlexicaAI brings appointments, patient management,
             WhatsApp communication, AI-powered clinical documentation and clinic analytics together in one intelligent platform.
           </p>
-          <div className="sharpen mt-10 flex flex-wrap gap-3" style={{ animationDelay: "800ms" }}>
+          <div className="sharpen mt-8 grid gap-3 sm:mt-10 sm:flex sm:flex-wrap" style={{ animationDelay: "800ms" }}>
             <ButtonLink href="#book-demo" arrow>
               Book a Personalised Demo
             </ButtonLink>
@@ -50,9 +52,10 @@ export function Hero() {
               Explore the Platform
             </ButtonLink>
           </div>
-          <ul className="sharpen mt-12 flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem] text-slate-400" style={{ animationDelay: "950ms" }} aria-label="What FlexicaAI includes">
+          {/* Phone: one row that scrolls sideways (it wrapped into two ragged rows). */}
+          <ul className="no-scrollbar sharpen -mx-4 mt-9 flex gap-2 overflow-x-auto px-4 text-[0.85rem] text-slate-300 sm:mx-0 sm:mt-12 sm:flex-wrap sm:gap-x-5 sm:gap-y-2 sm:overflow-visible sm:px-0 sm:text-slate-400" style={{ animationDelay: "950ms" }} aria-label="What FlexicaAI includes">
             {MODULES.map((m) => (
-              <li key={m} className="flex items-center gap-2">
+              <li key={m} className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 ring-1 ring-white/15 sm:p-0 sm:ring-0">
                 <span className="size-1 rounded-full bg-teal" aria-hidden />
                 {m}
               </li>
@@ -62,7 +65,7 @@ export function Hero() {
         </div>
 
         {/* Phones and tablets: the static composition under the copy. */}
-        <div className="relative mx-auto mt-10 h-[min(108vw,520px)] w-full max-w-[560px] lg:hidden">
+        <div className="relative mx-auto mt-8 h-[min(92vw,440px)] w-full max-w-[560px] md:max-lg:mt-0 md:max-lg:h-[min(62vw,520px)] lg:hidden">
           <HeroVisual narrow />
         </div>
 

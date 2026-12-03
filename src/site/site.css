@@ -643,3 +643,13 @@ html:has(.flx-site)::-webkit-scrollbar-thumb,
   }
 }
 
+
+/* A sideways-scrolling row (hero chips, card rails on phones): it still scrolls by
+   touch and keyboard; only the bar is hidden, because a bar under a row of chips reads
+   as a rule, not a control. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

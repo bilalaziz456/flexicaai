@@ -147,7 +147,7 @@ export function SceneScribe() {
       <div className="relative motion-safe:lg:sticky motion-safe:lg:top-0 motion-safe:lg:flex motion-safe:lg:h-svh motion-safe:lg:items-center motion-safe:lg:overflow-hidden motion-safe:lg:pt-16">
         <div className="pointer-events-none absolute -right-40 top-1/4 size-[640px] rounded-full bg-[radial-gradient(circle,rgb(15_180_187/0.16),transparent_65%)]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 grid-dots-dark [mask-image:radial-gradient(ellipse_60%_70%_at_70%_50%,black,transparent)]" aria-hidden />
-        <Container className="relative py-24 motion-safe:lg:py-0">
+        <Container className="relative py-16 sm:py-24 motion-safe:lg:py-0">
           <div className="grid gap-14 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-16">
             <div>
               <Eyebrow dark>05 · AI Clinical Scribe</Eyebrow>
@@ -178,7 +178,7 @@ export function SceneScribe() {
             </div>
 
             <div ref={stage} className="relative grid gap-6 motion-safe:lg:block motion-safe:lg:h-[min(640px,calc(100svh-6rem))]">
-              <div data-stage="input" className="grid gap-4 motion-safe:lg:absolute motion-safe:lg:inset-x-0 motion-safe:lg:top-1/2 motion-safe:lg:-translate-y-1/2">
+              <div data-stage="input" className="grid gap-4 md:max-lg:grid-cols-2 md:max-lg:items-start motion-safe:lg:absolute motion-safe:lg:inset-x-0 motion-safe:lg:top-1/2 motion-safe:lg:-translate-y-1/2">
                 <RecorderCard />
                 <TranscriptCard />
               </div>

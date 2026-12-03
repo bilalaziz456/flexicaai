@@ -50,7 +50,7 @@ export default function ContactPage() {
       </Band>
 
       <Band tone="dark" labelledBy="where-title" ambient>
-        <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center">
+        <div className="grid gap-12 md:grid-cols-2 md:items-center md:gap-8 lg:gap-12">
           <div>
             <Eyebrow dark>Where we work</Eyebrow>
             <h2 id="where-title" className="text-h2 mt-5 text-white">

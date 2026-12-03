@@ -19,7 +19,7 @@ export const THREADS = [
 export function InboxWindow({ className }: { className?: string }) {
   return (
     <MockWindow title="WhatsApp · Patient conversations" className={cx("w-full", className)} bodyClassName="!p-0">
-      <div className="grid md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         {/* Thread list */}
         <div className="border-b border-mist-200 md:border-b-0 md:border-r">
           <div className="flex items-center gap-2 border-b border-mist-200 px-4 py-2.5 text-[12px] text-ink-mute">

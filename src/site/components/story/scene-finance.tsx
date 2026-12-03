@@ -60,7 +60,7 @@ export function SceneFinance() {
   useScrollScene(root, { desktop: (c) => build(c, true), mobile: (c) => build(c, false) });
 
   return (
-    <section ref={root} id="analytics" aria-labelledby="scene-finance-title" className="band-dark grain relative overflow-hidden py-24 lg:py-32">
+    <section ref={root} id="analytics" aria-labelledby="scene-finance-title" className="band-dark grain relative overflow-hidden py-16 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[600px] w-[1100px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,rgb(6_159_197/0.16),transparent_65%)]" aria-hidden />
       <Container className="relative">
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -97,7 +97,7 @@ export function SceneFinance() {
           </ol>
         </div>
 
-        <div data-dash className="mt-14 grid gap-4 lg:grid-cols-12">
+        <div data-dash className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-12">
           <KpiTiles className="lg:col-span-5" />
           <RevenueChart className="lg:col-span-7" />
           <PnlWaterfall className="lg:col-span-7" />

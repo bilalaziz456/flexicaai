@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ArrivalCard, PatientRecord } from "../mockups/clinic";
 import { MockWindow, Pill, SAMPLE } from "../mockups/frame";
+import { StepTabs } from "./step-tabs";
 import { Container, Eyebrow, SampleTag, cx } from "../ui";
 import { ClinicBus } from "./clinic-bus";
 import { useScrollScene } from "./motion";
@@ -13,6 +14,16 @@ import { gpuTier, useNearViewport, useWide } from "./webgl";
 const ClinicCanvas = dynamic(() => import("./clinic-scene"), { ssr: false });
 
 const noop = () => () => {};
+
+const STEPS = [
+  { id: "journey-arrival", label: "Arrival" },
+  { id: "journey-consultation", label: "Consultation" },
+  { id: "journey-note", label: "The note" },
+];
+
+/* A step tab's jump lands its pane just under the header and the pinned 3D stage. */
+const PANE_SCROLL =
+  "scroll-mt-[calc(4rem+min(56vw,300px)+1rem)] md:scroll-mt-[calc(4rem+min(44vw,400px)+1rem)]";
 
 function Points({ items }: { items: string[] }) {
   return (
@@ -156,11 +167,11 @@ export function SceneClinic() {
           <div className="absolute inset-y-0 right-0 w-[30%] bg-gradient-to-l from-[#eef4f9]/90 via-[#eef4f9]/50 to-transparent" />
         </div>
 
-        <Container className="relative py-24 motion-safe:lg:h-full motion-safe:lg:py-0 motion-safe:lg:pt-16">
-          <div data-panes className="relative grid gap-20 motion-safe:lg:block motion-safe:lg:h-full">
+        <Container className="relative py-16 sm:py-24 motion-safe:lg:h-full motion-safe:lg:py-0 motion-safe:lg:pt-16">
+          <div data-panes className="relative grid gap-16 sm:gap-20 motion-safe:lg:block motion-safe:lg:h-full">
             {/* Phones and tablets: the 3D clinic pins under the header while the panes scroll. */}
             {tier !== "none" && !wide && (
-              <div className="sticky top-16 z-10 -mx-4 -mb-10 h-[min(80vw,420px)] bg-[#eef4f9] sm:-mx-6 lg:hidden" aria-hidden>
+              <div className="sticky top-16 z-10 -mx-4 -mb-8 h-[min(56vw,300px)] bg-[#eef4f9] sm:-mx-6 md:h-[min(44vw,400px)] lg:hidden" aria-hidden>
                 <div className="absolute inset-0 grid-dots opacity-70" />
                 {with3d && (
                   <div className={cx("absolute inset-0 transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}>
@@ -171,8 +182,9 @@ export function SceneClinic() {
               </div>
             )}
             {/* Pane A — arrival */}
-            <div className="grid gap-10 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
-              <div data-pane className="lg:pointer-events-auto">
+            <div className="grid gap-8 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 md:max-lg:grid-cols-2 md:max-lg:items-center md:max-lg:gap-8 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
+              <div data-pane id="journey-arrival" className={cx(PANE_SCROLL, "lg:pointer-events-auto")}>
+                <StepTabs steps={STEPS} current={0} />
                 <Eyebrow>01 · Arrival</Eyebrow>
                 <h2 className="text-h2 mt-5 text-ink">Every Visit, Perfectly Organised.</h2>
                 <p className="text-lead mt-5 text-ink-soft">
@@ -193,8 +205,9 @@ export function SceneClinic() {
             </div>
 
             {/* Pane B — consultation */}
-            <div className="grid gap-10 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
-              <div data-pane className="lg:pointer-events-auto motion-safe:lg:invisible motion-safe:lg:opacity-0">
+            <div className="grid gap-8 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 md:max-lg:grid-cols-2 md:max-lg:items-center md:max-lg:gap-8 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
+              <div data-pane id="journey-consultation" className={cx(PANE_SCROLL, "lg:pointer-events-auto motion-safe:lg:invisible motion-safe:lg:opacity-0")}>
+                <StepTabs steps={STEPS} current={1} />
                 <Eyebrow>02 · Consultation</Eyebrow>
                 <h2 className="text-h2 mt-5 text-ink">More Focus on Patients. Less Time on Administration.</h2>
                 <p className="text-lead mt-5 text-ink-soft">
@@ -215,8 +228,9 @@ export function SceneClinic() {
             </div>
 
             {/* Pane C — the patient leaves; the note is dictated, drafted and approved */}
-            <div className="grid gap-10 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
-              <div data-pane className="lg:pointer-events-auto motion-safe:lg:invisible motion-safe:lg:opacity-0">
+            <div className="grid gap-8 motion-safe:lg:pointer-events-none motion-safe:lg:absolute motion-safe:lg:inset-0 md:max-lg:grid-cols-2 md:max-lg:items-center md:max-lg:gap-8 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-center">
+              <div data-pane id="journey-note" className={cx(PANE_SCROLL, "lg:pointer-events-auto motion-safe:lg:invisible motion-safe:lg:opacity-0")}>
+                <StepTabs steps={STEPS} current={2} />
                 <Eyebrow>03 · Before the Next Patient</Eyebrow>
                 <h2 className="text-h2 mt-5 text-ink">The Patient Leaves. The Note Is Already Written.</h2>
                 <p className="text-lead mt-5 text-ink-soft">

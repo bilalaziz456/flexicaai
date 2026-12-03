@@ -382,3 +382,45 @@ The screen-by-screen screenshots (mobile / tablet / web) are in the companion pa
   a phone; Approve / Send back in a fixed bar on the scribe review; the appointment /
   invoice actions in `StickyActionBar`; Settings via `SectionsView` (list → screen on a
   phone, two panes on a tablet); dashboard KPIs two to a row (`StatCard` compact).
+
+---
+
+## The public website on phone and tablet (2026-12-04)
+
+The marketing site (`src/site`, `src/app/(marketing)`) is a different thing from the
+app: a page people read, not a tool they use, so the app's rules above (`desk:` /
+`touch:`, sheets, tab bar) do not apply to it. At the owner's choice the **computer
+site is unchanged** (every desktop page keeps its exact height) and the **3D scenes
+stay on every device**; only the layout under 1024 px changed. The approved design is
+the "FlexicaAI Website on Phones" artifact.
+
+- **Breakpoints:** phone `< sm` (640), tablet `md`–`lg` (768–1023), written
+  `md:max-lg:` where a rule is tablet-only, so nothing leaks onto the computer layout.
+  Tap-size rules use `pointer-coarse:`, not `touch:` — `touch:` also matches a small
+  computer window, and the site promised the computer stays as it was.
+- **Header:** logo, a one-line **Book a demo**, **Log in** and the menu on every width
+  (owner: Log in stays in the top bar on phone and tablet too). Below 380 px the logo,
+  pill and Log in shrink a step, and below 350 px the pill reads "Demo" so the menu
+  button still fits. The menu lists each feature with its icon and one line, with Log in
+  and Book a demo pinned at its foot.
+- **Hero:** side by side on a tablet; on a phone full-width buttons and the module chips
+  as one sideways row.
+- **Scroll stories** (`scene-clinic`, `StoryStage`): the pinned 3D stage is
+  `min(56vw,300px)` on a phone and `min(44vw,400px)` on a tablet, so it no longer covers
+  half the screen; text and card side by side on a tablet. The clinic story has
+  `StepTabs` (Arrival · Consultation · The note) — plain anchors, hidden on `lg`.
+- **Lists of cards are a `SwipeRail`** (`components/site/swipe-rail.tsx`): a snap row
+  with the next card peeking and "N of M" on a phone, a grid from `sm`. Every card stays
+  in the HTML. It carries `min-w-0`, because a row's natural width is every card end to
+  end and would widen its grid parent off the screen.
+- **`DemoBar`**: phone-only "Book a demo on WhatsApp" at the bottom once the first screen
+  has scrolled away; it hides over anything marked `data-demo-zone` (the book-a-demo
+  section, the footer) and on `/contact`.
+- **Footer:** on a phone the contact lines are full-width buttons and the four link
+  groups are `<details>` rows (no script); every footer link and breadcrumb is 44 px tall
+  under a coarse pointer.
+- **Section padding** is `py-16 sm:py-24 lg:py-32`: the 96 px bands were a large share
+  of the phone page's length (home: 24,300 → ~19,700 px).
+- A grid holding a wide mock-up needs `*:min-w-0` / `grid-cols-[minmax(0,1fr)]`, or the
+  mock-up's content width pushes the copy beside it past the screen edge (the WhatsApp
+  inbox did).

@@ -84,9 +84,9 @@ export function SceneBooking() {
     <section ref={root} id="whatsapp-booking" aria-labelledby="scene-booking-title" className="relative overflow-x-clip bg-mist motion-safe:lg:h-[420vh]">
       <div className="motion-safe:lg:sticky motion-safe:lg:top-0 motion-safe:lg:flex motion-safe:lg:h-svh motion-safe:lg:items-center motion-safe:lg:pt-16">
         <div className="pointer-events-none absolute inset-0 grid-dots opacity-60 [mask-image:radial-gradient(ellipse_60%_60%_at_60%_50%,black,transparent)]" aria-hidden />
-        <Container className="relative py-24 motion-safe:lg:py-0">
-          <div className="grid items-center gap-14 lg:grid-cols-[0.9fr_auto_0.9fr] lg:gap-10 xl:gap-16">
-            <div>
+        <Container className="relative py-16 sm:py-24 motion-safe:lg:py-0">
+          <div className="grid items-center gap-12 md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:gap-x-8 lg:grid-cols-[0.9fr_auto_0.9fr] lg:gap-10 xl:gap-16">
+            <div className="md:max-lg:col-span-2">
               <Eyebrow>04 · WhatsApp booking</Eyebrow>
               <h2 id="scene-booking-title" className="text-h2 mt-5 text-ink">
                 It Starts With a Conversation.

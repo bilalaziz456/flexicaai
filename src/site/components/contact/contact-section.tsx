@@ -15,7 +15,7 @@ export function ContactSection({
 }) {
   const H = headingLevel;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="band-dark grain relative scroll-mt-16 overflow-hidden py-24 lg:py-32">
+    <section id={id} data-demo-zone aria-labelledby={`${id}-title`} className="band-dark grain relative scroll-mt-16 overflow-hidden py-16 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-[radial-gradient(ellipse_70%_60%_at_30%_110%,rgb(15_180_187/0.2),transparent_70%)]" aria-hidden />
       <Container className="relative">
         <div className="grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">

@@ -43,10 +43,10 @@ export function SceneInbox() {
   useScrollScene(root, { desktop: build, mobile: build });
 
   return (
-    <section ref={root} aria-labelledby="scene-inbox-title" className="relative overflow-hidden bg-white py-24 lg:py-32">
+    <section ref={root} aria-labelledby="scene-inbox-title" className="relative overflow-hidden bg-white py-16 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute -left-40 top-20 size-[520px] rounded-full bg-[radial-gradient(circle,rgb(31_168_85/0.08),transparent_65%)]" aria-hidden />
       <Container className="relative">
-        <div className="grid gap-14 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-center lg:gap-16">
+        <div className="grid gap-14 *:min-w-0 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-center lg:gap-16">
           <div>
             <Eyebrow>06 · Patient communication</Eyebrow>
             <h2 id="scene-inbox-title" className="text-h2 mt-5 text-ink">

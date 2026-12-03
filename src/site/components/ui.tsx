@@ -132,7 +132,7 @@ export function Breadcrumbs({ crumbs, dark = false }: { crumbs: Crumb[]; dark?: 
                 </span>
               ) : (
                 <>
-                  <Link href={c.path} className={cx("underline-offset-4 hover:underline", dark ? "hover:text-white" : "hover:text-ink")}>
+                  <Link href={c.path} className={cx("underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center", dark ? "hover:text-white" : "hover:text-ink")}>
                     {c.name}
                   </Link>
                   <ChevronRight className="size-3.5 opacity-60" aria-hidden />

@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { DemoBar } from "./demo-bar";
 import { Footer } from "./footer";
 import { Header } from "./header";
 
@@ -30,6 +31,7 @@ export function SiteShell({ children, mainClassName = "outline-none" }: { childr
         {children}
       </main>
       <Footer />
+      <DemoBar />
     </div>
   );
 }

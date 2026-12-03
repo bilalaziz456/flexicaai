@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SwipeRail } from "../site/swipe-rail";
 import { cx } from "../ui";
 
 export type WhyRow = { before: string; after: string };
@@ -90,7 +91,10 @@ export function WhyFlip({ rows }: { rows: WhyRow[] }) {
       </div>
 
       {/* The cards */}
-      <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+      {/* Phone: a swipe row (eight full-width cards were two screens). The screen-reader
+          copy is the sr-only list below, so the rail itself stays hidden from it. */}
+      <div aria-hidden className="mt-12">
+      <SwipeRail as="ul" label="Before and after" gridClass="sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {rows.map((r, i) => {
           const Icon = ICONS[i % ICONS.length];
           return (
@@ -144,7 +148,8 @@ export function WhyFlip({ rows }: { rows: WhyRow[] }) {
             </li>
           );
         })}
-      </ul>
+      </SwipeRail>
+      </div>
 
       {/* The same content, for screen readers */}
       <ul className="sr-only">

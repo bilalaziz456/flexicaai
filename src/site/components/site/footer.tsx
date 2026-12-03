@@ -1,4 +1,4 @@
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PHONES, SALES_EMAIL, WHATSAPP_URL } from "../../lib/contact";
@@ -61,9 +61,13 @@ function SocialIcon({ id }: { id: string }) {
   );
 }
 
+/* Phone: each way to reach us is a full-width button (they were 23 px-tall text links). */
+const CONTACT =
+  "inline-flex items-center gap-3 text-slate-300 hover:text-white max-sm:flex max-sm:min-h-12 max-sm:w-full max-sm:rounded-2xl max-sm:border max-sm:border-white/12 max-sm:px-4";
+
 export function Footer() {
   return (
-    <footer className="band-dark grain relative overflow-hidden border-t border-white/[0.06]" aria-labelledby="footer-title">
+    <footer data-demo-zone className="band-dark grain relative overflow-hidden border-t border-white/[0.06]" aria-labelledby="footer-title">
       <h2 id="footer-title" className="sr-only">
         Site footer
       </h2>
@@ -79,16 +83,16 @@ export function Footer() {
               <Image src="/logo-dark.svg" alt="FlexicaAI" width={168} height={42} className="h-9 w-auto" />
             </Link>
             <p className="mt-5 text-[0.95rem] leading-relaxed text-slate-400">{COMPANY_BLURB}</p>
-            <ul className="mt-7 space-y-3 text-[0.95rem]">
+            <ul className="mt-7 space-y-3 text-[0.95rem] max-sm:space-y-2">
               <li>
-                <a href={`mailto:${SALES_EMAIL}`} className="inline-flex items-center gap-3 text-slate-300 hover:text-white">
+                <a href={`mailto:${SALES_EMAIL}`} className={CONTACT}>
                   <Mail className="size-4 text-teal" aria-hidden />
                   {SALES_EMAIL}
                 </a>
               </li>
               {PHONES.map((p) => (
                 <li key={p.tel}>
-                  <a href={`tel:${p.tel}`} className="inline-flex items-center gap-3 text-slate-300 hover:text-white">
+                  <a href={`tel:${p.tel}`} className={CONTACT}>
                     <Phone className="size-4 text-teal" aria-hidden />
                     {p.display}
                   </a>
@@ -99,7 +103,7 @@ export function Footer() {
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-3 text-slate-300 hover:text-white"
+                  className={CONTACT}
                 >
                   <WhatsAppIcon className="-mx-0.5 size-5 text-wa" />
                   WhatsApp us
@@ -108,14 +112,36 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
+          {/* Phone: the four groups open on tap, each link a 44 px row — thirteen links in two
+              narrow columns were two screens of text too small to hit. */}
+          <nav aria-label="Footer" className="divide-y divide-white/[0.07] border-y border-white/[0.07] sm:hidden">
+            {COLUMNS.map((col) => (
+              <details key={col.title} className="group">
+                <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between text-[0.98rem] font-semibold text-white [&::-webkit-details-marker]:hidden">
+                  {col.title}
+                  <Plus className="size-4 text-slate-400 transition-transform duration-300 group-open:rotate-45" aria-hidden />
+                </summary>
+                <ul className="pb-3">
+                  {col.links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="flex min-h-11 items-center text-[0.95rem] text-slate-300 hover:text-white">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </nav>
+
+          <div className="hidden gap-10 sm:grid sm:grid-cols-4">
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h3 className="eyebrow text-slate-500">{col.title}</h3>
-                <ul className="mt-5 space-y-3 text-[0.93rem]">
+                <ul className="mt-5 space-y-3 text-[0.93rem] pointer-coarse:mt-3 pointer-coarse:space-y-0">
                   {col.links.map((l) => (
                     <li key={l.href}>
-                      <Link href={l.href} className="text-slate-300 transition-colors hover:text-white">
+                      <Link href={l.href} className="text-slate-300 transition-colors hover:text-white pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                         {l.label}
                       </Link>
                     </li>
@@ -126,7 +152,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col-reverse gap-6 border-t border-white/[0.07] pt-8 text-[0.85rem] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col-reverse gap-6 sm:mt-16 border-t border-white/[0.07] pt-8 text-[0.85rem] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {COPYRIGHT_YEAR} FlexicaAI. Clinic management software for Pakistan.
           </p>

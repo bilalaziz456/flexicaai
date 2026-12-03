@@ -11,7 +11,7 @@ const CORE = ["Patients", "Appointments", "WhatsApp", "AI scribe engine", "Billi
 /** "Built for today, ready for tomorrow" — one shared core, and the people who use it. */
 export function PlatformSection() {
   return (
-    <section aria-labelledby="platform-title" className="relative overflow-hidden bg-white py-24 lg:py-32">
+    <section aria-labelledby="platform-title" className="relative overflow-hidden bg-white py-16 sm:py-24 lg:py-32">
       <Container>
         <div className="grid gap-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
           <div>
@@ -133,7 +133,7 @@ const WHY = [
 
 export function WhySection() {
   return (
-    <section aria-labelledby="why-title" className="relative overflow-hidden bg-mist py-24 lg:py-32">
+    <section aria-labelledby="why-title" className="relative overflow-hidden bg-mist py-16 sm:py-24 lg:py-32">
       <Ambient />
       <Container className="relative">
         <SectionHeading
@@ -152,7 +152,7 @@ export function WhySection() {
 /** Every answer is in the HTML (FaqAccordion clips closed ones, never removes them). */
 export function FaqSection() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="relative overflow-hidden bg-white py-24 lg:py-32">
+    <section id="faq" aria-labelledby="faq-title" className="relative overflow-hidden bg-white py-16 sm:py-24 lg:py-32">
       <Ambient />
       <Container className="relative">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">

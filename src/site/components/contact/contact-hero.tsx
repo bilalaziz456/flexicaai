@@ -55,7 +55,7 @@ function ChannelCard({
   );
 }
 
-const linkCls = "inline-flex items-center gap-1 font-semibold text-teal-glow underline-offset-4 hover:underline focus-visible:underline";
+const linkCls = "inline-flex items-center gap-1 pointer-coarse:min-h-11 font-semibold text-teal-glow underline-offset-4 hover:underline focus-visible:underline";
 
 /**
  * The contact page's opening: three ways to reach the team, beside a live 3D scene of

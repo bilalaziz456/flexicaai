@@ -300,7 +300,11 @@ function build(root: THREE.Group): Api {
         (path.tube.material as THREE.MeshBasicMaterial).opacity = 0.55 * live;
         path.pulses.forEach((s, k) => {
           // One pulse runs into the core, the other back out to the room.
-          const u = (t * 0.35 + path.i * 0.25 + k * 0.5) % 1;
+          // WHY wrapped twice: `%` keeps the sign, so a negative t (the scene's clock
+          // before it settles) gave u < 0, and getPointAt then read past the curve's
+          // points and threw on every frame. Clamp too, in case t is ever not finite.
+          const raw = (t * 0.35 + path.i * 0.25 + k * 0.5) % 1;
+          const u = Number.isFinite(raw) ? (raw + 1) % 1 : 0;
           path.curve.getPointAt(k === 0 ? u : 1 - u, tmp);
           s.position.copy(tmp);
           s.position.y += 0.04;

@@ -20,6 +20,7 @@ import {
 import { useRef } from "react";
 import { ShowcaseVisual, type ShowcaseKey } from "../mockups/showcase";
 
+import { SwipeRail } from "../site/swipe-rail";
 import { Container, SampleTag, SectionHeading, cx } from "../ui";
 import { useOnScreen } from "./webgl";
 
@@ -182,7 +183,7 @@ export function SceneFeatures() {
           </div>
 
           {/* Everything else: full text, no pictures to squeeze */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <SwipeRail label="More features" gridClass="sm:grid-cols-2 sm:gap-4 lg:grid-cols-5">
             {rest.map((f, i) => {
               const r = rise(i + 2);
               const inner = (
@@ -211,7 +212,7 @@ export function SceneFeatures() {
                 </article>
               );
             })}
-          </div>
+          </SwipeRail>
         </div>
         <p className="mt-4 text-right">
           <SampleTag>Sample data</SampleTag>

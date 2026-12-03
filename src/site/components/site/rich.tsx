@@ -28,6 +28,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { SwipeRail } from "./swipe-rail";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FEATURE_LINKS, featurePath, type FeatureSlug } from "../../lib/nav";
@@ -137,8 +138,9 @@ type Step = { t: string; d: string; icon?: LucideIcon };
 export function StepTimeline({ steps, dark = false }: { steps: Step[]; dark?: boolean }) {
   return (
     <div className="relative mt-14">
-      <div className={cx("beam absolute top-7 hidden h-px md:block", steps.length === 4 ? "left-[12.5%] right-[12.5%]" : "left-[16.7%] right-[16.7%]", dark ? "bg-white/15" : "bg-mist-300")} aria-hidden />
-      <ol className={cx("relative grid gap-6", steps.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3")}>
+      {/* Four steps go two by two on a tablet, so the line joining them waits for a row of four. */}
+      <div className={cx("beam absolute top-7 hidden h-px", steps.length === 4 ? "lg:block" : "md:block", steps.length === 4 ? "left-[12.5%] right-[12.5%]" : "left-[16.7%] right-[16.7%]", dark ? "bg-white/15" : "bg-mist-300")} aria-hidden />
+      <ol className={cx("relative grid gap-6", steps.length === 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3")}>
         {steps.map((s, i) => {
           const Icon = s.icon ?? Sparkles;
           return (
@@ -309,11 +311,17 @@ export function FeatureCards({
 }) {
   const items = slugs ? slugs.map((s) => FEATURE_LINKS.find((l) => l.slug === s)!).filter(Boolean) : FEATURE_LINKS;
   return (
-    <ul className={cx("grid gap-5 md:grid-cols-2", items.length % 3 === 0 && "lg:grid-cols-3")}>
+    // Phone: a swipe row; tablet: three to a row when they fill it, else two.
+    <SwipeRail
+      as="ul"
+      label="Features"
+      dark={dark}
+      gridClass={cx("sm:grid-cols-2 sm:gap-5", items.length % 3 === 0 && "md:grid-cols-3")}
+    >
       {items.map((f, i) => (
         <li key={f.slug}>
           <Link href={featurePath(f.slug)} className="group block h-full rounded-[1.6rem]">
-            <SpotCard dark={dark} className="relative flex flex-col overflow-hidden">
+            <SpotCard dark={dark} className="relative flex h-full flex-col overflow-hidden">
               {numbered && (
                 <span className="ghost-num absolute -right-1 -top-3 text-[5.5rem]" aria-hidden>
                   {String(i + 1).padStart(2, "0")}
@@ -329,6 +337,6 @@ export function FeatureCards({
           </Link>
         </li>
       ))}
-    </ul>
+    </SwipeRail>
   );
 }

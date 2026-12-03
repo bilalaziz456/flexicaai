@@ -119,9 +119,9 @@ export function StoryStage({
             <div className="absolute inset-y-0 left-0 w-[44%]" style={{ background: `linear-gradient(to right, ${bg}, ${bg}d9 55%, transparent)` }} />
           </div>
 
-          <Container className="relative py-20 motion-safe:lg:flex motion-safe:lg:h-full motion-safe:lg:items-center motion-safe:lg:py-0 motion-safe:lg:pt-20 lg:[@media(max-height:780px)]:pt-24">
+          <Container className="relative py-16 sm:py-20 motion-safe:lg:flex motion-safe:lg:h-full motion-safe:lg:items-center motion-safe:lg:py-0 motion-safe:lg:pt-20 lg:[@media(max-height:780px)]:pt-24">
             <div className="w-full">
-              <div className="max-w-[460px]">
+              <div className="max-w-[460px] md:max-lg:max-w-[620px]">
                 <Eyebrow dark={dark}>{eyebrow}</Eyebrow>
                 <h2 id={`${id}-title`} className={cx("mt-5 text-[clamp(1.9rem,2.9vw,2.6rem)] font-semibold leading-[1.08] tracking-tight", dark ? "text-white" : "text-ink")}>
                   {title}
@@ -131,7 +131,7 @@ export function StoryStage({
 
               {/* Phones and tablets: the 3D scene pins under the header while the steps scroll. */}
               {tier !== "none" && !wide && (
-                <div className="sticky top-16 z-10 -mx-4 mt-8 h-[min(78vw,400px)] sm:-mx-6 lg:hidden" style={{ background: bg }} aria-hidden>
+                <div className="sticky top-16 z-10 -mx-4 mt-8 h-[min(56vw,300px)] sm:-mx-6 md:h-[min(44vw,400px)] lg:hidden" style={{ background: bg }} aria-hidden>
                   <div className={cx("absolute inset-0 opacity-60", dark ? "grid-dots-dark" : "grid-dots")} />
                   {with3d && (
                     <div className={cx("absolute inset-0 transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}>
@@ -142,7 +142,7 @@ export function StoryStage({
                 </div>
               )}
 
-              <div data-steps className="relative mt-10 max-w-[460px] lg:[@media(max-height:780px)]:mt-6 motion-safe:lg:grid motion-safe:lg:grid-cols-[1.25rem_1fr] motion-safe:lg:gap-6">
+              <div data-steps className="relative mt-10 max-w-[460px] md:max-lg:max-w-none lg:[@media(max-height:780px)]:mt-6 motion-safe:lg:grid motion-safe:lg:grid-cols-[1.25rem_1fr] motion-safe:lg:gap-6">
                 {/* Progress rail (desktop) */}
                 <div className="relative hidden motion-safe:lg:block" aria-hidden>
                   <div className={cx("absolute bottom-1 left-[9px] top-1 w-0.5 rounded-full", dark ? "bg-white/10" : "bg-mist-300")} />
@@ -154,7 +154,7 @@ export function StoryStage({
                   </div>
                 </div>
 
-                <ol className="grid gap-10 motion-safe:lg:min-h-[15rem] motion-safe:lg:gap-0">
+                <ol className="grid gap-10 md:max-lg:grid-cols-2 md:max-lg:gap-x-10 motion-safe:lg:min-h-[15rem] motion-safe:lg:gap-0">
                   {steps.map((s, i) => (
                     <li key={s.title} data-step className="motion-safe:lg:col-start-1 motion-safe:lg:row-start-1">
                       <p className={cx("font-mono text-[12px] tracking-[0.2em]", dark ? "text-teal-glow" : "text-teal-ink")}>
