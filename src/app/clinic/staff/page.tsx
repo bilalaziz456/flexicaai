@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { TableCard } from "@/core/ui/table-card";
 import { EmptyState } from "@/core/ui/empty-state";
 import { ChevronRight, Download, Plus, UserPlus } from "lucide-react";
@@ -127,6 +128,11 @@ export default async function ClinicStaffPage({
                   <RowLink key={u.id} href={`/clinic/staff/${u.id}`} className="border-b">
                     <TableCell className="font-medium">
                       {displayStaffName(u.prefix, u.fullName, u.username)}
+                      {u.role === "doctor" && u.specialties.length > 0 ? (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {formatSpecialties(u.specialties)}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell>{u.username}</TableCell>
                     <TableCell>
@@ -171,6 +177,9 @@ export default async function ClinicStaffPage({
                   </span>
                   <Badge variant="secondary">{u.role}</Badge>
                 </div>
+                {u.role === "doctor" && u.specialties.length > 0 ? (
+                  <div className="text-sm text-foreground/80">{formatSpecialties(u.specialties)}</div>
+                ) : null}
                 <div className="text-sm text-muted-foreground">
                   @{u.username} · {u.isActive ? "Active" : "Suspended"}
                 </div>

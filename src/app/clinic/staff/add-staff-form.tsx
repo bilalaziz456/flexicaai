@@ -10,6 +10,7 @@ import { SelectField } from "@/core/ui/select-field";
 import { PasswordInput } from "@/core/ui/password-input";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
+import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
 import {
   defaultPermissionsForRole,
   type PermResource,
@@ -18,7 +19,13 @@ import { STAFF_PREFIXES, type UserRole } from "@/core/types/auth";
 import { PermissionMatrix } from "@/core/ui/permission-matrix";
 import { useVocabularyLabel } from "@/core/ui/vocabulary-provider";
 
-export function AddStaffForm({ resources }: { resources: PermResource[] }) {
+export function AddStaffForm({
+  resources,
+  specialtyOptions,
+}: {
+  resources: PermResource[];
+  specialtyOptions: string[];
+}) {
   const [state, formAction, pending] = useActionState<
     ClinicActionState,
     FormData
@@ -100,7 +107,8 @@ export function AddStaffForm({ resources }: { resources: PermResource[] }) {
         </div>
       </div>
 
-      {/* Doctors get a working-hours schedule + daily appointment cap. */}
+      {/* Doctors carry their specialties, a working-hours schedule and a daily cap. */}
+      {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} /> : null}
       {role === "doctor" ? (
         <DoctorScheduleFields onValidChange={setScheduleValid} />
       ) : null}

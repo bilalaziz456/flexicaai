@@ -133,7 +133,13 @@ A specialty is a `ModuleDefinition` (`core/types/module.ts`) registered in
 (`scribeVocabulary` — the specialty's own terms; core adds general clinical words and
 medicine names before it, `core/ai/scribe-vocabulary.ts`), drug formulary, recall rules,
 procedure and treatment templates, an optional structured clinical record (chart UI +
-`saveRecord` + trash provider), **its own closed vocabularies** (ADR-028), and nav items.
+`saveRecord` + trash provider), **its own closed vocabularies** (ADR-028), nav items,
+and optional `doctorSpecialties` — the specialty labels its clinics' doctors commonly
+carry ("Orthodontist"), suggested on the staff form after the clinic's own names and
+before core's general medical list (`core/users/doctor-specialties.ts`,
+`config/modules.ts#doctorSpecialtiesFor`; 2026-12-04). Suggestions only — a doctor's
+specialties are free-text labels nothing branches on, so a "Pediatrician" in a dental
+clinic needs no pediatrics module.
 
 The clinical record may also supply `parseItemList` — "is this a valid list of
 charted items?" (for dental, teeth: "47, 48, 53"). Core's treatment plans call it

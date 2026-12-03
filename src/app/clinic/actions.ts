@@ -1,5 +1,6 @@
 "use server";
 
+import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
 import { redirect } from "next/navigation";
 import { toE164, PHONE_ERROR } from "@/core/lib/phone";
 import { revalidatePath } from "next/cache";
@@ -210,6 +211,7 @@ export async function createStaff(
   let dailyLimit = 0;
   let fee = 0;
   let flexibleHours = false;
+  let specialties: string[] = [];
   if (parsed.data.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
@@ -217,6 +219,9 @@ export async function createStaff(
     dailyLimit = schedule.dailyLimit;
     fee = schedule.fee;
     flexibleHours = schedule.flexibleHours;
+    const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
+    if ("error" in named) return { error: named.error };
+    specialties = named.specialties;
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -234,6 +239,7 @@ export async function createStaff(
       flexibleHours,
       dailyAppointmentLimit: dailyLimit,
       consultationFee: fee,
+      specialties,
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -402,15 +408,19 @@ export async function updateStaffProfile(
     flexibleHours: boolean;
     dailyAppointmentLimit: number;
     consultationFee: number;
+    specialties: string[];
   } | null = null;
   if (member.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
+    const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
+    if ("error" in named) return { error: named.error };
     scheduleValues = {
       availability: schedule.availability,
       flexibleHours: schedule.flexibleHours,
       dailyAppointmentLimit: schedule.dailyLimit,
       consultationFee: schedule.fee,
+      specialties: named.specialties,
     };
   }
 

@@ -11,12 +11,20 @@ import {
   CardTitle,
 } from "@/core/ui/card";
 import { AddStaffForm } from "../add-staff-form";
+import { listClinicSpecialties } from "@/core/users/clinic-staff";
+import { specialtySuggestions } from "@/core/users/doctor-specialties";
+import { doctorSpecialtiesFor } from "@/config/modules";
+import type { ModuleId } from "@/core/types/module";
 
 /** Clinic Admin: add any clinic role — including a peer admin (with permissions). */
 export default async function NewStaffPage() {
   const { clinicId } = await requireClinicAdmin();
   const clinic = await getClinic(clinicId);
   const permResources = grantableResourcesForClinic(clinic?.featuresEnabled, clinic?.capabilities);
+  const specialtyOptions = specialtySuggestions(
+    await listClinicSpecialties(clinicId),
+    doctorSpecialtiesFor((clinic?.modulesEnabled ?? []) as ModuleId[]),
+  );
   return (
     <div className="space-y-6">
       <div>
@@ -36,7 +44,7 @@ export default async function NewStaffPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AddStaffForm resources={permResources} />
+          <AddStaffForm resources={permResources} specialtyOptions={specialtyOptions} />
         </CardContent>
       </Card>
     </div>

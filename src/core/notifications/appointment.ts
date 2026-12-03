@@ -16,6 +16,13 @@ import { serverEnv } from "@/core/lib/env";
 import { sendWhatsAppToPatient } from "@/core/notifications/whatsapp";
 import { report } from "@/core/observability";
 import { consultationDiscountColumns } from "@/core/appointments/bill-sql";
+import { clinicLocation, directionsUrl } from "@/core/clinics/location";
+
+/** The clinic's "Get directions" link, or null when it has no map pin (2026-12-04). */
+function directionsLine(lat: number | null, lng: number | null): string | null {
+  const pin = clinicLocation(lat, lng);
+  return pin ? directionsUrl(pin) : null;
+}
 
 /** "Rs 1,500" or "Not specified" for a 0/absent fee. */
 function formatFee(fee: number | null): string {
@@ -112,7 +119,9 @@ export async function notifyAppointmentsCancelled(
  *
  * Template params order (map these in the "appointment_booked" template):
  * {{1}} patient, {{2}} doctor, {{3}} date & time, {{4}} fee, {{5}} clinic,
- * {{6}} queue token (e.g. "#3", empty if none). The message states only the
+ * {{6}} queue token (e.g. "#3", empty if none), {{7}} procedures, {{8}} the
+ * "Get directions" Google Maps link (empty when the clinic has no map pin).
+ * The message states only the
  * appointment's own day/date/time — NOT the doctor's full weekly hours.
  */
 export async function notifyAppointmentBooked(
@@ -140,6 +149,8 @@ export async function notifyAppointmentBooked(
         proceduresTotal: appointmentProceduresNetSql(),
         queueNumber: appointments.queueNumber,
         clinicName: clinics.name,
+        clinicLat: clinics.latitude,
+        clinicLng: clinics.longitude,
       })
       .from(appointments)
       .innerJoin(patients, eq(appointments.patientId, patients.id))
@@ -183,9 +194,12 @@ export async function notifyAppointmentBooked(
     const procedures = r.procedureNames ?? null;
     const forStr = procedures ? ` for ${procedures}` : "";
     // Only the appointment's own day/date/time — never the doctor's weekly hours.
-    const body = doctor
-      ? `Appointment confirmed${forStr} with ${doctor} on ${when}. Fee: ${fee}.${tokenStr}\n${r.clinicName}`
-      : `Appointment confirmed${forStr} on ${when}.\n${r.clinicName}`;
+    const directions = directionsLine(r.clinicLat, r.clinicLng);
+    const body =
+      (doctor
+        ? `Appointment confirmed${forStr} with ${doctor} on ${when}. Fee: ${fee}.${tokenStr}\n${r.clinicName}`
+        : `Appointment confirmed${forStr} on ${when}.\n${r.clinicName}`) +
+      (directions ? `\nGet directions: ${directions}` : "");
 
     await sendWhatsAppToPatient({
       clinicId,
@@ -203,6 +217,7 @@ export async function notifyAppointmentBooked(
         // APPENDED, never inserted: the provider maps params by POSITION, so adding
         // one in the middle silently shifts every later placeholder.
         procedures ?? "",
+        directions ?? "",
       ],
       body,
     });
@@ -242,6 +257,8 @@ export async function sendDueAppointmentReminders(
       doctorPrefix: users.prefix,
       procedureNames: appointmentProcedureNamesSql(),
       clinicName: clinics.name,
+      clinicLat: clinics.latitude,
+      clinicLng: clinics.longitude,
     })
     .from(appointments)
     .innerJoin(patients, eq(appointments.patientId, patients.id))
@@ -277,6 +294,7 @@ export async function sendDueAppointmentReminders(
     // is also the last chance to catch a patient who misremembered what they booked.
     const procedures = r.procedureNames ?? null;
     const forStr = procedures ? ` for ${procedures}` : "";
+    const directions = directionsLine(r.clinicLat, r.clinicLng);
     const result = await sendWhatsAppToPatient({
       clinicId: r.clinicId,
       patientId: r.patientId,
@@ -284,8 +302,11 @@ export async function sendDueAppointmentReminders(
       campaignName: serverEnv.AISENSY_REMINDER_CAMPAIGN,
       userName: r.patientName,
       // Appended, not inserted — provider templates map params by POSITION.
-      templateParams: [r.patientName, doctor, when, r.clinicName, procedures ?? ""],
-      body: `Reminder: your appointment${forStr} with ${doctor} is on ${when}.\n${r.clinicName}`,
+      // {{6}} = the "Get directions" link, empty when the clinic has no map pin.
+      templateParams: [r.patientName, doctor, when, r.clinicName, procedures ?? "", directions ?? ""],
+      body:
+        `Reminder: your appointment${forStr} with ${doctor} is on ${when}.\n${r.clinicName}` +
+        (directions ? `\nGet directions: ${directions}` : ""),
     });
 
     if (result.ok) {

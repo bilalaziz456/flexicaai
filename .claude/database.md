@@ -166,7 +166,13 @@ Nullable at the column but REQUIRED at the form; see migration `0116`). **Doctor
 may appear multiple times for split shifts, e.g. Mon 09:00–12:00 AND 16:00–19:00), 
 `flexible_hours` bool (default false; true = bookable any time, hours not enforced —
 leave + cap still apply), `daily_appointment_limit` int (0 = unlimited),
-`consultation_fee` int (PKR, 0 = not set). **`permissions`** text[] (nullable) —
+`consultation_fee` int (PKR, 0 = not set). **`specialties`** text[] not null default
+`{}` (`0158`, 2026-12-04) — a doctor's specialty labels as the clinic names them
+("Orthodontist", "Pediatrician"); free text, at most 6 of ≤60 chars, cleaned and
+de-duplicated by `core/users/doctor-specialties.ts#parseDoctorSpecialties`; at least
+one required when a doctor is saved (form and server); [] for non-doctors. Doctors
+saved before `0158` keep [] until next edited. Labels only — shown on the team list, the staff page and the booking
+form's doctor picker. **`permissions`** text[] (nullable) —
 per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
 access = clinic capability ∩ this). Timestamps.
@@ -1221,6 +1227,16 @@ these for churn-risk + usage/cost anomaly flags.
 - Migrations **`0099`–`0100`** add the clinic's PUBLIC contact details —
   `clinics.public_address` and `clinics.opening_hours` (both text, nullable), plus the
   `location` chat intent (id 9). Edited by the CLINIC ADMIN on `/clinic/settings`.
+- Migration **`0159`** adds the clinic's map pin: `clinics.latitude` /
+  `clinics.longitude` (double precision, nullable; CHECK `clinics_location_pair`: both
+  NULL, or both set and in range). Entered by the super admin or the clinic's account
+  manager as one pasted "latitude, longitude" (latitude first, as Google Maps shows it),
+  required on New clinic and on the clinic page, form and action alike (can be corrected, never cleared; the column
+  stays nullable for clinics made before it),
+  read by the pure `core/clinics/location.ts#parseClinicLocation`, which refuses a pair
+  that is only valid swapped. It becomes the Google Maps "Get directions" link
+  (`directionsUrl`, no API key) in the booking confirmation, the day-before reminder,
+  the desk's Send on WhatsApp text and the assistant's "where are you?" reply.
   **`public_address` is deliberately NOT the existing `address`**, which is a
   super-admin CRM field used as the bill-to line on FlexicaAI's subscription invoices;
   a group's billing may go to a head office while the patient needs the branch, and

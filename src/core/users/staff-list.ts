@@ -34,6 +34,7 @@ const STAFF_COLUMNS = {
   prefix: users.prefix,
   fullName: users.fullName,
   role: users.role,
+  specialties: users.specialties,
   email: users.email,
   isActive: users.isActive,
   availability: users.availability,

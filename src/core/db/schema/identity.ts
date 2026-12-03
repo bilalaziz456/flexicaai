@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -140,6 +141,15 @@ export const clinics = pgTable(
      * silently pick which meaning wins.
      */
     publicAddress: text("public_address"),
+    /**
+     * The clinic's pin on the map, as Google Maps gives it: latitude first, longitude
+     * second (owner, 2026-12-04). Set by the super admin or the clinic's account
+     * manager; becomes the "Get directions" link in the patient's WhatsApp messages
+     * (`core/clinics/location.ts#directionsUrl`). Both or neither — the CHECK below,
+     * and the parser only ever writes them as a pair. NULL = no pin, no link.
+     */
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     /**
      * When the clinic is OPEN — one row per window, per weekday. A weekday with no
      * rows is CLOSED; several rows for one weekday is a split shift, which is the
@@ -357,6 +367,11 @@ export const clinics = pgTable(
       "clinics_default_bearer_not_proportional",
       sql`${t.defaultDiscountBorneBy} <> ${sql.raw(String(discountBearerId("proportional")))}`,
     ),
+    // A map pin is a pair, on the globe: half a coordinate is no place at all.
+    check(
+      "clinics_location_pair",
+      sql`(${t.latitude} is null and ${t.longitude} is null) or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180)`,
+    ),
     // Trash listing (super admin): only the trashed rows.
     index("clinics_deleted_idx")
       .on(t.deletedAt)
@@ -448,6 +463,11 @@ export const users = pgTable(
       .default(0),
     // Doctor's consultation fee in whole PKR (0 = not set). Per-doctor.
     consultationFee: integer("consultation_fee").notNull().default(0),
+    // A doctor's specialties as the clinic names them ("Orthodontist",
+    // "Pediatrician", "Gynecologist") — free text, so a clinic is never limited to a
+    // list and a new specialty needs no schema change (owner, 2026-12-04). Labels
+    // only: nothing branches on them. Validated by core/users/doctor-specialties.ts.
+    specialties: text("specialties").array().notNull().default(sql`'{}'::text[]`),
     // Doctor revenue share (percent 0-100) the clinic pays the doctor. `consultation`
     // = cut of the consultation fee; `procedure` = DEFAULT cut of procedures (a
     // per-procedure override in `doctor_procedure_shares` wins). See

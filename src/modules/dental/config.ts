@@ -40,6 +40,19 @@ export const dentalModule: ModuleDefinition = {
   name: "Dental",
   scribePrompt: dentalScribePrompt,
   scribeVocabulary: dentalScribeVocabulary,
+  // Suggested on the staff form's Specialties field (any name is still accepted).
+  doctorSpecialties: [
+    "General Dentist",
+    "Orthodontist",
+    "Endodontist",
+    "Periodontist",
+    "Prosthodontist",
+    "Oral & Maxillofacial Surgeon",
+    "Pediatric Dentist",
+    "Cosmetic Dentist",
+    "Implantologist",
+    "Oral Medicine Specialist",
+  ],
   // What the prompt above asks for, as a check on what actually came back — and on
   // what the dentist edits it into before it becomes the record.
   noteSchema: dentalNoteSchema,

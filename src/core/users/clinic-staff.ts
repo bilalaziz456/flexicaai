@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { sessions, users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
@@ -143,6 +143,8 @@ export type NewStaffInput = {
   flexibleHours: boolean;
   dailyAppointmentLimit: number;
   consultationFee: number;
+  /** A doctor's specialty labels; [] for everyone else. */
+  specialties: string[];
 };
 
 /** Creates a staff account. `mustChangePassword` is forced — the admin picked it. */
@@ -252,6 +254,19 @@ export async function updateClinicStaffProfile(
   return rows.length > 0;
 }
 
+/**
+ * Every specialty name this clinic's doctors already carry, A–Z — the first
+ * suggestions on the Specialties field, so a team keeps writing "Pediatrician" one
+ * way instead of three. Deleted staff count too: the name was the clinic's choice.
+ */
+export async function listClinicSpecialties(clinicId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ name: sql<string>`unnest(${users.specialties})` })
+    .from(users)
+    .where(byClinic(users.clinicId, clinicId));
+  return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b));
+}
+
 /** Per-user permission slugs. NULL restores the role defaults (`resetPermissions`). */
 export async function setClinicStaffPermissions(
   clinicId: string,
@@ -332,6 +347,7 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       flexibleHours: users.flexibleHours,
       dailyLimit: users.dailyAppointmentLimit,
       fee: users.consultationFee,
+      specialties: users.specialties,
       permissions: users.permissions,
       consultationSharePct: users.consultationSharePct,
       procedureSharePct: users.procedureSharePct,

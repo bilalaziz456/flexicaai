@@ -57,6 +57,7 @@ import { parsePublicContact } from "@/core/clinics/public-contact";
 import { setPublicContact } from "@/core/clinics/settings";
 import { findOrCreateCity } from "@/core/clinics/cities";
 import { asProvinceCode } from "@/core/clinics/provinces";
+import { LOCATION_REQUIRED, parseClinicLocation } from "@/core/clinics/location";
 import { getClinicAnalytics, type ClinicAnalytics } from "@/core/admin/clinic-analytics";
 import { recordPriceChange } from "@/core/admin/billing";
 
@@ -141,6 +142,11 @@ export async function createClinicWithAdmin(
   const contact = parsePublicContact(formData);
   if (!contact.ok) return { error: contact.error };
 
+  // Map location, REQUIRED (owner, 2026-12-04) — the patient's "Get directions" link.
+  const pinned = parseClinicLocation(String(formData.get("location") ?? "").slice(0, 300));
+  if ("error" in pinned) return { error: pinned.error };
+  if (!pinned.location) return { error: LOCATION_REQUIRED };
+
   // Starting MRN, as the clinic wants it ("GS-00000001"); empty = FA-100001. Checked
   // BEFORE the clinic is created, so a typo is a form error rather than a clinic
   // half-set-up. A new clinic has no patients, so it cannot collide.
@@ -172,6 +178,7 @@ export async function createClinicWithAdmin(
       adminFullName: parsed.data.adminFullName,
       publicAddress: contact.values.publicAddress,
       openingHours: contact.values.openingHours,
+      location: pinned.location,
       trialEndsAt,
     });
   } catch (err) {
@@ -686,6 +693,43 @@ export async function updateClinicPublicContact(
   revalidatePath(`/admin/clinics/${clinicId}`);
   // The clinic's own settings page renders the same two columns.
   revalidatePath("/clinic/settings");
+  return { saved: true };
+}
+
+/**
+ * The clinic's pin on the map (owner, 2026-12-04) — the "Get directions" link in the
+ * patient's WhatsApp messages. Super admin or the clinic's account manager
+ * (`clinicYouManage`). Pasted as one "latitude, longitude" value and read by the same
+ * pure parser the form uses. Required: it can be corrected but not cleared.
+ */
+export async function updateClinicLocation(
+  clinicId: string,
+  _prevState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requireAdminCapability("clinics:edit");
+  const raw = formData.get("location");
+  const parsed = parseClinicLocation(typeof raw === "string" ? raw.slice(0, 300) : "");
+  if ("error" in parsed) return { error: parsed.error };
+  // Required (owner, 2026-12-04): a pin can be corrected, never cleared.
+  if (!parsed.location) return { error: LOCATION_REQUIRED };
+
+  const scoped = await clinicYouManage(admin, clinicId);
+  if ("error" in scoped) return { error: scoped.error };
+
+  await updateClinicFields(clinicId, {
+    latitude: parsed.location.latitude,
+    longitude: parsed.location.longitude,
+    updatedAt: new Date(),
+  });
+  await logActivity({
+    action: "update",
+    entity: "clinic",
+    entityId: clinicId,
+    clinicId,
+    summary: `Set the map location for clinic “${scoped.clinic.name}”`,
+  });
+  revalidatePath(`/admin/clinics/${clinicId}`);
   return { saved: true };
 }
 

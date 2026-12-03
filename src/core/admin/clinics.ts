@@ -91,6 +91,8 @@ export async function createClinicWithAdmin(input: {
   // instead of sending every such message to a person until the clinic logs in.
   publicAddress?: string | null;
   openingHours?: ClinicHour[] | null;
+  /** The clinic's map pin — required by the New clinic form (2026-12-04). */
+  location?: { latitude: number; longitude: number } | null;
   /** Start the clinic on a free trial ending then (owner, 2026-11-17). Absent = active. */
   trialEndsAt?: Date | null;
 }): Promise<string> {
@@ -109,6 +111,8 @@ export async function createClinicWithAdmin(input: {
           ...accountManagerFields(input.assignedTo),
           publicAddress: input.publicAddress ?? null,
           openingHours: input.openingHours ?? null,
+          latitude: input.location?.latitude ?? null,
+          longitude: input.location?.longitude ?? null,
           ...(input.trialEndsAt
             ? { status: "trial" as const, trialStartAt: new Date(), trialEndsAt: input.trialEndsAt }
             : {}),

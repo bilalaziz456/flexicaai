@@ -20,6 +20,8 @@ export type AppointmentShare = {
   bill?: { invoice: string | null; total: string; paid: string; due: string } | null;
   /** The clinic's address / number, to close the message. */
   contact?: string | null;
+  /** The clinic's Google Maps "Get directions" link, when it has a map pin. */
+  directions?: string | null;
 };
 
 /** The message, one fact per line so it reads well on a phone. */
@@ -42,6 +44,7 @@ export function appointmentWhatsAppText(a: AppointmentShare): string {
   }
   lines.push("", a.clinicName);
   if (a.contact) lines.push(a.contact);
+  if (a.directions) lines.push(`Get directions: ${a.directions}`);
   return lines.filter((l): l is string => l !== null).join("\n");
 }
 

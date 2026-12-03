@@ -383,6 +383,23 @@ are in `.env.example`.
   `consultation_fee`. One validator — `core/appointments/availability.ts#checkDoctorSlot`
   — is enforced by both booking and reschedule. Seen as a week grid at
   `/clinic/schedule` (who is in, who is away, what is booked against them).
+  **Specialties** (owner, 2026-12-04, `users.specialties`, `0158`): the clinic admin
+  gives a doctor one or more specialty labels — at least one is REQUIRED for a doctor
+  (owner, same day) — on Add / Edit team member (type or pick:
+  the clinic's own names, then its modules' `doctorSpecialties`, then core's general
+  list — any name is accepted); shown under the name on the team list and staff page
+  and beside the name in the booking doctor picker.
+  **Map location** (owner, 2026-12-04, `clinics.latitude/longitude`, `0159`): the super
+  admin or the clinic's account manager pastes the clinic's Google Maps coordinates
+  (latitude first; a swapped pair is refused) under Patient-facing details. REQUIRED
+  (owner, same day): Save stays off until a valid pair is typed, and a pin can be
+  corrected but never cleared; also required on New clinic (one shared
+  `app/admin/clinics/location-input.tsx`); clinics made before it show "No map location set". Patients
+  then get a "Get directions" Google Maps link in the booking confirmation, the
+  day-before reminder, the desk's Send on WhatsApp text and the "where are you?" reply
+  (`core/clinics/location.ts`). The link is APPENDED as the last template param —
+  booking `{{8}}`, reminder `{{6}}` — so the AiSensy templates need that placeholder
+  added before it shows in a template message.
   **Appointment number** (owner, 2026-11-12): once a doctor and date are picked, the
   booking form shows the number this visit will get — the lowest free number for that
   doctor that day — and staff may type another (#10 for a patient coming in an hour;

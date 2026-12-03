@@ -50,6 +50,7 @@ import { ClinicLogAccess } from "./clinic-log-access";
 import { FlashToast } from "@/core/ui/toast";
 import { ClinicAnalyticsDialog } from "./clinic-analytics-dialog";
 import { ClinicPublicContact } from "./clinic-public-contact";
+import { ClinicLocationForm } from "./clinic-location-form";
 import { StaffActions } from "./staff-actions";
 import { DeleteClinic } from "./delete-clinic";
 import { getCityName, listCities } from "@/core/clinics/cities";
@@ -407,6 +408,14 @@ export default async function ClinicDetailPage({
             hours={clinic.openingHours}
             readOnly={!canAdmin(admin, "clinics:edit")}
           />
+          <div className="mt-6 border-t pt-5">
+            <ClinicLocationForm
+              clinicId={clinic.id}
+              latitude={clinic.latitude}
+              longitude={clinic.longitude}
+              readOnly={!canAdmin(admin, "clinics:edit")}
+            />
+          </div>
         </CardContent>
       </Card>
 

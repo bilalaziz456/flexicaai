@@ -2,6 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/core/lib/env";
 import { getClinic } from "@/core/clinics/get-clinic";
+import { clinicLocation, directionsUrl, type ClinicLocation } from "@/core/clinics/location";
 import { clinicHasFeature } from "@/core/lib/features";
 import { classifyMessage, worthClassifying, type ChatIntent } from "@/core/ai/chat-engine";
 import { formatWhen } from "@/core/appointments/parse-when";
@@ -187,7 +188,11 @@ export async function runAssistant(args: {
     }
 
     if (c.intent === "location") {
-      const message = locationMessage(clinic?.publicAddress ?? null, clinic?.openingHours ?? null);
+      const message = locationMessage(
+        clinic?.publicAddress ?? null,
+        clinic?.openingHours ?? null,
+        clinicLocation(clinic?.latitude, clinic?.longitude),
+      );
       // Nothing set: the clinic has not told us where it is, so a person answers.
       if (!message) return { replied: false, intent: "location" };
       const replied = await reply(args, serverEnv.AISENSY_BOOKING_REPLY_CAMPAIGN, message);
@@ -335,12 +340,18 @@ function hoursMessage(
  * address because it was the only one we had is a worse failure than saying nothing
  * and letting the front desk answer.
  */
-function locationMessage(publicAddress: string | null, openingHours: ClinicHour[] | null): string | null {
+function locationMessage(
+  publicAddress: string | null,
+  openingHours: ClinicHour[] | null,
+  pin: ClinicLocation | null,
+): string | null {
   const address = publicAddress?.trim();
-  if (!address) return null;
+  // A map pin alone still answers "where are you?" — the link IS the answer.
+  if (!address && !pin) return null;
   const open = describeClinicHours(openingHours ?? []);
   return (
-    `We're at:\n${address}` +
+    (address ? `We're at:\n${address}` : "Here is how to reach us:") +
+    (pin ? `\n\nGet directions: ${directionsUrl(pin)}` : "") +
     (open ? `\n\nOpen: ${open}` : "") +
     `\n\nTo book, reply with the date and time, like this:\n\nbook 12 Jul 4:00pm`
   );

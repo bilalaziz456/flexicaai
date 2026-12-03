@@ -24,6 +24,8 @@ export type ClinicDoctor = {
   consultationFee: number;
   /** 0 = unlimited. The schedule editor and the slot check both read it. */
   dailyLimit: number;
+  /** "Orthodontist", "Pediatrician"… — labels the clinic gave; [] when none. */
+  specialties: string[];
 };
 
 export type DoctorListOptions = {
@@ -60,6 +62,7 @@ export async function listClinicDoctors(
       isActive: users.isActive,
       consultationFee: users.consultationFee,
       dailyLimit: users.dailyAppointmentLimit,
+      specialties: users.specialties,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -84,5 +87,6 @@ export async function listClinicDoctors(
     isActive: r.isActive,
     consultationFee: r.consultationFee,
     dailyLimit: r.dailyLimit,
+    specialties: r.specialties,
   }));
 }

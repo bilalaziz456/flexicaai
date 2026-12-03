@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
 import { ActionForm } from "@/core/ui/action-form";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
@@ -60,6 +61,7 @@ type Doctor = {
   username: string;
   flexibleHours: boolean;
   consultationFee: number;
+  specialties?: string[];
 };
 type ProcedureOption = {
   id: string;
@@ -606,7 +608,11 @@ export function NewAppointmentForm({
     showNumber && typedNumber !== null && typedNumber !== "" && typedNumber !== suggestedNumber ? typedNumber : "";
   const doctorOptions = [
     { value: "", label: "— Any —" },
-    ...doctors.map((d) => ({ value: d.id, label: d.fullName ?? d.username })),
+    // "Sana Malik · Orthodontist" — the desk books by what the patient needs.
+    ...doctors.map((d) => ({
+      value: d.id,
+      label: [d.fullName ?? d.username, formatSpecialties(d.specialties)].filter(Boolean).join(" · "),
+    })),
   ];
   const consultationFee = selectedDoctor?.consultationFee ?? 0;
   // Live bill preview: consultation fee (if charged) + procedures, minus discount.

@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "specialties" text[] DEFAULT '{}'::text[] NOT NULL;

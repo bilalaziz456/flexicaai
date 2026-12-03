@@ -173,6 +173,12 @@ adapter appends the clinic's `{{signature}}` as the LAST variable. (The old per-
 | Booking reply · `AISENSY_BOOKING_REPLY_CAMPAIGN` (`booking_reply`) | — | `{{1}}` reply text · `{{2}}` **signature** |
 | Prescription · `AISENSY_RX_CAMPAIGN` (`prescription`) | **document** (the PDF link) | `{{1}}` patient · `{{2}}` clinic · `{{3}}` **signature** |
 
+> **2026-12-04 — "Get directions":** the code now APPENDS the clinic's Google Maps
+> directions link (empty when the clinic has no map pin) as the LAST param — booking
+> `{{8}}` (after procedures, `{{7}}`) and reminder `{{6}}` (after procedures, `{{5}}`).
+> When these templates are created, give them that placeholder; the signature above
+> then moves after it.
+
 Param sources in code: `core/notifications/appointment.ts` (booking/cancel/reminder),
 `core/recall/index.ts` (recall), `core/appointments/{reschedule,booking}.ts` (replies),
 `app/doctor/actions.ts` (prescription). The trailing signature is appended by

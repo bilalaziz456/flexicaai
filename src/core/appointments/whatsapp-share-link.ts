@@ -2,6 +2,7 @@ import "server-only";
 import { getAppointmentForDocument, getInvoiceForAppointment } from "@/core/billing/invoice";
 import { getAppointmentBill } from "@/core/billing/bill";
 import { getClinic } from "@/core/clinics/get-clinic";
+import { clinicLocation, directionsUrl } from "@/core/clinics/location";
 import { formatPkr } from "@/core/appointments/fee";
 import { formatDateTime12h } from "@/core/lib/date-time";
 import { displayStaffName } from "@/core/types/auth";
@@ -39,6 +40,7 @@ export async function appointmentWhatsAppLink(
       };
     }
   }
+  const pin = clinicLocation(clinic?.latitude, clinic?.longitude);
   const contact = [clinic?.publicAddress, clinic?.whatsappDisplayNumber].filter(Boolean).join(" · ") || null;
   if (kind === "invoice" && bill) {
     return whatsAppChatUrl(
@@ -61,6 +63,7 @@ export async function appointmentWhatsAppLink(
     doctor,
     bill,
     contact,
+    directions: pin ? directionsUrl(pin) : null,
   });
   return whatsAppChatUrl(row.patientPhone, text);
 }

@@ -1,5 +1,8 @@
 import { getClinic } from "@/core/clinics/get-clinic";
-import { assertNotLastAdmin, getClinicStaffMember } from "@/core/users/clinic-staff";
+import type { ModuleId } from "@/core/types/module";
+import { doctorSpecialtiesFor } from "@/config/modules";
+import { specialtySuggestions, formatSpecialties } from "@/core/users/doctor-specialties";
+import { assertNotLastAdmin, getClinicStaffMember, listClinicSpecialties } from "@/core/users/clinic-staff";
 import { listUpcomingLeaves } from "@/core/appointments/availability";
 import { notFound } from "next/navigation";
 import { Ban, CalendarClock, CalendarOff, Percent, RotateCcw, ShieldCheck, Stethoscope } from "lucide-react";
@@ -79,6 +82,14 @@ export default async function StaffDetailPage({
   const clinic = await getClinic(clinicId);
   const permResources = grantableResourcesForClinic(clinic?.featuresEnabled, clinic?.capabilities);
   const roleDefaults = defaultPermissionsForRole(member.role);
+  // The Specialties field's suggestions: this clinic's own names first.
+  const specialtyOptions =
+    isAdmin && member.role === "doctor"
+      ? specialtySuggestions(
+          await listClinicSpecialties(clinicId),
+          doctorSpecialtiesFor((clinic?.modulesEnabled ?? []) as ModuleId[]),
+        )
+      : [];
   const effectivePermissions = member.permissions ?? roleDefaults;
 
   // What this doctor has been doing, for the activity card. Clinic admin only —
@@ -138,6 +149,9 @@ export default async function StaffDetailPage({
             <Badge variant="destructive">Suspended</Badge>
           )}
         </div>
+        {member.role === "doctor" && member.specialties.length > 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">{formatSpecialties(member.specialties)}</p>
+        ) : null}
       </div>
 
       {!isAdmin ? (
@@ -202,6 +216,8 @@ export default async function StaffDetailPage({
               dailyLimit={member.dailyLimit}
               fee={member.fee}
               flexibleHours={member.flexibleHours}
+              specialties={member.specialties}
+              specialtyOptions={specialtyOptions}
             />
           </CardContent>
         </Card>

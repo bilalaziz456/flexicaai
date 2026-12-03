@@ -27,6 +27,7 @@ import { PasswordInput } from "@/core/ui/password-input";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { MAX_LOGO_BYTES } from "@/core/clinics/logo-limits";
 import { PublicContactFields } from "@/core/ui/public-contact-fields";
+import { ClinicLocationInput } from "@/app/admin/clinics/location-input";
 import { Checkbox } from "@/core/ui/checkbox";
 import { DatePicker } from "@/core/ui/date-picker";
 
@@ -175,13 +176,14 @@ export function CreateClinicForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Patient-facing details (optional)</CardTitle>
+          <CardTitle>Patient-facing details</CardTitle>
           <CardDescription>
-            What a patient is told when they ask over WhatsApp. Fill these in now if you
-            have them &mdash; the clinic can change them later.
+            What a patient is told when they ask over WhatsApp. The map location is
+            required; the address and hours are optional &mdash; the clinic can change them later.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <ClinicLocationInput />
           <PublicContactFields
             address={null}
             hours={null}

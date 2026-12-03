@@ -207,3 +207,12 @@ export function moduleVocabularies(): Record<string, readonly VocabularyRow[]> {
     {},
   );
 }
+
+/**
+ * Doctor specialties the clinic's enabled modules suggest for the staff form, in
+ * module order. Core adds its general list and the clinic's own names on top
+ * (core/users/doctor-specialties.ts#specialtySuggestions).
+ */
+export function doctorSpecialtiesFor(modulesEnabled: readonly ModuleId[]): string[] {
+  return loadModules(modulesEnabled).flatMap((m) => [...(m.doctorSpecialties ?? [])]);
+}

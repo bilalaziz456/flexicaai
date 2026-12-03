@@ -20,6 +20,7 @@ import { PasswordInput } from "@/core/ui/password-input";
 import { Label } from "@/core/ui/label";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
+import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
 import type { DayAvailability } from "@/core/lib/availability";
 import { STAFF_PREFIXES } from "@/core/types/auth";
 import { syncChecked } from "@/core/ui/checkbox-sync";
@@ -39,6 +40,8 @@ export function EditStaffForm({
   dailyLimit,
   fee,
   flexibleHours,
+  specialties,
+  specialtyOptions,
 }: {
   userId: string;
   prefix: string | null;
@@ -49,6 +52,8 @@ export function EditStaffForm({
   dailyLimit: number;
   fee: number;
   flexibleHours: boolean;
+  specialties: string[];
+  specialtyOptions: string[];
 }) {
   const action = updateStaffProfile.bind(null, userId);
   const [state, formAction, pending] = useActionState<
@@ -98,6 +103,10 @@ export function EditStaffForm({
           />
         </div>
       </div>
+
+      {isDoctor ? (
+        <DoctorSpecialtiesField defaultValue={specialties} suggestions={specialtyOptions} />
+      ) : null}
 
       {isDoctor ? (
         <div className="space-y-3 border-t pt-4">

@@ -350,6 +350,12 @@ export interface ModuleDefinition {
    */
   scribeVocabulary?: readonly string[];
   /**
+   * Doctor specialties this specialty's clinics commonly have ("Orthodontist"),
+   * suggested on the staff form's Specialties field ahead of core's general list
+   * (core/users/doctor-specialties.ts). Suggestions only — any name is accepted.
+   */
+  doctorSpecialties?: readonly string[];
+  /**
    * Shape of the clinical note this specialty produces — the counterpart to
    * `scribePrompt`, which ASKS for that shape. Applied to both the AI's output and
    * the clinician's edited version before either reaches `visits.note` (ADR-007).
