@@ -401,7 +401,7 @@ export async function AppointmentsList({
       {/* Clicking a calendar day glides here (owner, 2026-11-14); the margin keeps it
           clear of the top bar. */}
       <ScrollToList targetId="appointment-list" />
-      <div id="appointment-list" className="flex scroll-mt-20 flex-wrap items-center gap-3">
+      <div id="appointment-list" className="flex scroll-mt-20 touch:scroll-mt-[calc(var(--top-stack-h,0px)+0.75rem)] flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <Pagination
             page={page}

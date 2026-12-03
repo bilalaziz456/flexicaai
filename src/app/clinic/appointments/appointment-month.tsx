@@ -37,8 +37,9 @@ const longDate = (date: string) =>
  *
  * PHONE AND TABLET (owner, 2026-12-04: "too cluttered, and we cannot hover"): a cell is
  * only its date, its load tint and a dot; no +, no counts, no hover card. Tapping a day
- * picks it, and the panel under the grid says what the hover card says, with "Book on
- * this day" and "See N appointments".
+ * picks it and glides the page down to the panel under the grid (owner, 2026-12-04),
+ * which says what the hover card says, with "Book on this day" and "See N appointments";
+ * the list follows right under it.
  */
 /**
  * The five heat steps, as tints of the brand hue. Tailwind cannot build a class name
@@ -334,7 +335,8 @@ export function AppointmentMonth({
       {/* Phone and tablet: there is no hover, so the picked day (else today) is told
           here, under the grid, with its two actions. A computer has the hover card. */}
       {focusDay ? (
-        <div className="hidden touch:block">
+        // `day-panel`: a tapped day glides here (scroll-to-list.tsx), below the sticky top.
+        <div id="day-panel" className="hidden scroll-mt-[calc(var(--top-stack-h,0px)+0.75rem)] touch:block">
           <div className="well rounded-2xl border p-4">
             <DayDetail day={focusDay} large />
             <div className="mt-4 flex flex-wrap gap-2">

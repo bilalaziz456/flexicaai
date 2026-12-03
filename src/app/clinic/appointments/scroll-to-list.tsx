@@ -23,11 +23,13 @@ export function ScrollToList({ targetId }: { targetId: string }) {
       if (!(e.target instanceof Element)) return;
       const link = e.target.closest("a[data-day-link]");
       if (!link) return;
-      // Phone / tablet: tapping a day shows its panel under the calendar, so the page
-      // stays; the panel's "See N appointments" is what goes to the list.
-      if (!window.matchMedia(DESK_QUERY).matches && !link.hasAttribute("data-scroll-list")) return;
+      // Phone / tablet: a tapped day glides to its panel under the calendar (the day's
+      // doctors and actions, with the list right below it); the panel's own "See N
+      // appointments" goes on to the list.
+      const touchDay = !window.matchMedia(DESK_QUERY).matches && !link.hasAttribute("data-scroll-list");
+      const target = (touchDay && document.getElementById("day-panel")) || document.getElementById(targetId);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById(targetId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      target?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
