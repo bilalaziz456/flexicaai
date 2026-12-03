@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { DESK_QUERY } from "@/core/ui/layout-mode";
 
 /**
  * Glides the page down to the appointments list when a calendar day is clicked
@@ -19,7 +20,12 @@ export function ScrollToList({ targetId }: { targetId: string }) {
     function onClick(e: MouseEvent) {
       // A new tab or window (ctrl/shift/middle click) leaves this page where it is.
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (!(e.target instanceof Element) || !e.target.closest("a[data-day-link]")) return;
+      if (!(e.target instanceof Element)) return;
+      const link = e.target.closest("a[data-day-link]");
+      if (!link) return;
+      // Phone / tablet: tapping a day shows its panel under the calendar, so the page
+      // stays; the panel's "See N appointments" is what goes to the list.
+      if (!window.matchMedia(DESK_QUERY).matches && !link.hasAttribute("data-scroll-list")) return;
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       document.getElementById(targetId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }

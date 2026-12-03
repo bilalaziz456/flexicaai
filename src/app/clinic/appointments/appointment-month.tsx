@@ -4,6 +4,7 @@ import type { CalendarDay } from "@/core/appointments/calendar";
 import { WEEKDAYS } from "@/core/lib/availability";
 import { cn } from "@/core/lib/utils";
 import { heatLevel } from "@/core/ui/charts/geometry";
+import { buttonVariants } from "@/core/ui/button";
 
 /** Leading blanks so the 1st lands under its weekday (the grid is Mon-first). */
 function leadingBlanks(firstDate: string): number {
@@ -33,6 +34,11 @@ const longDate = (date: string) =>
  *
  * Pure CSS hover/focus, so this stays a server component: no client JS, no
  * hydration cost on a page that already ships a filter bar.
+ *
+ * PHONE AND TABLET (owner, 2026-12-04: "too cluttered, and we cannot hover"): a cell is
+ * only its date, its load tint and a dot; no +, no counts, no hover card. Tapping a day
+ * picks it, and the panel under the grid says what the hover card says, with "Book on
+ * this day" and "See N appointments".
  */
 /**
  * The five heat steps, as tints of the brand hue. Tailwind cannot build a class name
@@ -98,7 +104,8 @@ export function AppointmentMonth({
   // says whose it is, since an unlabelled smaller number reads as a quiet month.
   const totalNote = (
     <span className="text-sm text-muted-foreground">
-      · <span className="font-medium text-foreground tabular-nums">{monthTotal}</span>{" "}
+      <span className="max-md:hidden">· </span>
+      <span className="font-medium text-foreground tabular-nums">{monthTotal}</span>{" "}
       appointment{monthTotal === 1 ? "" : "s"}
       {filterLabel ? ` · ${filterLabel}` : ""}
     </span>
@@ -109,7 +116,7 @@ export function AppointmentMonth({
       href={toggleHref}
       scroll={false}
       aria-expanded={!collapsed}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-1.5 text-sm font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-1.5 text-sm font-semibold whitespace-nowrap outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <ChevronDown
         className={cn("size-4 shrink-0 transition-transform", collapsed && "-rotate-90")}
@@ -133,6 +140,9 @@ export function AppointmentMonth({
   // Bars are relative to the busiest day, so a quiet month still reads as a
   // shape rather than 30 near-identical stubs.
   const busiest = Math.max(...days.map((d) => d.total), 1);
+  // The day the touch panel describes: the one picked, else today when it is in view.
+  const focusDay =
+    days.find((d) => selectedFrom === selectedTo && d.date === selectedFrom) ?? days.find((d) => d.date === today) ?? null;
   const blanks = leadingBlanks(days[0].date);
   const rows = Math.ceil((blanks + days.length) / 7);
   const navCls =
@@ -140,7 +150,7 @@ export function AppointmentMonth({
 
   return (
     <section className="space-y-2">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {disclosure}
         <Link href={prevHref} scroll={false} aria-label="Previous month" className={navCls}>
           <ChevronLeft className="size-4" aria-hidden="true" />
@@ -155,10 +165,11 @@ export function AppointmentMonth({
         >
           Today
         </Link>
-        <span className="ml-1">{totalNote}</span>
+        {/* A phone has no room beside the arrows: the total takes its own line. */}
+        <span className="ml-1 max-md:ml-1.5 max-md:basis-full">{totalNote}</span>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 touch:gap-1.5">
         {WEEKDAYS.map((w) => (
           <div key={w.value} className="px-1 text-xs font-medium text-muted-foreground">
             {w.short}
@@ -197,6 +208,11 @@ export function AppointmentMonth({
                 data-day-link=""
                 className={cn(
                   "flex min-h-14 flex-col gap-1 rounded-lg border p-1.5 outline-none transition-colors",
+                  // Touch: just the date, centred, with the load as the cell's tint and a
+                  // dot when anything is booked; everything else is in the day panel below.
+                  "touch:relative touch:min-h-12 touch:items-center touch:justify-center touch:gap-1 touch:rounded-xl touch:p-1",
+                  // A day with no doctor in and nothing booked recedes.
+                  visiting.length === 0 && d.total === 0 && !selected && "touch:border-transparent touch:opacity-55",
                   "hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/50",
                   // The day's LOAD, as a tint on the cell itself — a calendar heatmap.
                   // A selected day keeps its own colour: the selection is what you did,
@@ -216,7 +232,7 @@ export function AppointmentMonth({
                 <div className="flex items-center gap-1 leading-none">
                   <span
                     className={cn(
-                      "text-sm tabular-nums",
+                      "text-sm tabular-nums touch:text-[0.9375rem]",
                       picked
                         ? "font-semibold text-white"
                         : isToday
@@ -230,7 +246,7 @@ export function AppointmentMonth({
                     <span
                       title={`${d.pendingWhatsapp} WhatsApp request${d.pendingWhatsapp === 1 ? "" : "s"} to confirm`}
                       className={cn(
-                        "inline-flex items-center gap-0.5 rounded-md bg-warning/10 px-1 text-[0.65rem] font-medium text-warning-text",
+                        "inline-flex items-center gap-0.5 rounded-md bg-warning/10 px-1 text-[0.65rem] font-medium text-warning-text touch:hidden",
                       )}
                     >
                       <MessageCircle className="size-3" aria-hidden="true" />
@@ -243,9 +259,21 @@ export function AppointmentMonth({
                 {/* Load and cover on ONE line. The doctor figure is a count, not
                     names: names live in the hover card, but a touch device gets no
                     hover, so it must still be able to see whether anyone is in. */}
+                {/* Touch: a WhatsApp request waiting is an amber dot in the corner. */}
+                {d.pendingWhatsapp > 0 ? (
+                  <span aria-hidden="true" className="absolute top-1.5 right-1.5 hidden size-2 rounded-full bg-warning touch:block" />
+                ) : null}
+                {/* Touch: one dot under the date when the day has appointments. */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "hidden size-1.5 rounded-full touch:block",
+                    d.total > 0 ? (picked ? "bg-white" : "bg-primary") : "bg-transparent",
+                  )}
+                />
                 <div
                   className={cn(
-                    "truncate text-[0.65rem] leading-none tabular-nums",
+                    "truncate text-[0.65rem] leading-none tabular-nums touch:hidden",
                     picked ? "text-white/85" : "text-muted-foreground",
                   )}
                 >
@@ -272,7 +300,7 @@ export function AppointmentMonth({
                   href={bookHref(d.date)}
                   aria-label={`New appointment on ${longDate(d.date)}`}
                   className={cn(
-                    "absolute right-1 top-0.5 z-10 inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-md px-1 text-[0.7rem] font-medium leading-none outline-none transition",
+                    "absolute right-1 top-0.5 z-10 inline-flex h-[1.375rem] touch:hidden min-w-[1.375rem] items-center justify-center rounded-md px-1 text-[0.7rem] font-medium leading-none outline-none transition",
                     "hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                     // On the solid blue of a selected day the usual teal tint vanishes.
                     picked ? "bg-white/20 text-white" : "bg-primary/10 text-primary-text",
@@ -291,12 +319,54 @@ export function AppointmentMonth({
                 role="tooltip"
                 className={cn(
                   "pointer-events-none absolute z-30 hidden w-64 rounded-lg border bg-popover p-3 text-left shadow-lg",
-                  "group-hover:block group-focus-within:block",
+                  "desk:group-hover:block desk:group-focus-within:block",
                   column >= 5 ? "right-0" : "left-0",
                   bottomRow ? "bottom-full mb-1" : "top-full mt-1",
                 )}
               >
-                <div className="text-sm font-medium">{longDate(d.date)}</div>
+                <DayDetail day={d} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Phone and tablet: there is no hover, so the picked day (else today) is told
+          here, under the grid, with its two actions. A computer has the hover card. */}
+      {focusDay ? (
+        <div className="hidden touch:block">
+          <div className="well rounded-2xl border p-4">
+            <DayDetail day={focusDay} large />
+            <div className="mt-4 flex flex-wrap gap-2">
+              {bookHref ? (
+                <Link href={bookHref(focusDay.date)} className={cn(buttonVariants(), "flex-1")}>
+                  <Plus className="size-4" aria-hidden="true" /> Book on this day
+                </Link>
+              ) : null}
+              {focusDay.total > 0 ? (
+                <Link
+                  href={dayHref(focusDay.date)}
+                  scroll={false}
+                  data-day-link=""
+                  data-scroll-list=""
+                  className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
+                >
+                  See {focusDay.total} appointment{focusDay.total === 1 ? "" : "s"}
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** A day's load and who is in: the computer's hover card, and the touch day panel. */
+function DayDetail({ day: d, large }: { day: CalendarDay; large?: boolean }) {
+  return (
+    <>
+                <div className={cn("font-medium", large ? "text-base" : "text-sm")}>{longDate(d.date)}</div>
 
                 <div className="mt-1.5 text-xs text-muted-foreground">
                   {d.total === 0 ? (
@@ -348,11 +418,12 @@ export function AppointmentMonth({
                     </ul>
                   )}
                 </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+      {d.pendingWhatsapp > 0 ? (
+        <p className="mt-2 inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning-text">
+          <MessageCircle className="size-3.5" aria-hidden="true" />
+          {d.pendingWhatsapp} WhatsApp request{d.pendingWhatsapp === 1 ? "" : "s"} to confirm
+        </p>
+      ) : null}
+    </>
   );
 }
