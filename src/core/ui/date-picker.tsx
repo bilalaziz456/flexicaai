@@ -1,9 +1,12 @@
 "use client";
 
+import { useBackCloses } from "@/core/ui/back-closes";
+import { useIsDesk } from "@/core/ui/layout-mode";
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@/core/lib/utils";
+import { SheetHeader, sheetBackdropCls, sheetPopupCls, sheetPositionerCls } from "@/core/ui/sheet-classes";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const MONTHS = [
@@ -42,10 +45,11 @@ function todayParts() {
  * the lab tracker while the reports were fine. Import this instead of picking a
  * number; `min-w-48` on the trigger below is the backstop for when someone doesn't.
  */
-export const DATE_FIELD_W = "w-48";
+// On touch the field takes its column (rules §7: From / To stack on a phone).
+export const DATE_FIELD_W = "w-48 touch:w-full";
 
 const triggerCls =
-  "flex h-9 w-full min-w-48 items-center gap-2 rounded-lg border border-input bg-[var(--input-bg)] px-2.5 text-sm text-left outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[popup-open]:border-ring";
+  "flex h-9 w-full min-w-48 touch:min-w-0 items-center gap-2 rounded-lg border border-input bg-[var(--input-bg)] px-2.5 text-sm text-left outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[popup-open]:border-ring touch:h-11 touch:text-base";
 
 // Month/year quick-nav selects in the popover header (fast jumps for e.g. DOB).
 const navSelectCls =
@@ -93,6 +97,9 @@ export function DatePicker({
   // every time it opens — and it also listed `value`, so a value changing while the
   // popover happened to be open yanked the visible month out from under whoever was
   // reading it. Opening IS the event; this is where the decision belongs.
+  // On touch the calendar is a sheet, and the phone's Back closes it.
+  const isDesk = useIsDesk();
+  useBackCloses(open && !isDesk, () => setOpen(false));
   function openChange(next: boolean) {
     if (next) {
       const b = parseYMD(value) ?? todayParts();
@@ -157,6 +164,7 @@ export function DatePicker({
         </span>
       </Popover.Trigger>
       <Popover.Portal>
+        <Popover.Backdrop className={sheetBackdropCls} />
         {/* z-[110]: above a modal dialog (z-[100]), because a date field inside one is
             a normal case — at z-50 the calendar opened UNDERNEATH the dialog.
             `fallbackAxisSide: "none"` keeps it on the vertical axis: without it, a
@@ -166,10 +174,18 @@ export function DatePicker({
           side="bottom"
           align="start"
           sideOffset={6}
-          className="z-[110]"
+          className={cn("z-[110]", sheetPositionerCls)}
           collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
         >
-          <Popover.Popup className="w-[17rem] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none">
+          <Popover.Popup
+            className={cn(
+              "w-[17rem] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none",
+              sheetPopupCls,
+              // Big day cells a finger can hit; the calendar is capped so it stays a calendar on a tablet.
+              "touch:px-5 touch:[&_.dp-grid]:mx-auto touch:[&_.dp-grid]:max-w-[420px] touch:[&_.dp-day]:h-11 touch:[&_.dp-day]:text-base",
+            )}
+          >
+            <SheetHeader />
             <div className="mb-2 flex items-center justify-between gap-1">
               <div className="flex items-center gap-1">
                 <select
@@ -221,7 +237,7 @@ export function DatePicker({
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-0.5">
+            <div className="dp-grid grid grid-cols-7 gap-0.5">
               {WEEKDAYS.map((w) => (
                 <div
                   key={w}
@@ -244,7 +260,7 @@ export function DatePicker({
                     aria-pressed={Boolean(isSelected)}
                     onClick={() => pick(c)}
                     className={cn(
-                      "flex h-8 items-center justify-center rounded-md text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "dp-day flex h-8 items-center justify-center rounded-md text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                       !inMonth && "text-muted-foreground/50",
                       inMonth && !isSelected && !blocked && "hover:bg-accent hover:text-accent-foreground",
                       isSelected && "bg-primary font-medium text-primary-foreground",

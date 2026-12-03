@@ -51,20 +51,23 @@ export const CLINIC_NAV: PanelNav = {
     newInvoiceHref: "/clinic/invoices/new",
     teamBase: "/clinic/staff",
   },
+  // Phone / tablet tabs (the front desk's four; a doctor's are DOCTOR_TABS below): the
+  // first four of these the person can see.
+  bottomTabs: ["/clinic", "/clinic/appointments", "/clinic/patients", "/clinic/invoices", "/clinic/scribe"],
   // Top-level items stay flat; the rest are grouped under collapsible parents.
   nodes: [
-    { href: "/clinic", label: "Dashboard", Icon: LayoutDashboard, exact: true },
+    { href: "/clinic", label: "Dashboard", short: "Today", Icon: LayoutDashboard, exact: true },
     { href: "/clinic/appointments", label: "Appointments", Icon: CalendarClock, resource: "appointments", shortcut: "a" },
     // Top level, beside Appointments (owner's call, 2026-11-06): the desk bills the
     // visit it has just seen, so the two are used together all day.
     { href: "/clinic/invoices", label: "Invoices", Icon: FileText, resource: "billing", feature: "sales", shortcut: "i" },
     { href: "/clinic/patients", label: "Patients", Icon: Contact, resource: "patients", shortcut: "p" },
     // For whoever may RECORD (the `scribe` grant, in a clinic with the scribe on).
-    { href: "/clinic/scribe", label: "Clinical history", Icon: Mic, resource: "scribe", feature: "voice_scribe" },
+    { href: "/clinic/scribe", label: "Clinical history", short: "Notes", Icon: Mic, resource: "scribe", feature: "voice_scribe" },
     // The same page for everyone else with clinical access — writing notes by hand,
     // the doctor's queue, the recent notes — under a name that doesn't promise a
     // recorder (`notesNav`, computed by the layout). Never both.
-    { href: "/clinic/scribe", label: "Clinical notes", Icon: Stethoscope, resource: "clinical", gate: "notesNav" },
+    { href: "/clinic/scribe", label: "Clinical notes", short: "Notes", Icon: Stethoscope, resource: "clinical", gate: "notesNav" },
     // Top level, not under Finance: it now holds appointment and procedure reports
     // as well as the money ones. Shown when the user can open at least one report
     // (`reports/catalog.ts`, computed by the layout).
@@ -115,3 +118,6 @@ export const CLINIC_NAV: PanelNav = {
     },
   ],
 };
+
+/** A doctor's phone / tablet tabs: their notes and their week, not the desk's billing. */
+export const DOCTOR_TABS: readonly string[] = ["/clinic", "/clinic/scribe", "/clinic/patients", "/clinic/schedule"];

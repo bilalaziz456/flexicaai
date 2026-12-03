@@ -1,9 +1,12 @@
 "use client";
 
+import { useBackCloses } from "@/core/ui/back-closes";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { Drawer } from "@base-ui/react/drawer";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/core/lib/utils";
+import { useIsDesk } from "@/core/ui/layout-mode";
 
 /**
  * The modal shell — backdrop, positioning, entrance, header and footer, once.
@@ -49,6 +52,26 @@ export function Dialog({
   className?: string;
   children?: ReactNode;
 }) {
+  // Phone and tablet: the same content as a bottom sheet (docs/responsive-ui-rules.md
+  // §5) — no caller changes. Chosen per render from the layout, not per caller, so
+  // every one of the ~40 dialogs follows the rule at once.
+  const isDesk = useIsDesk();
+  if (!isDesk) {
+    return (
+      <BottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={title}
+        description={description}
+        footer={footer}
+        dismissible={dismissible}
+        full={size === "xl"}
+        className={className}
+      >
+        {children}
+      </BottomSheet>
+    );
+  }
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -107,5 +130,115 @@ export function Dialog({
   );
 }
 
-/** Closes the dialog it is rendered inside — for a caller's own footer buttons. */
-export const DialogClose = DialogPrimitive.Close;
+/**
+ * The touch presentation of `Dialog`: a bottom sheet (Base UI Drawer) that rises from
+ * the bottom edge, is dragged down or tapped outside to close, and keeps its header and
+ * footer still while the body scrolls. Full width on a phone, at most 720 px and
+ * centred on a tablet. A must-answer dialog (`dismissible={false}`) can be neither
+ * swiped away nor closed by tapping outside — only by its own buttons.
+ *
+ * The footer pads by the safe area so its buttons clear the iPhone home bar and the
+ * Android gesture bar. `VirtualKeyboardProvider` keeps a focused field above the
+ * on-screen keyboard.
+ */
+function BottomSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  footer,
+  dismissible,
+  full,
+  className,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  footer?: ReactNode;
+  dismissible: boolean;
+  /** A viewer (xl): the whole screen, because the content is the point. */
+  full: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
+  // Back closes the sheet (back-closes.ts). Not a must-answer one: Back there would
+  // leave it on screen with its history entry gone.
+  const { markNavigating } = useBackCloses(open && dismissible, () => onOpenChange(false));
+  return (
+    <Drawer.Root
+      open={open}
+      onOpenChange={(next) => {
+        // A must-answer sheet ignores swipes and outside taps; its buttons call
+        // onOpenChange themselves.
+        if (!next && !dismissible) return;
+        onOpenChange(next);
+      }}
+      disablePointerDismissal={!dismissible}
+    >
+      <Drawer.VirtualKeyboardProvider>
+        <Drawer.Portal>
+          <Drawer.Backdrop className="fixed inset-0 z-[100] min-h-dvh bg-[hsl(var(--shadow-color)/0.5)] opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0" />
+          <Drawer.Viewport className="fixed inset-0 z-[100] flex items-end justify-center">
+            <Drawer.Popup
+              data-slot="dialog-popup"
+              onClickCapture={(e) => {
+                // A link followed from the sheet (More's pages, a patient name) is a page
+                // change — Back must not be used to tidy history while it is in flight.
+                const a = (e.target as Element).closest("a[href]");
+                if (a && a.getAttribute("target") !== "_blank" && !a.hasAttribute("download")) markNavigating();
+              }}
+              className={cn(
+                "flex w-full max-w-[720px] flex-col overflow-hidden rounded-t-[20px] border border-b-0 border-border/70 bg-elevated text-card-foreground shadow-[0_-12px_40px_hsl(var(--shadow-color)/0.25)] outline-none",
+                full ? "h-[100dvh] max-h-[100dvh] rounded-t-none" : "max-h-[92dvh]",
+                "[transform:translateY(var(--drawer-swipe-movement-y,0px))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:select-none data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)]",
+                className,
+              )}
+            >
+              {/* Grab handle + header: the part you drag. */}
+              <div className="shrink-0 touch-none select-none">
+                <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-border" />
+                <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-3">
+                  <div className="min-w-0">
+                    <Drawer.Title className="font-display text-lg font-semibold tracking-[-0.015em] break-words">
+                      {title}
+                    </Drawer.Title>
+                    {description ? (
+                      <Drawer.Description className="mt-1 text-sm break-words text-muted-foreground">
+                        {description}
+                      </Drawer.Description>
+                    ) : null}
+                  </div>
+                  {dismissible ? (
+                    <Drawer.Close
+                      aria-label="Close"
+                      className="-mt-1 -mr-1.5 grid size-10 shrink-0 place-items-center rounded-full bg-foreground/[0.06] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                    >
+                      <X className="size-[1.125rem]" aria-hidden="true" />
+                    </Drawer.Close>
+                  ) : null}
+                </div>
+              </div>
+
+              {children ? (
+                <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 text-[0.9375rem]">
+                  {children}
+                </Drawer.Content>
+              ) : null}
+
+              {footer ? (
+                // Full-width buttons a thumb can hit, primary last (bottom-right).
+                <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border/70 bg-surface-sunken px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] [&>*]:min-h-11 [&>button]:flex-1">
+                  {footer}
+                </div>
+              ) : (
+                <div aria-hidden="true" className="h-[env(safe-area-inset-bottom,0px)] shrink-0" />
+              )}
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.VirtualKeyboardProvider>
+    </Drawer.Root>
+  );
+}

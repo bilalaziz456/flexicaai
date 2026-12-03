@@ -5,6 +5,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The two layouts of docs/responsive-ui-rules.md §1. `desk` = a computer: 1280 px or
+   wider AND a mouse. `touch` = everything else (phone, tablet, a big touch screen) and
+   is written as the exact complement, so no device can match neither or both. The same
+   query lives in JS as `DESK_QUERY` (core/ui/layout-mode.ts) — keep the two in step. */
+@custom-variant desk {
+  @media (min-width: 1280px) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant touch {
+  @media not all and (min-width: 1280px) and (pointer: fine) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -2131,4 +2146,55 @@ select:-webkit-autofill {
   .auth-ecg { animation: none; stroke-dashoffset: 0; }
   .auth-rise { animation: none; opacity: 1; transform: none; }
   .auth-float { display: none; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   TOUCH: type and targets (docs/responsive-ui-rules.md §7, owner 2026-12-03)
+   ───────────────────────────────────────────────────────────────────────────
+   Phone and tablet only (the `touch` query; a computer is untouched).
+   - Every text field is 16 px: iOS zooms the whole page into any field smaller than
+     that and leaves it zoomed. `Input` was 16 px only below 768 px, so an iPad zoomed.
+     `!important` because the size is set by utilities on each field (text-sm), and
+     this must win over all of them, including fields in a sheet (portalled outside
+     `.app-root`, so this is not scoped to it).
+   - Fields and buttons are at least 44 px tall (Apple/Material): the 36 px field and
+     the 24–28 px row buttons were the audit's "tiny targets". */
+@media not all and (min-width: 1280px) and (pointer: fine) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
+  select {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"] {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  /* Nothing on touch waits for a double-tap, and the grey iOS tap flash is replaced by
+     each control's own pressed state. */
+  a, button, [role="button"], input, select, textarea, label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* The phone's bottom tab bar (core/ui/touch-nav.tsx) is fixed over the bottom edge.
+   Its height is published here, on the root, so everything else fixed to the bottom
+   — the page's padding, the toast, the create button — can clear it. Only while the
+   bar is on the page (sign-in has none). */
+@media (max-width: 47.99rem) {
+  :root:has([data-bottom-bar]) {
+    --bottom-bar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* A record's sticky action bar on a phone or tablet (core/ui/action-bar.tsx). Its height
+   is added to the page's bottom padding, the toast and the + button. */
+@media not all and (min-width: 1280px) and (pointer: fine) {
+  :root:has([data-action-bar]) {
+    --action-bar-h: 4.25rem;
+  }
 }

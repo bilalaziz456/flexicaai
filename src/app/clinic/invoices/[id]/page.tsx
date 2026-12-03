@@ -131,8 +131,9 @@ export default async function InvoicePage({
             {payBadge ? <Badge variant={payBadge.variant}>{payBadge.label}</Badge> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {/* Always here: on a new invoice, and after every save. */}
-            <span className="inline-flex items-center gap-2">
+            {/* Always here: on a new invoice, and after every save. A phone or tablet
+                has the same buttons in the payment card's bar at the bottom. */}
+            <span className="inline-flex items-center gap-2 touch:hidden">
             <PrintLinks
               href={`/clinic/invoices/${id}/print`}
               papers={offeredPapers(clinic?.invoicePapersEnabled)}

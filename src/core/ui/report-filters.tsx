@@ -7,6 +7,7 @@ import { Label } from "@/core/ui/label";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { cn } from "@/core/lib/utils";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 export const filterFieldCls = "flex flex-col gap-1.5";
 export const filterLabelCls = "text-xs font-normal text-muted-foreground";
@@ -42,12 +43,14 @@ export function PeriodTabs({
   presets?: { value: string; label: string; title: string }[];
 }) {
   return (
-    <div className={fieldCls}>
+    <div className={cn(fieldCls, "touch:w-full touch:min-w-0")}>
       <Label className={labelCls}>{label}</Label>
+      {/* Touch: ONE row of chips that scrolls sideways, never wrapping "Year" onto a
+          line of its own (rules §7). */}
       <div
         role="group"
         aria-label="Filter by period"
-        className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-input bg-[var(--input-bg)] p-0.5"
+        className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-input bg-[var(--input-bg)] p-0.5 touch:-mx-4 touch:flex touch:flex-nowrap touch:gap-2 touch:overflow-x-auto touch:rounded-none touch:border-0 touch:bg-transparent touch:px-4 touch:py-0.5 touch:[scrollbar-width:none] touch:sm:mx-0 touch:sm:px-0"
       >
         {presets.map((o) => {
           const active = value === o.value;
@@ -60,9 +63,10 @@ export function PeriodTabs({
               onClick={() => onChange(o.value)}
               className={cn(
                 "h-7 rounded-md px-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "touch:h-10 touch:shrink-0 touch:rounded-full touch:border touch:px-4 touch:text-[0.9375rem] touch:font-semibold",
                 active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  ? "bg-primary text-primary-foreground touch:border-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground touch:border-input touch:bg-[var(--input-bg)] touch:text-foreground",
               )}
             >
               {o.label}
@@ -178,15 +182,17 @@ export function SalesFilters({
     ...doctors.map((d) => ({ value: d.id, label: d.name })),
   ];
 
-  return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
-      <PeriodTabs
-        value={periodV}
-        onChange={(v) => {
-          setPeriodV(v);
-          push({ period: v });
-        }}
-      />
+  const periodTabs = (
+    <PeriodTabs
+      value={periodV}
+      onChange={(v) => {
+        setPeriodV(v);
+        push({ period: v });
+      }}
+    />
+  );
+  const rest = (
+    <>
       {showDoctor ? (
         <SearchableSelect
           label="Doctor"
@@ -239,6 +245,22 @@ export function SalesFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </>
+  );
+  // How many filters beyond the period are set — shown on the touch Filters button so
+  // a filtered list never looks like the whole list.
+  const activeCount =
+    (showDoctor && doctorV ? 1 : 0) +
+    selects.filter((x) => extra[x.param]).length +
+    (periodV === "custom" && (fromD || toD) ? 1 : 0);
+
+  return (
+    <FilterBar active={activeCount}>
+      {periodTabs}
+      {rest}
+    </FilterBar>
   );
 }
+
+// Stays on the page, outside the touch Filters sheet (core/ui/filter-bar.tsx).
+PeriodTabs.filterBarPrimary = true;

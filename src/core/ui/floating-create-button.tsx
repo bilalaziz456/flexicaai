@@ -81,7 +81,8 @@ export function FloatingCreateButton({
       data-shortcut="create"
       className={cn(
         buttonVariants({ size: "icon" }),
-        "no-print fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-lg",
+        // Clears the phone tab bar (`--bottom-bar-h`, globals.css) and the home indicator.
+        "no-print fixed bottom-[calc(1.5rem+var(--bottom-bar-h,0px)+var(--action-bar-h,0px))] right-6 z-50 size-14 rounded-full shadow-lg",
         // `sm:hidden`, not an opacity fade: a button that is invisible but still
         // clickable and still in the tab order is worse than one that is not there.
         // The effect above removes this class once the header has scrolled away.

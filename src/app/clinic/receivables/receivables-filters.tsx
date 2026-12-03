@@ -11,6 +11,7 @@ import {
   filterLabelCls,
 } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 // Receivables is a point-in-time balance, so it defaults to ALL TIME (no date
 // bound) — the presets narrow it to visits within a window when needed.
@@ -59,7 +60,7 @@ export function ReceivablesFilters({
   const doctorOptions = [{ value: "", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))];
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV || "all"}
         onChange={(v) => {
@@ -106,6 +107,6 @@ export function ReceivablesFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

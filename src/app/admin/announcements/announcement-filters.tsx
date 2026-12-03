@@ -7,6 +7,7 @@ import { Label } from "@/core/ui/label";
 import { FilterSelect, filterFieldCls, filterLabelCls } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 type Opt = { value: string; label: string };
 
@@ -104,7 +105,7 @@ export function AnnouncementFilters({
   const asItems = (o: Opt[]) => Object.fromEntries(o.map((x) => [x.value, x.label]));
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       {/* Matches posts whose display WINDOW overlaps the range — "what was showing in
           September" — not merely those posted in it. */}
       <DateRangeFields
@@ -174,6 +175,6 @@ export function AnnouncementFilters({
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-    </div>
+    </FilterBar>
   );
 }

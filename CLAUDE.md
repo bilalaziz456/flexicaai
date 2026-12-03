@@ -548,7 +548,8 @@ are in `.env.example`.
   (any day after today); **End trial now** is the owner's / a full admin's, with a
   password, because it locks the clinic out. A trial clinic is not billed; **Activate
   (paid)** starts billing that day, and billing starts only once (a resume keeps it).
-  Every staff member sees a bottom "Free trial · ends …" pill (amber, with the account
+  Every staff member sees a "Free trial · ends …" notice — a bottom pill on a computer, a
+  bar under the top bar on a phone or tablet (amber, with the account
   manager's number, in the last 7 days) — the super admin or account manager can hide
   it ("Show trial notice to clinic staff", `clinics.trial_notice_enabled`, `0153`; the
   trial still ends on its date); when it ends they are locked out and the lock

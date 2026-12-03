@@ -41,6 +41,7 @@ export function PaymentsTable({ rows, empty, papers }: { rows: Row[]; empty: str
     {
       id: "invoice",
       header: "Invoice #",
+      card: "secondary",
       sortValue: (r) => r.invoiceLabel ?? "",
       // Every payment is shown against its visit's invoice. Opens the visit, where the
       // invoice, its payments and what is still owed sit together.
@@ -57,10 +58,11 @@ export function PaymentsTable({ rows, empty, papers }: { rows: Row[]; empty: str
           <span className="text-muted-foreground" title={r.appointmentId ? "No invoice yet" : "Advance — not yet against a visit"}>—</span>
         ),
     },
-    { id: "date", header: "Date", cardTitle: true, sortValue: (r) => r.occurredAt.getTime(), cell: (r) => <span className="whitespace-nowrap">{dayFmt(r.occurredAt)}</span> },
+    { id: "date", header: "Date", cardTitle: true, card: "secondary", sortValue: (r) => r.occurredAt.getTime(), cell: (r) => <span className="whitespace-nowrap">{dayFmt(r.occurredAt)}</span> },
     {
       id: "patient",
       header: "Patient",
+      card: "primary",
       sortValue: (r) => r.patientName,
       cell: (r) => (
         <Link href={`/clinic/patients/${r.patientId}`} className="underline underline-offset-4">
@@ -86,11 +88,12 @@ export function PaymentsTable({ rows, empty, papers }: { rows: Row[]; empty: str
         </div>
       ),
     },
-    { id: "method", header: "Method", sortValue: (r) => r.method ?? "", cell: (r) => labelFrom(methods, r.method) },
+    { id: "method", header: "Method", card: "secondary", sortValue: (r) => r.method ?? "", cell: (r) => labelFrom(methods, r.method) },
     { id: "by", header: "By", cell: (r) => <span className="text-muted-foreground">{r.createdByName ?? "—"}</span> },
     {
       id: "amount",
       header: "Amount",
+      card: "amount",
       align: "right",
       sortValue: (r) => (isMoneyOut(r.kind) ? -r.amount : r.amount),
       cell: (r) => (

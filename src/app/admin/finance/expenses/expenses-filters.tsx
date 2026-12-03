@@ -13,6 +13,7 @@ import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { Label } from "@/core/ui/label";
 import { Input } from "@/core/ui/input";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 
 /** Filter bar for the company expenses ledger — period, category, method, search
@@ -86,7 +87,7 @@ export function ExpensesFilters({
   const categoryLabels = Object.fromEntries(categoryOptions.map((o) => [o.value, o.label]));
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV}
         onChange={(v) => {
@@ -145,6 +146,6 @@ export function ExpensesFilters({
           onCheckedChange={(next) => push({ deleted: next })} />
         Trash
       </label>
-    </div>
+    </FilterBar>
   );
 }

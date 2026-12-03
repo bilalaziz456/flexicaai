@@ -11,12 +11,14 @@ import {
   subscribeNavGroups,
 } from "@/core/ui/nav-groups-store";
 import { ConnectionStatus } from "@/core/ui/connection-status";
+import { useIsDesk } from "@/core/ui/layout-mode";
 import { GlobalSearch, type SearchNavItem } from "@/core/ui/global-search";
 import { AppTabs } from "@/core/ui/app-tabs";
 // Only the icons the CHROME itself draws. Every route icon moved out with the nav
 // (ADR-019) — this list shrinking from 33 to 5 is the clearest measure of how much
 // application knowledge was living in shared UI.
-import { ArrowLeft, ChevronRight, LogOut, Menu, UserRound, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, LogOut, UserRound } from "lucide-react";
+import { BottomTabBar, MoreSheet, NavRail, pickTabs } from "@/core/ui/touch-nav";
 import { signOut } from "@/core/auth/actions";
 import { Logo } from "@/core/ui/logo";
 import { NotificationBell } from "@/core/ui/notification-bell";
@@ -121,6 +123,8 @@ export type PanelShellProps = {
   /** Optional floating pill stacked ABOVE the connectivity indicator, bottom-centre
    *  (e.g. the clinic payment-due notice). Shares one stack so the two never clash. */
   bottomPill?: React.ReactNode;
+  /** Overrides `nav.bottomTabs` for this person (the panel picks by role). */
+  bottomTabs?: readonly string[];
   children: React.ReactNode;
 };
 
@@ -139,13 +143,15 @@ export function PanelShell({
   banner,
   tabs,
   bottomPill,
+  bottomTabs,
   children,
 }: PanelShellProps) {
   const { brand, nodes, search } = nav;
   const canSee = accessibleResources ? new Set(accessibleResources) : null;
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // The phone / tablet More sheet (touch-nav.tsx) — the one menu on a touch screen.
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Per-item gating, entirely from what the item DECLARES. This used to be a chain of
   // seven hardcoded `/clinic/...` hrefs, so every new gated page meant editing shared
@@ -201,6 +207,12 @@ export function PanelShell({
     item.exact ? pathname === item.href : pathname.startsWith(item.href);
   const groupHasActive = (g: NavGroup) => g.items.some(isActive);
 
+  // Phone tab bar / tablet rail: the panel's preferred four that this person can see.
+  // The current page's tab is the longest matching one; none means it lives under More.
+  const touchTabs = pickTabs(visibleNodes, bottomTabs ?? nav.bottomTabs);
+  const activeTab =
+    touchTabs.filter(isActive).sort((x, y) => y.href.length - x.href.length)[0]?.href ?? null;
+
   /**
    * What the header calls the current page. Read off the nav the panel already handed
    * us — no new data, no new prop, and it can never name a page the sidebar is hiding.
@@ -240,32 +252,17 @@ export function PanelShell({
   const setGroupOpen = setNavGroupOpen;
   const isGroupOpen = (g: NavGroup) => expandedGroups[g.group] ?? groupHasActive(g);
 
-  /**
-   * Escape closes the drawer, and the page behind it stops scrolling while it is open.
-   * The drawer is hand-rolled rather than a Base UI Dialog, so it never inherited
-   * either behaviour — on a phone you could scroll the page underneath the overlay,
-   * and the only way out was to hit the backdrop. Both are interaction defects, not
-   * new features.
-   */
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
 
   // Reserve just enough bottom space to clear the floating pill stack — grows with the
   // NUMBER of pills actually showing (payment-due + a transient no-internet toast, …).
   // Measured at runtime (a ResizeObserver on the stack) so it tracks pills that pop in
   // client-side too; 0 when nothing shows → the page keeps its normal padding.
   const stackRef = useRef<HTMLDivElement>(null);
+  // Where the standing notices go (owner, 2026-12-03): a pill stack floating bottom-
+  // centre on a computer, a bar under the top bar on a phone or tablet. The server-
+  // rendered notices (`bottomPill`) are rendered in both places and CSS shows one; the
+  // connectivity notice polls, so it is mounted once, wherever this says.
+  const isDesk = useIsDesk();
   const [pillPad, setPillPad] = useState(0);
   useEffect(() => {
     const el = stackRef.current;
@@ -277,6 +274,24 @@ export function PanelShell({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  // The sticky top stack's height, published as `--top-stack-h` so something sticky
+  // inside a page (the patient record's tabs) can stop right under it — the stack
+  // changes height with notices, the tab strip and the phone's search row.
+  const topStackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = topStackRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty("--top-stack-h", `${el.offsetHeight}px`);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--top-stack-h");
+    };
   }, []);
 
   /**
@@ -395,7 +410,7 @@ export function PanelShell({
     // hid `aside, header`, but the search row and the notice bar sit outside any
     // <header>, so an A4 sheet (narrower than `md`) printed the search box and the
     // announcement on every invoice, statement and list.
-    <div className="app-root min-h-screen overflow-x-clip md:pl-64 print:pl-0">
+    <div className="app-root min-h-screen overflow-x-clip desk:pl-64 touch:md:pl-[5.5rem] print:pl-0 print:!pl-0">
       {/* Always mounted: Alt+S and Alt+C work on every panel, section keys or not. */}
       <NavShortcuts shortcuts={navShortcuts} />
       {/* Skip link — the FIRST focusable element, so a keyboard user can Tab once and
@@ -407,7 +422,31 @@ export function PanelShell({
         Skip to content
       </a>
       {/* ---- Desktop sidebar ---- */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar md:flex print:hidden">
+      {/* ---- Tablet rail + phone tab bar (touch-nav.tsx) ---- */}
+      <NavRail
+        tabs={touchTabs}
+        activeHref={activeTab}
+        onMore={() => setMoreOpen(true)}
+        moreOpen={moreOpen}
+        brand={brand}
+        logo={
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/icon.svg" alt="" width={40} height={40} className="size-10" />
+        }
+      />
+      <BottomTabBar tabs={touchTabs} activeHref={activeTab} onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />
+      <MoreSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        nodes={visibleNodes}
+        tabs={touchTabs}
+        isActive={isActive}
+        accountHref={accountHref}
+        userName={userName}
+        identityLabel={identityLabel}
+        avatar={<SelfAvatar key={avatarVersion} version={avatarVersion} initials={userInitials} className="size-8" />}
+      />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar desk:flex print:hidden">
         <div className="px-4 pt-5 pb-4">
           {/* The logo is the only name this link has, and it is an image — so the
               link needs one of its own or a screen reader announces the primary way
@@ -451,7 +490,7 @@ export function PanelShell({
           through them; `backdrop-blur` solves the same problem the other way — what
           shows through is diffused, so the tint still reads as a tint. The /85 base
           keeps it legible where backdrop-filter is unsupported. */}
-      <div className="sticky top-0 z-40 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 print:hidden">
+      <div ref={topStackRef} className="sticky top-0 z-40 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 print:hidden">
         {banner}
         {/* In-app tabs sit ABOVE the top bar. Suspense because the strip reads the
             query string (useSearchParams), which must not block the shell. */}
@@ -500,7 +539,7 @@ export function PanelShell({
           </span>
         </div>
         {searchBox ? (
-          <div className="mx-auto w-full max-w-sm min-w-0 shrink">{searchBox}</div>
+          <div className="mx-auto w-full max-w-sm min-w-0 shrink touch:max-w-xs">{searchBox}</div>
         ) : null}
         <div className="flex shrink-0 items-center gap-1.5">
           <NotificationBell initialUnread={notificationCount} />
@@ -520,14 +559,6 @@ export function PanelShell({
       <header className="flex items-center justify-between border-b border-border/70 px-4 py-2.5 md:hidden">
         {/* Menu and (on an inner screen) Back sit together on the left. */}
         <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-          className="-ml-1 rounded-md p-1.5 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent"
-        >
-          <Menu className="size-6" aria-hidden="true" />
-        </button>
         {isSubPage ? (
           <button
             type="button"
@@ -551,15 +582,6 @@ export function PanelShell({
           <Link href={accountHref} aria-label="Account settings" className="rounded-full p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <SelfAvatar key={avatarVersion} version={avatarVersion} initials={userInitials} className="size-7" />
           </Link>
-          <form action={signOut}>
-            <button
-              type="submit"
-              aria-label="Sign out"
-              className="rounded-md p-1.5 text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent hover:text-accent-foreground"
-            >
-              <LogOut className="size-5" aria-hidden="true" />
-            </button>
-          </form>
         </div>
       </header>
 
@@ -570,55 +592,13 @@ export function PanelShell({
           {searchBox}
         </div>
       ) : null}
+      {/* Phone / tablet: the standing notices as bars under the top bar, so they cover
+          nothing and leave the bottom of the screen to the content (and, later, the
+          tab bar). Hidden on a computer, which keeps the floating pills below. */}
+      <div className="flex flex-col desk:hidden">
+        {isDesk ? null : <ConnectionStatus />}
+        {bottomPill}
       </div>
-
-      {/* ---- Mobile drawer (slides in/out; backdrop fades) ---- */}
-      <div
-        className={cn(
-          "fixed inset-0 z-50 md:hidden print:hidden",
-          open ? "pointer-events-auto" : "pointer-events-none",
-        )}
-        aria-hidden={!open}
-      >
-        <div
-          className={cn(
-            "absolute inset-0 bg-black/50 transition-opacity duration-300 ease-in-out motion-reduce:transition-none",
-            open ? "opacity-100" : "opacity-0",
-          )}
-          onClick={() => setOpen(false)}
-          aria-hidden="true"
-        />
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col border-r bg-card p-4 shadow-xl transition-transform duration-300 ease-in-out will-change-transform motion-reduce:transition-none",
-            open ? "translate-x-0" : "-translate-x-full",
-          )}
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <Logo className="h-8" />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close menu"
-              className="rounded-md p-1.5 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent"
-            >
-              <X className="size-6" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="mb-4">
-            <Link
-              href={accountHref}
-              onClick={() => setOpen(false)}
-              className="inline-flex max-w-full items-center gap-2 rounded-full pr-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent"
-            >
-              <SelfAvatar key={avatarVersion} version={avatarVersion} initials={userInitials} />
-              <span className="truncate text-xs font-medium text-muted-foreground">
-                {identityLabel}
-              </span>
-            </Link>
-          </div>
-          <nav className="space-y-1 overflow-y-auto">{renderNodes(() => setOpen(false))}</nav>
-        </div>
       </div>
 
       {/* Bottom padding grows with the pill stack (measured below) so the last content
@@ -627,7 +607,9 @@ export function PanelShell({
         id="main-content"
         tabIndex={-1}
         className="mx-auto w-full max-w-[80rem] px-4 pt-7 outline-none sm:px-6 lg:px-8 print:max-w-none print:!p-0"
-        style={{ paddingBottom: pillPad || 32 }}
+        // The phone tab bar is fixed over the bottom edge too; its height is a CSS variable
+        // (globals.css) so the toast and the create button can clear it as well.
+        style={{ paddingBottom: `calc(${pillPad || 32}px + var(--bottom-bar-h, 0px) + var(--action-bar-h, 0px))` }}
       >
         {/* A page printed with Ctrl+P is saved under its section's name, not
             "FlexicaAI"; a print page names itself more precisely (priority 1). */}
@@ -642,8 +624,8 @@ export function PanelShell({
         ref={stackRef}
         className="fixed bottom-4 left-1/2 z-[60] flex -translate-x-1/2 flex-col-reverse items-center gap-2 print:hidden"
       >
-        <ConnectionStatus />
-        {bottomPill}
+        {isDesk ? <ConnectionStatus /> : null}
+        <div className="contents touch:hidden">{bottomPill}</div>
       </div>
     </div>
   );

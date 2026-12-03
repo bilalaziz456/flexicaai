@@ -1,8 +1,10 @@
 "use client";
 
+import { useSheetOpen } from "@/core/ui/back-closes";
 import { Select } from "@base-ui/react/select";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/core/lib/utils";
+import { SheetHeader, sheetBackdropCls, sheetItemCls, sheetPopupCls, sheetPositionerCls } from "@/core/ui/sheet-classes";
 
 /**
  * A themed dropdown — our popup, not the operating system's.
@@ -74,9 +76,12 @@ export function SelectField<T extends string>({
   // label rather than the stored code.
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]));
 
+  const sheet = useSheetOpen();
   return (
     <Select.Root
       items={items}
+      open={sheet.open}
+      onOpenChange={sheet.onOpenChange}
       // Controlled and uncontrolled are mutually exclusive in React, so only ONE of
       // these may be defined — passing `value: undefined` alongside a defaultValue
       // still counts as controlled and pins the select to nothing.
@@ -94,7 +99,7 @@ export function SelectField<T extends string>({
           // trigger is the same shell as a field, and it stopped being true the moment
           // the input grew to 36px.
           "inline-flex items-center justify-between gap-1.5 rounded-lg border border-input bg-[var(--input-bg)] outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/60 data-[popup-open]:border-ring disabled:pointer-events-none disabled:opacity-50",
-          size === "sm" ? "h-7 px-2.5 text-[0.8rem]" : "h-9 px-3 text-sm",
+          size === "sm" ? "h-7 px-2.5 text-[0.8rem] touch:h-10" : "h-9 px-3 text-sm touch:h-11 touch:text-base",
           className,
         )}
       >
@@ -104,21 +109,31 @@ export function SelectField<T extends string>({
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
+        <Select.Backdrop className={sheetBackdropCls} />
         {/* Above a dialog (z-100), like the date picker: a dropdown opened inside
             a modal must not render behind it. */}
-        <Select.Positioner side="bottom" align={align} sideOffset={4} className="z-[110]">
+        <Select.Positioner
+          side="bottom"
+          align={align}
+          sideOffset={4}
+          // On touch the list is a sheet at the bottom, never laid over the trigger.
+          alignItemWithTrigger={false}
+          className={cn("z-[110]", sheetPositionerCls)}
+        >
           <Select.Popup
             className={cn(
               "z-[110] min-w-[var(--anchor-width)] rounded-xl border border-border/70 bg-popover p-1 text-popover-foreground elev-3 outline-none",
+              sheetPopupCls,
               popupClassName,
             )}
           >
+            <SheetHeader title={ariaLabel} />
             {options.map((o) => (
               <Select.Item
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                className={cn("flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50", sheetItemCls)}
               >
                 <span className="flex w-4 shrink-0 items-center justify-center">
                   <Select.ItemIndicator>

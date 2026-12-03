@@ -29,6 +29,8 @@ export type NavItem = {
   feature?: string;
   /** A named boolean the panel computes per request (e.g. `logs`, `approvals`). */
   gate?: string;
+  /** A shorter name for the phone tab bar and tablet rail, where ~10 characters fit. */
+  short?: string;
   /** One letter: Alt + it opens this page (`nav-shortcuts.tsx`). Unique per panel. */
   shortcut?: string;
 };
@@ -65,4 +67,7 @@ export type PanelNav = {
   brand: string;
   nodes: NavNode[];
   search: PanelSearch | null;
+  /** Phone tab bar / tablet rail: hrefs in order of preference. The first four this
+   *  person can see become tabs; the rest of the nav goes under More. */
+  bottomTabs?: readonly string[];
 };

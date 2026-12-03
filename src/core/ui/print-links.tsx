@@ -54,7 +54,8 @@ export function PrintLinks({
 
   const list = PAPERS.filter((p) => papers.includes(p.key));
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    // Phone: no Print — Download and Share instead (rules §8); a tablet keeps it (AirPrint).
+    <span className="inline-flex flex-wrap items-center gap-2 touch:max-md:hidden">
       {list.map((p) => (
         <button
           key={p.key}

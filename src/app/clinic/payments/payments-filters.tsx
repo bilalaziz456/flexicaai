@@ -9,6 +9,7 @@ import {
 } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { useVocabularyOptions } from "@/core/ui/vocabulary-provider";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 
 const KIND_OPTIONS = [
@@ -94,7 +95,7 @@ export function PaymentsFilters({
   ];
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV}
         onChange={(v) => {
@@ -167,6 +168,6 @@ export function PaymentsFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

@@ -115,7 +115,9 @@ export function StatCard({
       className={cn(
         variant === "quiet"
           ? "relative"
-          : "relative gap-0 overflow-hidden p-5 transition-shadow duration-200 hover:elev-2",
+          : // Phone (rules §8): two cards to a row, so a tighter card — figure and
+            // change only; the note, comparison and sparkline are left to a computer.
+            "relative gap-0 overflow-hidden p-5 transition-shadow duration-200 hover:elev-2 max-sm:p-3.5",
         variant === "card" && tone === "good" && "border-success/30",
         variant === "card" && tone === "bad" && "border-destructive/30",
         className,
@@ -134,7 +136,7 @@ export function StatCard({
             // The figure IS the card: display face, negative tracking, tabular figures so a
             // column of them lines up.
             "font-display leading-none font-semibold tracking-[-0.02em] tabular-nums",
-            variant === "quiet" ? "text-xl" : "text-[1.7rem]",
+            variant === "quiet" ? "text-xl" : "text-[1.7rem] max-sm:text-xl",
             tone === "good" && "text-success-text",
             tone === "bad" && "text-destructive-text",
           )}
@@ -161,9 +163,9 @@ export function StatCard({
         ) : null}
       </div>
 
-      {hint ? <p className="mt-2 text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-xs text-muted-foreground max-sm:hidden">{hint}</p> : null}
       {pct != null ? (
-        <p className="mt-0.5 text-2xs text-muted-foreground">{comparisonLabel}</p>
+        <p className="mt-0.5 text-2xs text-muted-foreground max-sm:hidden">{comparisonLabel}</p>
       ) : null}
 
       {/* A series of nothing but zeroes gets NO sparkline. It passes every other
@@ -172,7 +174,7 @@ export function StatCard({
           "nothing happened in this period". An all-zero period should look empty.
           A flat NON-zero series is kept: that is a genuine finding. */}
       {hasSignal ? (
-        <div className="mt-3 -mb-1">
+        <div className="mt-3 -mb-1 max-sm:hidden">
           {/* Coloured by WHICH MEASURE this is (`sparkColor`), not by whether the news
               is good — the badge above already says that three ways. Two colourings
               were tried and both lost: the series' own direction put a red trace under

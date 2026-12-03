@@ -99,7 +99,7 @@ export function SuggestInput({
                   <Autocomplete.Item
                     key={item.value}
                     value={item}
-                    className="flex cursor-default select-none flex-col rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                    className="flex cursor-default select-none flex-col rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground touch:min-h-11 touch:justify-center touch:text-base"
                   >
                     <span className="truncate font-medium">{item.value}</span>
                     {item.label ? (

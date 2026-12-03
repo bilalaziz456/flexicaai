@@ -10,6 +10,7 @@ import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { Button } from "@/core/ui/button";
 import { Toast } from "@/core/ui/toast";
 import { setChurnDefaultAction } from "./actions";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 const DAYS_OPTIONS = [
   { value: "7", label: "7 days" },
@@ -68,7 +69,7 @@ export function OverviewFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         label="Activity period"
         value={periodV}
@@ -115,6 +116,6 @@ export function OverviewFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

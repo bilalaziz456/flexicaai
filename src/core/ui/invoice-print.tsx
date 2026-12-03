@@ -171,7 +171,7 @@ export function InvoicePrintFrame({
             ))}
           </>
         ) : null}
-        <Button size="sm" onClick={() => window.print()}>
+        <Button size="sm" onClick={() => window.print()} className="touch:max-md:hidden">
           <Printer className="size-4" aria-hidden="true" /> Print
         </Button>
         {/* Straight to a file, at the paper size picked above (owner's call). */}

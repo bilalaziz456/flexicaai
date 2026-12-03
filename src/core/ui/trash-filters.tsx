@@ -7,6 +7,7 @@ import { ChevronsUpDown, Search, X } from "lucide-react";
 import { DatePicker, DATE_FIELD_W } from "@/core/ui/date-picker";
 import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 type Option = { value: string; label: string };
 
@@ -123,7 +124,7 @@ export function TrashFilters({
   const labelCls = "text-xs font-normal text-muted-foreground";
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <div className={fieldCls}>
         <Label htmlFor="trash-q" className={labelCls}>
           Search
@@ -236,6 +237,6 @@ export function TrashFilters({
           </button>
         </div>
       ) : null}
-    </div>
+    </FilterBar>
   );
 }

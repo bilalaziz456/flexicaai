@@ -9,6 +9,7 @@ import {
   subscribeToasts,
   type ToastItem,
 } from "./toast-store";
+import { cn } from "@/core/lib/utils";
 
 export { toast } from "./toast-store";
 
@@ -19,12 +20,26 @@ const EMPTY: ToastItem[] = [];
  * STACK of toasts (newest lowest), each of which auto-dismisses, can be dismissed by
  * hand (×), and PAUSES its timer on hover so a slow reader doesn't lose it. Correct
  * live-region semantics per variant. Fed by the `toast()` API + the compat wrappers.
+ *
+ * TWO LOOKS (owner, 2026-12-03; docs/responsive-ui-rules.md §4). On a computer
+ * (`desk:`) the small card it always was. On a phone or tablet (`touch:`) a full-width
+ * card a thumb can deal with: bigger text, the icon in a coloured disc, a 40 px close
+ * target, and swipe to dismiss — the 14 px one-liner with a 16 px × was hard to read
+ * and harder to hit. It sits above the safe area and above `--bottom-bar-h`, which the
+ * bottom tab bar will set when it lands, so the two never overlap.
  */
 export function Toaster() {
   const items = useSyncExternalStore(subscribeToasts, getToasts, () => EMPTY);
   if (items.length === 0) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex flex-col items-center gap-2 px-4">
+    <div
+      className={cn(
+        "pointer-events-none fixed inset-x-0 z-[100] flex flex-col gap-2",
+        "desk:bottom-6 desk:items-center desk:px-4",
+        "touch:mx-auto touch:max-w-[560px] touch:items-stretch touch:px-3",
+        "touch:bottom-[calc(env(safe-area-inset-bottom,0px)+var(--bottom-bar-h,0px)+var(--action-bar-h,0px)+0.75rem)]",
+      )}
+    >
       {items.map((item) => (
         <ToastCard key={item.id} item={item} />
       ))}
@@ -32,13 +47,20 @@ export function Toaster() {
   );
 }
 
+/** How far a toast must be dragged sideways before letting go dismisses it. */
+const SWIPE_DISMISS_PX = 72;
+
 function ToastCard({ item }: { item: ToastItem }) {
   const [paused, setPaused] = useState(false);
   const remainingRef = useRef(item.duration);
   const startRef = useRef(0); // set in the effect (Date.now() is impure at render)
+  // Swipe: where the finger went down, and how far it has moved since.
+  const dragFrom = useRef<{ x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState({ x: 0, y: 0 });
 
   // Auto-dismiss timer that respects hover-pause: on pause we bank the elapsed time,
-  // on resume we continue from the remaining time (Sonner-style).
+  // on resume we continue from the remaining time (Sonner-style). A finger resting on
+  // the toast pauses it the same way.
   useEffect(() => {
     if (paused) return;
     startRef.current = Date.now();
@@ -48,6 +70,29 @@ function ToastCard({ item }: { item: ToastItem }) {
       remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startRef.current));
     };
   }, [paused, item.id]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Mouse users have the × and hover-pause; swipe is for fingers and pens.
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
+    dragFrom.current = { x: e.clientX, y: e.clientY };
+    setPaused(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragFrom.current) return;
+    // Sideways either way, or down towards the edge it came from — never up.
+    setDrag({ x: e.clientX - dragFrom.current.x, y: Math.max(0, e.clientY - dragFrom.current.y) });
+  };
+  const onPointerEnd = () => {
+    if (!dragFrom.current) return;
+    dragFrom.current = null;
+    if (Math.abs(drag.x) > SWIPE_DISMISS_PX || drag.y > SWIPE_DISMISS_PX / 2) {
+      dismissToast(item.id);
+      return;
+    }
+    setDrag({ x: 0, y: 0 });
+    setPaused(false);
+  };
 
   const isError = item.variant === "error";
   const styles = isError
@@ -61,9 +106,19 @@ function ToastCard({ item }: { item: ToastItem }) {
     // words "Enter an amount greater than zero." `color-mix` produces the SAME colour
     // that 8% over the popover surface was meant to look like, as an opaque one, so
     // nothing bleeds through and both themes still resolve from their own tokens.
-    ? "border-destructive/25 bg-[color-mix(in_oklab,var(--destructive)_8%,var(--popover))] text-destructive-text"
-    : "border-success/25 bg-[color-mix(in_oklab,var(--success)_8%,var(--popover))] text-success-text";
+    ? "border-destructive/25 desk:bg-[color-mix(in_oklab,var(--destructive)_8%,var(--popover))] desk:text-destructive-text"
+    : "border-success/25 desk:bg-[color-mix(in_oklab,var(--success)_8%,var(--popover))] desk:text-success-text";
+  // On touch the card is the plain popover surface and the colour moves to the icon's
+  // disc: a whole tinted card across the width of a phone shouted. (A coloured left
+  // edge was tried; on a rounded card it bends into a crescent.)
+  const touchStyles = isError
+    ? "touch:border-destructive/30 touch:bg-popover"
+    : "touch:border-border touch:bg-popover";
+  const disc = isError
+    ? "text-destructive-text touch:bg-[color-mix(in_oklab,var(--destructive)_14%,var(--popover))]"
+    : "text-success-text touch:bg-[color-mix(in_oklab,var(--success)_14%,var(--popover))]";
   const Icon = isError ? AlertCircle : CheckCircle2;
+  const dragging = drag.x !== 0 || drag.y !== 0;
 
   return (
     <div
@@ -71,17 +126,43 @@ function ToastCard({ item }: { item: ToastItem }) {
       aria-live={isError ? "assertive" : "polite"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium shadow-lg duration-200 animate-in fade-in slide-in-from-bottom-2 ${styles}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      style={
+        dragging
+          ? {
+              transform: `translate(${drag.x}px, ${drag.y}px)`,
+              opacity: Math.max(0.2, 1 - Math.max(Math.abs(drag.x), drag.y * 2) / 200),
+            }
+          : undefined
+      }
+      className={cn(
+        "pointer-events-auto flex items-center border shadow-lg duration-200 animate-in fade-in",
+        !dragging && "transition-[transform,opacity]",
+        styles,
+        "desk:w-full desk:max-w-sm desk:gap-2 desk:rounded-lg desk:px-4 desk:py-2.5 desk:text-sm desk:font-medium desk:slide-in-from-bottom-2",
+        // `touch-pan-y` keeps the page scrollable under a vertical flick while still
+        // handing the sideways drag to us.
+        "touch:min-h-14 touch:touch-pan-y touch:gap-3 touch:rounded-2xl touch:py-2 touch:pr-1.5 touch:pl-3 touch:text-[0.9375rem] touch:font-semibold touch:leading-snug touch:text-foreground touch:select-none touch:slide-in-from-bottom-4",
+        touchStyles,
+      )}
     >
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span
+        className={cn("flex shrink-0 items-center justify-center touch:size-9 touch:rounded-full", disc)}
+        aria-hidden="true"
+      >
+        <Icon className="size-4 touch:size-5" />
+      </span>
       <span className="min-w-0 flex-1 break-words">{item.message}</span>
       <button
         type="button"
         onClick={() => dismissToast(item.id)}
         aria-label="Dismiss notification"
-        className="-mr-1 shrink-0 rounded p-0.5 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-current"
+        className="-mr-1 grid shrink-0 place-items-center rounded p-0.5 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-current touch:mr-0 touch:size-10 touch:rounded-full touch:p-0 touch:text-muted-foreground"
       >
-        <X className="size-4" aria-hidden="true" />
+        <X className="size-4 touch:size-5" aria-hidden="true" />
       </button>
     </div>
   );

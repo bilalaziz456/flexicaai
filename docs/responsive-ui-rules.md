@@ -58,6 +58,45 @@
 9. **Offline is honest.** If the connection drops, a slim bar under the top bar says so
    (`connection-status.tsx` already exists); forms keep what was typed.
 
+## 2a. One design for the browser and the future app — on iPhone and Android
+
+The owner's direction (2026-12-03): the phone and tablet views in the **browser** and
+the future **FlexicaAI mobile app** are the same design, so nobody has to relearn
+anything when the app arrives. The designed screens are in the *FlexicaAI Screens*
+artifact (every clinic screen, phone and tablet, iPhone and Android, with its sheet open).
+
+1. **One set of screens.** Same bottom bar, rail, sheets, cards, words and order on the
+   phone browser, the tablet browser and the app. A feature is designed once, for touch,
+   and appears in both — never "app only" or "browser only" layouts.
+2. **Recommended route to the app: package this same web app** for the stores (e.g.
+   Capacitor), rather than writing a second app. One design, one codebase, one set of
+   tests; native pieces (push notifications, share sheet, printing, microphone) are
+   added through plugins. A recommendation, not a decision — the owner decides when the
+   app is built.
+3. **FlexicaAI's own screens are identical on iOS and Android.** Only what the phone owns
+   differs, and the app leaves room for both:
+
+   | Part | iPhone / iPad | Android | FlexicaAI does |
+   |---|---|---|---|
+   | Top | Notch / Dynamic Island | Camera hole | Top bar starts below the safe area; status bar takes the app's colour (`theme-color`) |
+   | Bottom | Home bar | Gesture bar or 3 buttons | Tab bar and sheets sit above it (`env(safe-area-inset-bottom)`) |
+   | Back | Swipe from the left edge | Back button / edge swipe | Closes the open sheet first, then goes back a screen; the ← in the top bar does the same |
+   | Install | Safari → Share → Add to Home Screen | Chrome "Install app" | Full screen with its own icon (manifest + `apple-touch-icon`) |
+   | Share a PDF | iOS share sheet | Android share sheet | "Share PDF" uses the Web Share API with the file; Download where it is missing |
+   | Typing | Zooms into fields under 16 px | Resizes for the keyboard | Every field ≥ 16 px; the Save bar stays above the keyboard (`interactive-widget=resizes-content`, `visualViewport`) |
+   | Printing | AirPrint | Android print service | Tablet offers Print; phone offers Share and Download |
+   | Dates / times | — | — | Our own calendar and time sheets, not the OS picker, so both look the same |
+
+4. **Supported:** iOS / iPadOS **16.4+** (Safari and the home-screen app — 16.4 is the
+   first with web push and the badge API) and **Android 10+** (Chrome 110+ and the
+   installed app). Tested on a real iPhone and a real Android phone before a screen is done.
+5. **No OS-specific look.** No iOS-style or Material-style variants of our controls;
+   the brand font (Plus Jakarta Sans) and components everywhere. The OS draws only its
+   own bars, keyboard and share sheet.
+6. **Tablet = the same app, wider.** The phone's five destinations become the rail
+   (portrait) or the sidebar (landscape); sheets rise from the bottom, centred and at
+   most 720 px wide; lists can show as a table; detail screens use two panes.
+
 ## 3. Navigation
 
 ### Mobile
@@ -110,11 +149,22 @@
 - Paired fields (From / To, Start / End, Amount / Method) **stack on mobile**. They sit
   side by side from tablet up.
 - Cards keep a 12–16 px inner padding on mobile (24 px on web).
-- Notices that are not the point of the page (Payment due, Free trial) are a **slim
-  banner under the top bar** on mobile and tablet, dismissible for the session — never a
-  floating pill over the content, and never covering the FAB or the bottom bar.
-- Toasts appear **above the bottom bar** (mobile) / bottom-centre (tablet), never over
-  the screen's primary button.
+- Notices that are not the point of the page (Payment due, Free trial, offline) are a
+  **slim bar under the top bar** on mobile and tablet — never a floating pill over the
+  content, and never covering the FAB or the bottom bar. A nudge (payment due, a trial
+  with more than a week left) can be closed for the browser session; an overdue
+  payment, a trial's last week and being offline cannot. **DONE 2026-12-03**: one
+  `Notice` component (`core/ui/notice.tsx`), a pill on a computer and a bar on touch.
+- Toasts on mobile and tablet are a **full-width card** (max 560 px, centred on a
+  tablet) at the bottom, above the safe area and above `--bottom-bar-h` (which the tab
+  bar sets when it lands): 15 px semibold text, the icon in a coloured disc, a 40 px
+  close target, **swipe sideways or down to dismiss**, and a finger resting on it pauses
+  it. **DONE 2026-12-03** (`core/ui/toast.tsx`). The computer keeps its small card.
+- The two layouts are the Tailwind variants **`touch:`** and **`desk:`** (globals.css;
+  `desk` = ≥ 1280 px with a mouse, `touch` = its exact complement), and `useIsDesk()`
+  (`core/ui/layout-mode.ts`) for the rare thing CSS cannot do. Use them for any
+  touch-only look rather than `md:`/`lg:` breakpoints, which put an iPad on the
+  desktop design.
 
 ## 5. No dialogs, no pop-ups: bottom sheets (mobile + tablet)
 
@@ -288,7 +338,7 @@ screens, headless Chrome at each view's width. "Small inputs" = fields under 16 
 | The **From / To date pair is cut off** on the right (the "To" date runs past the screen) | 16 screens: Appointments, Cash, Discounts, Expenses, Invoices, No-shows, Payments, P&L, Receivables, Reports (appointments, overview, procedures), Sales, Clinical notes, Shares, Staff record | §4 stack paired fields |
 | **Inputs under 16 px** — iOS zooms the page on focus | every screen (2 on the simplest — the search box — up to 184 on a staff record) | §7 |
 | **Small tap targets** | worst: staff record (208), new staff (130), appointments list (38), procedures (33), patient record (14), settings (12) | §7 |
-| **Payment due / Free trial pill floats over the content** and the FAB at the bottom | every screen of a clinic with a notice | §4 |
+| ~~Payment due / Free trial pill floats over the content~~ — **fixed 2026-12-03**: a bar under the top bar on mobile and tablet; toasts redesigned for touch | every screen of a clinic with a notice | §4 |
 | ~~Top bar carries a 3-way theme switch~~ — **fixed 2026-12-03**: moved to Account settings → Appearance. Still on the phone bar: menu, logo, bell, avatar, sign out, with the app-tabs strip above | every screen | §3 |
 | Navigation is a **hamburger drawer** only — no bottom tab bar | every screen | §3 |
 | **All popups are centred dialogs / dropdowns** on touch | ~40 screens use `Dialog`; every Select, DatePicker, "⋯" menu | §5 |
@@ -312,3 +362,23 @@ The screen-by-screen screenshots (mobile / tablet / web) are in the companion pa
 5. `DataTable` card mode (column roles) — every list follows.
 6. Screen-specific work (§8): patient tabs, odontogram per jaw, scribe record button,
    Share/Download on print pages.
+
+**Status (2026-12-03):** 1–6 **DONE**.
+- 1 — `Dialog` → bottom sheet on touch (Base UI Drawer); `ActionMenu`, `SelectField`,
+  `SearchableSelect`, `DatePicker` share `core/ui/sheet-classes.tsx`; `SuggestInput` stays
+  anchored to its field (a sheet would cover what is being typed); `Tooltip` renders
+  nothing on touch. `TimeSelect` is a `SelectField`, so it follows.
+- 2 — the `touch` block at the end of `globals.css` (16 px inputs, 44 px targets).
+- 3 — `FilterBar` (period chips on the page, the rest in a Filters sheet with a count),
+  `DateRangeFields` stacks on a phone and splits in two on a tablet.
+- 4 — `core/ui/touch-nav.tsx` (tab bar, rail, More sheet), `PanelNav.bottomTabs`,
+  `--bottom-bar-h` for anything fixed to the bottom, `app/manifest.ts`, `viewport` export.
+  System Back closes any sheet — full (`useBackCloses`) or anchored (`useSheetOpen`).
+- 5 — `DataTable` cards with `Column.card` roles; "Show more" on a phone; totals above
+  the cards. `hidden-on-tablet` is not built.
+- 6 — patient tabs (`SectionRail` → `SectionTabs`, below 1024 px); odontogram one jaw at a
+  time on a phone with full-width rows and the tooth editor in a sheet on touch; the
+  scribe's record dock on a phone; Share beside every Download on touch, Print hidden on
+  a phone; Approve / Send back in a fixed bar on the scribe review; the appointment /
+  invoice actions in `StickyActionBar`; Settings via `SectionsView` (list → screen on a
+  phone, two panes on a tablet); dashboard KPIs two to a row (`StatCard` compact).

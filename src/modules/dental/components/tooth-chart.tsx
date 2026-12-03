@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { Dialog } from "@/core/ui/dialog";
+import { useIsDesk } from "@/core/ui/layout-mode";
 import { cn } from "@/core/lib/utils";
 import type {
   ClinicalVisitEditorProps,
@@ -37,11 +39,13 @@ function ToothCell({
   tooth,
   selected,
   onClick,
+  fill = false,
 }: {
   n: string;
   tooth?: ChartTooth;
   selected: boolean;
   onClick?: () => void;
+  fill?: boolean;
 }) {
   // Older charts store a condition as the status; read them in the current shape.
   const t = tooth ? normalizeTooth(tooth) : undefined;
@@ -94,6 +98,9 @@ function ToothCell({
         toneFor(status),
         endoMark,
         onClick && "cursor-pointer hover:ring-1 hover:ring-primary/50",
+        // One jaw on a phone: the quadrant's eight cells share the width, and grow tall
+        // enough for a finger (rules §7). Paper and the computer keep 32 px.
+        fill && "w-auto min-h-12 justify-center text-xs",
         selected && "ring-2 ring-primary",
       )}
     >
@@ -127,15 +134,31 @@ function ArchRow({
   teeth,
   selected,
   onSelect,
+  fill = false,
 }: {
   left: string[];
   right: string[];
+  /** Phone, one jaw: each quadrant a full-width row of equal cells. */
+  fill?: boolean;
   teeth: ChartTeeth;
   /** One selected tooth, or several (selecting a group to record on together). */
   selected: string | null | ReadonlySet<string>;
   onSelect?: (n: string) => void;
 }) {
   const isSel = (n: string) => (typeof selected === "string" ? selected === n : Boolean(selected?.has(n)));
+  if (fill) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        {[left, right].map((q, i) => (
+          <div key={i} className="grid grid-cols-8 gap-0.5">
+            {q.map((n) => (
+              <ToothCell key={n} n={n} tooth={teeth[n]} selected={isSel(n)} onClick={onSelect ? () => onSelect(n) : undefined} fill />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
       {/* The quadrants wrap internally too. A quadrant is 270px and the narrowest
@@ -223,6 +246,17 @@ export function ToothChart({
 
   const sel = selected ? value[selected] : undefined;
 
+  // Phone (rules §8): one jaw at a time — Upper / Lower, or swipe sideways — so each
+  // tooth can be finger-sized. Only an interactive chart; the printed one has no
+  // controls and always shows both.
+  const isDesk = useIsDesk();
+  const narrow = useSyncExternalStore(subscribePhone, isPhoneWidth, () => false);
+  const oneJaw = narrow && !isDesk && (!readOnly || Boolean(onSelectTooth));
+  const [jaw, setJaw] = useState<"upper" | "lower">("upper");
+  const showUpper = !oneJaw || jaw === "upper";
+  const showLower = !oneJaw || jaw === "lower";
+  const swipeX = useRef<number | null>(null);
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -272,25 +306,80 @@ export function ToothChart({
           horizontal scroller, which sized itself to the 557px arch whatever the paper
           was — that is what stopped the quadrants from ever wrapping, and what let the
           scroller clip them on print. The arches centre themselves. */}
-      <div className="space-y-1.5">
+      {oneJaw ? (
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-surface-sunken p-1" role="group" aria-label="Jaw">
+          {(["upper", "lower"] as const).map((j) => (
+            <button
+              key={j}
+              type="button"
+              aria-pressed={jaw === j}
+              onClick={() => setJaw(j)}
+              className={cn(
+                "h-10 rounded-lg text-[0.9375rem] font-semibold capitalize",
+                jaw === j ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              {j}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div
+        className="space-y-1.5"
+        onPointerDown={oneJaw ? (e) => { if (e.pointerType !== "mouse") swipeX.current = e.clientX; } : undefined}
+        onPointerUp={
+          oneJaw
+            ? (e) => {
+                const start = swipeX.current;
+                swipeX.current = null;
+                if (start === null || Math.abs(e.clientX - start) < 60) return;
+                setJaw((j) => (j === "upper" ? "lower" : "upper"));
+              }
+            : undefined
+        }
+        style={oneJaw ? { touchAction: "pan-y" } : undefined}
+      >
         {showsPermanent ? (
           <>
             {captionDentitions ? <DentitionLabel>Permanent</DentitionLabel> : null}
-            <ArchRow left={uL} right={uR} teeth={value} selected={readOnly ? readSelection : selected} onSelect={readOnly ? onSelectTooth : setSelected} />
-            <ArchRow left={lL} right={lR} teeth={value} selected={readOnly ? readSelection : selected} onSelect={readOnly ? onSelectTooth : setSelected} />
+            {showUpper ? <ArchRow fill={oneJaw} left={uL} right={uR} teeth={value} selected={readOnly ? readSelection : selected} onSelect={readOnly ? onSelectTooth : setSelected} /> : null}
+            {showLower ? <ArchRow fill={oneJaw} left={lL} right={lR} teeth={value} selected={readOnly ? readSelection : selected} onSelect={readOnly ? onSelectTooth : setSelected} /> : null}
           </>
         ) : null}
         {showsPrimary ? (
           <>
             {captionDentitions ? <DentitionLabel>Primary</DentitionLabel> : null}
-            <ArchRow left={pUL} right={pUR} teeth={value} selected={readSelection} onSelect={onSelectTooth} />
-            <ArchRow left={pLL} right={pLR} teeth={value} selected={readSelection} onSelect={onSelectTooth} />
+            {showUpper ? <ArchRow fill={oneJaw} left={pUL} right={pUR} teeth={value} selected={readSelection} onSelect={onSelectTooth} /> : null}
+            {showLower ? <ArchRow fill={oneJaw} left={pLL} right={pLR} teeth={value} selected={readSelection} onSelect={onSelectTooth} /> : null}
           </>
         ) : null}
       </div>
 
+      {/* Editor on a phone or tablet: the tooth's picker in a sheet (rules §8), so the
+          chart stays where it is instead of being pushed up by a form below it. */}
+      {!readOnly && !isDesk ? (
+        <Dialog
+          open={Boolean(selected)}
+          onOpenChange={(o) => {
+            if (!o) setSelected(null);
+          }}
+          title={selected ? `Tooth ${selected}` : "Tooth"}
+          footer={
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+            >
+              Done
+            </button>
+          }
+        >
+          {selected ? <ToothEditor value={sel ?? null} onChange={(next: ChartTooth) => setTooth(selected, next)} /> : null}
+        </Dialog>
+      ) : null}
+
       {/* Editor: the picker for the selected tooth. */}
-      {!readOnly && selected ? (
+      {!readOnly && selected && isDesk ? (
         <div className="space-y-2 rounded-lg border p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Tooth {selected}</span>
@@ -420,3 +509,11 @@ export function DentalPatientChart({ chart, onSelectItem, selectedItem, selected
     />
   );
 }
+
+const PHONE = "(max-width: 47.99rem)";
+function subscribePhone(cb: () => void) {
+  const m = window.matchMedia(PHONE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+const isPhoneWidth = () => window.matchMedia(PHONE).matches;

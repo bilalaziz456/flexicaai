@@ -1,5 +1,6 @@
 "use client";
 
+import { StickyActionBar } from "@/core/ui/action-bar";
 import { ActionForm } from "@/core/ui/action-form";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -367,9 +368,30 @@ export function PaymentPanel({
       {/* Invoice: create a number + print (thermal/A5/A4), all as
           consistent buttons so it's clear each is a clickable action. */}
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        {invoiceLabel ? (
+          <p className="hidden text-sm text-muted-foreground touch:block">
+            Invoice <span className="font-medium text-foreground">{invoiceLabel}</span>
+          </p>
+        ) : null}
+        {/* On a phone or tablet these are the page's action bar, fixed at the bottom. */}
+        <StickyActionBar className="text-sm">
+          {canCollect && outstanding > 0 ? (
+            // Phone / tablet: the payment form is up the page; this brings it into view.
+            <Button
+              type="button"
+              size="sm"
+              className="hidden touch:inline-flex"
+              onClick={() => {
+                const el = document.getElementById("pp-amount");
+                el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                (el as HTMLInputElement | null)?.focus({ preventScroll: true });
+              }}
+            >
+              Record payment
+            </Button>
+          ) : null}
           {invoiceLabel ? (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground touch:hidden">
               Invoice <span className="font-medium text-foreground">{invoiceLabel}</span>
             </span>
           ) : canInvoice ? (
@@ -413,7 +435,7 @@ export function PaymentPanel({
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             />
           ) : null}
-        </div>
+        </StickyActionBar>
         {invoiceHref ? (
           // ONE paper for the patient (owner's call, 2026-10-12): the invoice shows the
           // bill, every payment and refund, and what is still due — there is no

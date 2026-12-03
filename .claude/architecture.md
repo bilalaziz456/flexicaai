@@ -435,6 +435,11 @@ uniformly, replacing a `visible()` chain that hardcoded seven `/clinic/...` href
 inside shared chrome. The shell's icon imports went from 33 to 5, which is the
 clearest measure of how much application knowledge was living in `core/ui`.
 
+The phone tab bar, tablet rail and More sheet (`core/ui/touch-nav.tsx`, 2026-12-03) keep
+that rule: they render the SAME filtered nodes, and which four places become tabs is
+data too — `PanelNav.bottomTabs`, overridden per person by the shell's `bottomTabs`
+prop (the clinic layout passes a doctor's set). The shell still names no route.
+
 One mechanical constraint shapes this: a nav item carries a Lucide COMPONENT, and a
 function can't cross the server→client boundary as a prop. So each panel has a
 three-line client wrapper (`clinic-shell.tsx`, `admin-shell.tsx`) that imports its own

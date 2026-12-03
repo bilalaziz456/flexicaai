@@ -9,6 +9,7 @@ import { SearchableSelect } from "@/core/ui/searchable-select";
 import { SelectField } from "@/core/ui/select-field";
 import { Label } from "@/core/ui/label";
 import { INVOICE_STATUS_FILTERS } from "@/core/admin/invoice-status";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 // The select cannot hold "" as a value, so "All statuses" travels as "all" here and
 // as no `status` param in the URL.
@@ -64,7 +65,7 @@ export function InvoiceFilters({
   const clinicOptions = [{ value: "", label: "All clinics" }, ...clinics.map((c) => ({ value: c.id, label: c.name }))];
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV}
         onChange={(v) => {
@@ -116,6 +117,6 @@ export function InvoiceFilters({
         <Checkbox checked={deleted} onCheckedChange={(next) => push({ deleted: next })} />
         Trash
       </label>
-    </div>
+    </FilterBar>
   );
 }

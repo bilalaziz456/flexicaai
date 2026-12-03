@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/core/ui/button";
 import { toast } from "@/core/ui/toast";
-import { downloadElementAsPdf, PDF_PAPER, pdfFailureReason, type PdfPaper } from "@/core/ui/download-pdf";
+import { buildElementPdf, downloadElementAsPdf, PDF_PAPER, pdfFailureReason, type PdfPaper } from "@/core/ui/download-pdf";
+import { SharePdfButton } from "@/core/ui/share-pdf";
 
 /**
  * "Download PDF" — saves what is on screen straight to a file, beside every Print
@@ -46,10 +47,19 @@ export function DownloadPdfButton({
       setBusy(false);
     }
   };
+  const make = async () => {
+    const el = target();
+    if (!el) throw new Error("nothing to save");
+    return buildElementPdf(el, { paper, includesMargin, fileName });
+  };
   return (
+    <>
     <Button type="button" size="sm" variant="outline" onClick={run} disabled={busy} data-no-pdf="">
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
       {busy ? "Preparing…" : label}
     </Button>
+    {/* Phone / tablet: the same file to the share sheet (rules §8). */}
+    <SharePdfButton make={make} variant="button" />
+    </>
   );
 }

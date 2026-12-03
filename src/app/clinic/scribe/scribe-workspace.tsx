@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/core/lib/utils";
 import { useRef, useState, useTransition } from "react";
 import { DictationPlayer } from "@/core/ui/dictation-player";
 import { RecordingIndicator } from "@/app/clinic/scribe/recording-indicator";
@@ -550,11 +551,15 @@ export function ScribeWorkspace({
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={onApprove} disabled={pending}>
+          {/* Phone (rules §8): Approve in a bar fixed above the tab bar, so it is under
+              the thumb wherever the doctor has scrolled to in a long note. The spacer
+              keeps the note's end clear of it. On a computer, the row as before. */}
+          <div aria-hidden="true" className="hidden h-20 touch:max-md:block" />
+          <div className="flex flex-wrap gap-2 touch:max-md:fixed touch:max-md:inset-x-0 touch:max-md:bottom-[var(--bottom-bar-h,0px)] touch:max-md:z-30 touch:max-md:flex-nowrap touch:max-md:border-t touch:max-md:border-border/70 touch:max-md:bg-card/95 touch:max-md:px-4 touch:max-md:py-3 touch:max-md:backdrop-blur-xl print:hidden">
+            <Button onClick={onApprove} disabled={pending} className="touch:max-md:h-12 touch:max-md:flex-1 touch:max-md:text-base">
               {pending ? "Saving…" : draft ? "Approve & save" : typedWarnings ? "Save anyway" : "Save note"}
             </Button>
-            <Button variant="outline" onClick={onDiscard} disabled={pending}>
+            <Button variant="outline" onClick={onDiscard} disabled={pending} className="touch:max-md:h-12">
               {draft ? "Discard" : "Cancel"}
             </Button>
           </div>
@@ -676,7 +681,7 @@ export function ScribeWorkspace({
               ) : recording ? (
                 <div className="space-y-3">
                   {liveStream ? <RecordingIndicator stream={liveStream} /> : null}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 touch:max-md:hidden">
                     <Button variant="destructive" onClick={stopRecording}>
                       <Square className="size-4" aria-hidden="true" />
                       Stop & generate
@@ -690,13 +695,13 @@ export function ScribeWorkspace({
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   {canRecord ? (
-                    <Button onClick={startRecording}>
+                    <Button onClick={startRecording} className="touch:max-md:hidden">
                       <Mic className="size-4" aria-hidden="true" />
                       Start recording
                     </Button>
                   ) : null}
                   {canType ? (
-                    <Button variant={canRecord ? "outline" : "default"} onClick={startTyping}>
+                    <Button variant={canRecord ? "outline" : "default"} onClick={startTyping} className={canRecord ? "touch:max-md:hidden" : undefined}>
                       <PenLine className="size-4" aria-hidden="true" />
                       Type the note
                     </Button>
@@ -712,6 +717,44 @@ export function ScribeWorkspace({
               )}
 
               {error && <p className="text-sm text-destructive">{error}</p>}
+
+              {/* Phone (rules §8): the record button bottom-centre, where the thumb is —
+                  above the tab bar, over the home indicator. The spacer keeps the card's
+                  end clear of it. */}
+              {canRecord && !processing ? (
+                <>
+                  <div aria-hidden="true" className="hidden h-28 touch:max-md:block" />
+                  <div className="fixed inset-x-0 bottom-[var(--bottom-bar-h,0px)] z-30 hidden border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur-xl touch:max-md:block print:hidden">
+                    <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-3">
+                      <div className="justify-self-start">
+                        {recording ? (
+                          <Button type="button" variant="outline" onClick={cancelRecording}>
+                            <X className="size-4" aria-hidden="true" /> Cancel
+                          </Button>
+                        ) : canType ? (
+                          <Button type="button" variant="outline" onClick={startTyping}>
+                            <PenLine className="size-4" aria-hidden="true" /> Type
+                          </Button>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={recording ? stopRecording : startRecording}
+                        aria-label={recording ? "Stop and write the note" : "Start recording"}
+                        className={cn(
+                          "grid size-[4.5rem] place-items-center rounded-full text-white shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50 active:scale-95 transition-transform",
+                          recording ? "bg-destructive" : "bg-primary text-primary-foreground",
+                        )}
+                      >
+                        {recording ? <Square className="size-7 fill-current" aria-hidden="true" /> : <Mic className="size-8" aria-hidden="true" />}
+                      </button>
+                      <span className="justify-self-end text-right text-xs leading-tight font-medium text-muted-foreground">
+                        {recording ? "Tap to stop and write the note" : `Tap to dictate · ${patient.fullName}`}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              ) : null}
             </div>
           )}
         </CardContent>

@@ -360,7 +360,7 @@ export default async function AdminHome({
         aria-label="New clinic"
         className={cn(
           buttonVariants({ size: "icon" }),
-          "fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-lg sm:hidden",
+          "fixed bottom-[calc(1.5rem+var(--bottom-bar-h,0px))] right-6 z-50 size-14 rounded-full shadow-lg sm:hidden",
         )}
       >
         <Plus className="size-6" aria-hidden="true" />

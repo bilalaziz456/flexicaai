@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Wifi, WifiOff } from "lucide-react";
+import { Notice } from "@/core/ui/notice";
 
 /**
  * Connectivity indicator shown to every panel user. Combines the browser's
  * online/offline events with an active `/api/ping` probe (every 20s) so it catches
  * "wifi up but no real internet / server unreachable", not just a dropped NIC.
- * Renders a pill only when offline (red) or briefly on recovery (green); silent
- * while healthy. Positioning is owned by the PanelShell bottom-pill stack (so it can
- * share the corner with the payment-due notice) — this returns just the pill.
+ * Renders a notice only when offline (red) or briefly on recovery (green); silent
+ * while healthy. PanelShell places it (bottom pill stack on a computer, the bar under
+ * the top bar on a phone or tablet) — this returns just the notice. Mount it ONCE: it
+ * polls the server.
  * Same-origin fetch → allowed by the CSP.
  */
 export function ConnectionStatus() {
@@ -70,28 +72,15 @@ export function ConnectionStatus() {
 
   if (online && !flashOk) return null;
 
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={
-        "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium shadow-lg " +
-        (online
-          ? "bg-success text-[color-mix(in_oklch,var(--success)_15%,black)]"
-          : "bg-destructive text-destructive-foreground")
-      }
-    >
-      {online ? (
-        <>
-          <Wifi className="size-4" aria-hidden="true" />
-          Back online
-        </>
-      ) : (
-        <>
-          <WifiOff className="size-4" aria-hidden="true" />
-          No internet connection: changes may not save
-        </>
-      )}
-    </div>
+  // Same component as the payment and trial notices: a pill on a computer, a bar on a
+  // phone or tablet. Never dismissible — being offline is exactly what must stay said.
+  return online ? (
+    <Notice tone="success" icon={<Wifi />}>
+      Back online
+    </Notice>
+  ) : (
+    <Notice tone="danger" icon={<WifiOff />}>
+      No internet connection: changes may not save
+    </Notice>
   );
 }

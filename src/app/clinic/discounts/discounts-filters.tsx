@@ -8,6 +8,7 @@ import {
   PeriodTabs,
 } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 const BORNE_OPTIONS = [
   { value: "", label: "Any bearer" },
@@ -78,7 +79,7 @@ export function DiscountFilters({
   ];
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV}
         onChange={(v) => {
@@ -132,6 +133,6 @@ export function DiscountFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

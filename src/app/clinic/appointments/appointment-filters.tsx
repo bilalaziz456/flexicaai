@@ -8,6 +8,7 @@ import { Label } from "@/core/ui/label";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { PeriodTabs } from "@/core/ui/report-filters";
 import { apptPeriodOf, apptWindow, type ApptDir } from "@/core/appointments/period-window";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 // Direction toggle: the same period pills window FORWARD (the schedule ahead) or
 // BACKWARD (review the past). Reused as a PeriodTabs group.
@@ -217,7 +218,7 @@ export function AppointmentFilters({
   const labelCls = "text-xs font-normal text-muted-foreground";
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       {!session ? (
         <PeriodTabs
           label="Direction"
@@ -327,6 +328,6 @@ export function AppointmentFilters({
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-    </div>
+    </FilterBar>
   );
 }

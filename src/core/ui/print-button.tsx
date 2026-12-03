@@ -31,7 +31,7 @@ export function PrintButton({ label = "Print" }: { label?: string }) {
   // toolbar (a `justify-between` row would otherwise push them apart).
   return (
     <div className="inline-flex items-center gap-2" data-no-pdf="">
-      <Button type="button" variant="outline" size="sm" onClick={() => window.print()} data-no-pdf="">
+      <Button type="button" variant="outline" size="sm" onClick={() => window.print()} data-no-pdf="" className="touch:max-md:hidden">
         <Printer className="size-4" aria-hidden="true" /> {label}
       </Button>
       {/* Every Print has a Download beside it (owner's call, 2026-10-15): the page's

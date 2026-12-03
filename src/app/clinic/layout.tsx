@@ -17,6 +17,7 @@ import { getUnreadCount } from "@/core/notifications/in-app";
 import { accessibleResourceIds, can } from "@/core/auth/permissions";
 import { displayStaffName, staffInitials } from "@/core/types/auth";
 import { ClinicShell } from "@/app/clinic/clinic-shell";
+import { DOCTOR_TABS } from "@/app/clinic/nav";
 import { DiscountDefaultProvider } from "@/app/clinic/discount-default-context";
 import { discountDefaultOf } from "@/core/clinics/discount-default";
 import { getClinicShareRates } from "@/core/appointments/share-config";
@@ -237,6 +238,7 @@ export default async function ClinicLayout({
       // people sharing the front-desk computer keep their own.
       tabs={{ storageKey: `klenic:tabs:${user.id}`, homeHref: "/clinic" }}
       bottomPill={paymentPill}
+      bottomTabs={user.role === "doctor" ? DOCTOR_TABS : undefined}
     >
       <DiscountDefaultProvider value={{ borneBy: discountBorneBy, shareRates }}>{children}</DiscountDefaultProvider>
     </ClinicShell>

@@ -32,7 +32,9 @@ export function DateRangeFields({
   const toId = `${idPrefix}to`;
   const labelCls = "text-xs font-normal text-muted-foreground";
   return (
-    <div className="flex items-end gap-3">
+    // Phone: From over To, each the full width — side by side they ran off the right
+    // edge on 16 screens (audit, 2026-12-03). Tablet: two equal columns.
+    <div className="flex items-end gap-3 touch:grid touch:w-full touch:grid-cols-1 touch:sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={fromId} className={labelCls}>From</Label>
         <div className={DATE_FIELD_W}>

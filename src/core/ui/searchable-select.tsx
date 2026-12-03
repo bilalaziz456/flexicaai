@@ -1,9 +1,11 @@
 "use client";
 
+import { useSheetOpen } from "@/core/ui/back-closes";
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Label } from "@/core/ui/label";
 import { cn } from "@/core/lib/utils";
+import { SheetHeader, sheetBackdropCls, sheetItemCls, sheetPopupCls, sheetPositionerCls } from "@/core/ui/sheet-classes";
 
 /**
  * SearchableSelect — a themed Base UI combobox using the "input-inside-popup"
@@ -20,7 +22,7 @@ import { cn } from "@/core/lib/utils";
 export type SelectOption = { value: string; label: string };
 
 const triggerCls =
-  "inline-flex h-9 items-center justify-between gap-1.5 rounded-lg border border-input bg-[var(--input-bg)] pl-2.5 pr-2 text-left text-sm outline-none transition-colors hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:border-ring data-[placeholder]:text-muted-foreground";
+  "inline-flex h-9 items-center justify-between gap-1.5 rounded-lg border border-input bg-[var(--input-bg)] pl-2.5 pr-2 text-left text-sm outline-none transition-colors hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:border-ring data-[placeholder]:text-muted-foreground touch:h-11 touch:text-base";
 
 export function SearchableSelect({
   label,
@@ -46,11 +48,14 @@ export function SearchableSelect({
 }) {
   const selected = options.find((o) => o.value === value) ?? null;
 
+  const sheet = useSheetOpen();
   return (
     <div className="flex flex-col gap-1.5">
       {label ? <Label className="text-xs font-normal text-muted-foreground">{label}</Label> : null}
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <Combobox.Root
+        open={sheet.open}
+        onOpenChange={sheet.onOpenChange}
         items={options}
         value={selected}
         onValueChange={(item) => onChange((item as SelectOption | null)?.value ?? "")}
@@ -70,15 +75,24 @@ export function SearchableSelect({
           </Combobox.Icon>
         </Combobox.Trigger>
         <Combobox.Portal>
+          <Combobox.Backdrop className={sheetBackdropCls} />
           {/* Above a dialog (z-100), like SelectField and DatePicker — at z-50 it opened
               BEHIND the Edit expense dialog (owner's report, 2026-10-13). */}
-          <Combobox.Positioner side="bottom" align="start" sideOffset={4} className="z-[110]">
-            <Combobox.Popup className="z-[110] flex max-h-80 w-[var(--anchor-width)] min-w-44 flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none [&_[role=status]]:sr-only">
+          <Combobox.Positioner side="bottom" align="start" sideOffset={4} className={cn("z-[110]", sheetPositionerCls)}>
+            <Combobox.Popup
+              className={cn(
+                "z-[110] flex max-h-80 w-[var(--anchor-width)] min-w-44 flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none [&_[role=status]]:sr-only",
+                sheetPopupCls,
+                // A picker sheet is tall enough to search in with the keyboard up.
+                "touch:!h-[80dvh] touch:overflow-hidden",
+              )}
+            >
+              <SheetHeader title={ariaLabel} />
               {/* Search box lives INSIDE the popup, empty on every open. */}
               <div className="border-b p-1">
                 <Combobox.Input
                   placeholder={searchPlaceholder}
-                  className="h-8 w-full rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+                  className="h-8 w-full rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground touch:h-12 touch:rounded-xl touch:bg-[var(--input-bg)] touch:px-3 touch:text-base"
                 />
               </div>
               <Combobox.Empty className="px-3 py-4 text-sm text-muted-foreground">
@@ -89,7 +103,7 @@ export function SearchableSelect({
                   <Combobox.Item
                     key={item.value}
                     value={item}
-                    className="flex cursor-default select-none items-center gap-2 rounded-md py-1.5 pl-2 pr-2 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                    className={cn("flex cursor-default select-none items-center gap-2 rounded-md py-1.5 pl-2 pr-2 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground", sheetItemCls)}
                   >
                     <span className="flex w-4 shrink-0 items-center justify-center">
                       <Combobox.ItemIndicator>

@@ -287,7 +287,7 @@ export default async function ClinicDashboard({
           Net profit (colours match the P&L chart, except Expenses is yellow here).
           Payable-to-doctors + Outstanding live in the stats grid below. */}
       {financeKpis ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {(() => {
             const fmt = (n: number) =>
               new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(n);

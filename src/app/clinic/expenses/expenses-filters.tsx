@@ -13,6 +13,7 @@ import {
 } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 
 /** Filter bar for Expenses: period + custom range, category, method, text search. */
@@ -82,7 +83,7 @@ export function ExpenseFilters({
   ];
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV}
         onChange={(v) => {
@@ -130,6 +131,6 @@ export function ExpenseFilters({
         <Label htmlFor="ex-q" className={filterLabelCls}>Search</Label>
         <Input id="ex-q" placeholder="Vendor or note…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-    </div>
+    </FilterBar>
   );
 }

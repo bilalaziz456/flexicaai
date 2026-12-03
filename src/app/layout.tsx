@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { BRAND_WEBSITE } from "@/core/lib/brand";
 import { THEME_SCRIPT } from "@/core/theme/theme-script";
@@ -43,12 +43,27 @@ const fontDisplay = Bricolage_Grotesque({
   axes: ["opsz"],
 });
 
+// `viewport-fit=cover` lets the page run under the iPhone notch and home indicator, so
+// the tab bar and sheets can pad themselves with `env(safe-area-inset-*)` instead of
+// leaving white bands. `interactiveWidget` keeps fixed bars above the Android keyboard.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7fafb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f141b" },
+  ],
+};
+
 export const metadata: Metadata = {
   // Absolute base for the marketing pages' canonical + og: URLs. Build-time constant,
   // so it costs the root layout none of its staticness.
   metadataBase: new URL(`https://${BRAND_WEBSITE.replace(/^https?:\/\//, "")}`),
   title: "FlexicaAI",
   description: "AI-powered health management platform",
+  appleWebApp: { capable: true, title: "FlexicaAI", statusBarStyle: "default" },
 };
 
 /**

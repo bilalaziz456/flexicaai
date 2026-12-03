@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { FilterSelect, PeriodTabs } from "@/core/ui/report-filters";
 import { HISTORY_TABS } from "@/core/finance/imported-history-tabs";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 const TYPE_OPTIONS = HISTORY_TABS.map((t) => ({ value: t.id, label: t.label }));
 const TYPE_LABELS = Object.fromEntries(TYPE_OPTIONS.map((o) => [o.value, o.label]));
@@ -57,7 +58,7 @@ export function HistoryFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <FilterSelect
         label="Type"
         ariaLabel="Filter by transaction type"
@@ -108,6 +109,6 @@ export function HistoryFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

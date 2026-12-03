@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "@/core/lib/utils";
+import { useIsDesk } from "@/core/ui/layout-mode";
 
 /**
  * A tooltip. There was none, so 24 files fall back to the native `title` attribute.
@@ -30,7 +31,10 @@ export function Tooltip({
   children: ReactElement;
   className?: string;
 }) {
-  if (!content) return children;
+  // No tooltips on a phone or tablet (rules §5.6): there is no hover, and a long-press
+  // bubble is not something anyone discovers. The trigger keeps its aria-label.
+  const isDesk = useIsDesk();
+  if (!content || !isDesk) return children;
   return (
     <TooltipPrimitive.Root>
       {/* `render` so the trigger IS the child rather than wrapping it in a span, which

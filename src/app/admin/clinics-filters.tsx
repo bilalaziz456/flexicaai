@@ -10,6 +10,7 @@ import {
   filterLabelCls,
 } from "@/core/ui/report-filters";
 import { SearchableSelect } from "@/core/ui/searchable-select";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 type Opt = { value: string; label: string };
 
@@ -108,7 +109,7 @@ export function ClinicsFilters({
   const asItems = (o: Opt[]) => Object.fromEntries(o.map((x) => [x.value, x.label]));
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <FilterSelect
         label="Province"
         ariaLabel="Filter by province"
@@ -181,6 +182,6 @@ export function ClinicsFilters({
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-    </div>
+    </FilterBar>
   );
 }

@@ -392,37 +392,37 @@ export async function PatientDetail({
   // Mirrors the guards below exactly — a rail that lists a section the viewer's
   // permissions hide would scroll them to nothing.
   const railSections: RailSection[] = [
-    ...(account ? [{ id: "account", label: "Account", group: "Overview" }] : []),
-    { id: "details", label: "Details", group: "Overview" },
+    ...(account ? [{ id: "account", label: "Account", group: "Overview", tab: "Billing" }] : []),
+    { id: "details", label: "Details", group: "Overview", tab: "Overview" },
     ...(canViewClinical && medHistory
-      ? [{ id: "medical-history", label: "Medical history", group: "Overview" }]
+      ? [{ id: "medical-history", label: "Medical history", group: "Overview", tab: "Overview" }]
       : []),
     ...(canViewClinical
-      ? [{ id: "clinical-history", label: "Clinical history", group: "Clinical" }]
+      ? [{ id: "clinical-history", label: "Clinical history", group: "Clinical", tab: "Visits" }]
       : []),
     ...(canViewPrescriptions
-      ? [{ id: "prescriptions", label: "Prescriptions", group: "Clinical" }]
+      ? [{ id: "prescriptions", label: "Prescriptions", group: "Clinical", tab: "Rx" }]
       : []),
     ...(canViewClinical && clinicalRecord
-      ? [{ id: "odontogram", label: "Odontogram", group: "Clinical" }]
+      ? [{ id: "odontogram", label: "Odontogram", group: "Clinical", tab: "Chart" }]
       : []),
     ...(canViewClinical && clinicalRecord?.perio
-      ? [{ id: "perio", label: "Periodontal chart", group: "Clinical" }]
+      ? [{ id: "perio", label: "Periodontal chart", group: "Clinical", tab: "Chart" }]
       : []),
     ...(canViewAttachments
-      ? [{ id: "imaging", label: "Imaging & documents", group: "Records" }]
+      ? [{ id: "imaging", label: "Imaging & documents", group: "Records", tab: "Chart" }]
       : []),
     ...(canViewPlans
-      ? [{ id: "treatment-plans", label: "Treatment plans", group: "Records" }]
+      ? [{ id: "treatment-plans", label: "Treatment plans", group: "Records", tab: "Plans" }]
       : []),
     ...(canViewLab && labBundle
-      ? [{ id: "lab-cases", label: "Lab cases", group: "Records" }]
+      ? [{ id: "lab-cases", label: "Lab cases", group: "Records", tab: "Plans" }]
       : []),
-    { id: "appointments", label: "Appointments", group: "Records" },
+    { id: "appointments", label: "Appointments", group: "Records", tab: "Visits" },
     // Its own group: deleting a patient is not a record, and listing it under
     // "Records" put a destructive action one line below Appointments as though it
     // were the next thing to read.
-    ...(canDelete ? [{ id: "danger", label: "Danger zone", group: "Danger" }] : []),
+    ...(canDelete ? [{ id: "danger", label: "Danger zone", group: "Danger", tab: "Overview" }] : []),
   ];
 
   return (
@@ -479,8 +479,8 @@ export async function PatientDetail({
           the details and every visit. Tabs were the obvious alternative and were
           rejected: this is a clinical record, and tabs would hide four fifths of it
           behind a click, drop it out of Ctrl+F and take it off the printed page. */}
-      <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
-        <SectionRail sections={railSections} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
+        <SectionRail sections={railSections} tabOrder={["Overview", "Visits", "Chart", "Plans", "Rx", "Billing"]} />
         <div className="min-w-0 space-y-6">
       {account ? (
         <Card id="account" className="scroll-mt-32">
@@ -1133,7 +1133,7 @@ export async function PatientDetail({
           aria-label="Create appointment"
           className={cn(
             buttonVariants({ size: "icon" }),
-            "fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-lg sm:hidden",
+            "fixed bottom-[calc(1.5rem+var(--bottom-bar-h,0px))] right-6 z-50 size-14 rounded-full shadow-lg sm:hidden",
           )}
         >
           <CalendarPlus className="size-6" aria-hidden="true" />

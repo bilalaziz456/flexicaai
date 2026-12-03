@@ -6,6 +6,7 @@ import { SelectField } from "@/core/ui/select-field";
 import { ChevronsUpDown } from "lucide-react";
 import { Label } from "@/core/ui/label";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 type Option = { value: string; label: string };
 
@@ -122,7 +123,7 @@ export function LogFilters({
   const labelCls = "text-xs font-normal text-muted-foreground";
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <DateRangeFields
         from={fromD}
         to={toD}
@@ -207,6 +208,6 @@ export function LogFilters({
       >
         Today
       </button>
-    </div>
+    </FilterBar>
   );
 }

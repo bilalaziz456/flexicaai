@@ -12,6 +12,7 @@ import {
   filterFieldCls,
   filterLabelCls,
 } from "@/core/ui/report-filters";
+import { FilterBar } from "@/core/ui/filter-bar";
 
 // The register defaults to ALL TIME (no date bound); presets narrow by issued date.
 const inputCls =
@@ -88,7 +89,7 @@ export function InvoiceFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface-sunken p-3.5">
+    <FilterBar>
       <PeriodTabs
         value={periodV || "all"}
         onChange={(v) => {
@@ -165,6 +166,6 @@ export function InvoiceFilters({
           push({ period: "custom", to: v });
         }}
       />
-    </div>
+    </FilterBar>
   );
 }

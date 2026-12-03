@@ -144,7 +144,9 @@ export function NoteReview({ item, modulesEnabled }: { item: NoteToReview; modul
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-        <div className="flex flex-wrap gap-2">
+        {/* Phone: the decision buttons in a bar above the tab bar (rules §8). */}
+        <div aria-hidden="true" className="hidden h-20 touch:max-md:block" />
+        <div className="flex flex-wrap gap-2 touch:max-md:fixed touch:max-md:inset-x-0 touch:max-md:bottom-[var(--bottom-bar-h,0px)] touch:max-md:z-30 touch:max-md:flex-nowrap touch:max-md:border-t touch:max-md:border-border/70 touch:max-md:bg-card/95 touch:max-md:px-4 touch:max-md:py-3 touch:max-md:backdrop-blur-xl touch:max-md:[&>button:first-child]:flex-1 print:hidden">
           {approve ? (
             sendingBack ? (
               <>

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { StickyActionBar } from "@/core/ui/action-bar";
 import { listClinicDoctors } from "@/core/appointments/doctors";
 import { paymentStatusBadge, visitPaymentStatus } from "@/core/billing/payment-status";
 import { TabTitle } from "@/core/ui/app-tabs";
@@ -210,7 +211,7 @@ export async function AppointmentDetail({
               patient on thermal paper — only once the visit has a number. With billing
               on it sits with the other prints in the Payment card instead. */}
           {!(billingOn && aBill) && (appt.queueNumber != null || waHref) ? (
-            <span className="inline-flex flex-wrap items-center gap-2">
+            <StickyActionBar>
               {appt.queueNumber != null ? (
                 <PrintLinks
                   href={`/clinic/appointments/${appt.id}/token`}
@@ -225,7 +226,7 @@ export async function AppointmentDetail({
                   <MessageCircle className="size-3.5" aria-hidden="true" /> Send on WhatsApp
                 </a>
               ) : null}
-            </span>
+            </StickyActionBar>
           ) : null}
         </div>
       </div>

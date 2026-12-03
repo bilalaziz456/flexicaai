@@ -1,10 +1,12 @@
 "use client";
 
+import { useSheetOpen } from "@/core/ui/back-closes";
 import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
 import { Check, MoreHorizontal } from "lucide-react";
 import { buttonVariants } from "@/core/ui/button";
 import { cn } from "@/core/lib/utils";
+import { SheetHeader, sheetBackdropCls, sheetItemCls, sheetPopupCls, sheetPositionerCls } from "@/core/ui/sheet-classes";
 
 /**
  * A row's "⋯" menu — the secondary actions of a table row, so the row itself shows
@@ -30,8 +32,11 @@ export type ActionMenuSection =
       disabled?: boolean;
     };
 
-const itemCls =
-  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+const itemCls = cn(
+  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+  // Phone / tablet: a full-width 48 px row in an action sheet (rules §5.2).
+  sheetItemCls,
+);
 
 export function ActionMenu({
   label,
@@ -44,8 +49,9 @@ export function ActionMenu({
   /** A labelled trigger ("Print ▾") instead of the "⋯" icon — its own styling. */
   trigger?: { content: React.ReactNode; className?: string };
 }) {
+  const sheet = useSheetOpen();
   return (
-    <Menu.Root>
+    <Menu.Root open={sheet.open} onOpenChange={sheet.onOpenChange}>
       <Menu.Trigger
         aria-label={label}
         className={
@@ -57,8 +63,11 @@ export function ActionMenu({
         {trigger ? trigger.content : <MoreHorizontal className="size-4" aria-hidden="true" />}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-[110]">
-          <Menu.Popup className="z-[110] min-w-[11rem] rounded-xl border border-border/70 bg-popover p-1 text-popover-foreground elev-3 outline-none">
+        {/* On a phone or tablet the menu is an action sheet over a dimmed page. */}
+        <Menu.Backdrop className={sheetBackdropCls} />
+        <Menu.Positioner side="bottom" align="end" sideOffset={4} className={cn("z-[110]", sheetPositionerCls)}>
+          <Menu.Popup className={cn("z-[110] min-w-[11rem] rounded-xl border border-border/70 bg-popover p-1 text-popover-foreground elev-3 outline-none", sheetPopupCls)}>
+            <SheetHeader title={trigger ? trigger.content : null} />
             {sections.map((s, i) => (
               <div key={i}>
                 {i > 0 ? <div className="my-1 h-px bg-border/70" role="separator" /> : null}

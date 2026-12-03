@@ -137,6 +137,7 @@ export function InvoicesTable({
     {
       id: "amount",
       header: "Amount",
+      card: "amount",
       align: "right",
       sortValue: (r) => r.amount,
       cell: (r) => <span className="font-medium whitespace-nowrap tabular-nums">{money.format(r.amount)}</span>,
@@ -144,6 +145,7 @@ export function InvoicesTable({
     {
       id: "payment",
       header: "Payment",
+      card: "status",
       // Room after the right-aligned Amount, or the two headings read as one word.
       headerClassName: "pl-6",
       cellClassName: "pl-6",

@@ -1,9 +1,10 @@
 import { Clock } from "lucide-react";
+import { Notice } from "@/core/ui/notice";
 
 /**
  * "Free trial · ends 16 Dec 2026 (12 days left)" — the bottom-centre pill every user
  * of a clinic on trial sees (owner, 2026-11-17), in the same place and style as the
- * connectivity and payment pills. Calm while there is time; amber in the last
+ * connectivity and payment notices (a pill on a computer, a bar on a phone or tablet). Calm while there is time; amber in the last
  * `URGENT_DAYS`, when it also says who to call to keep going. Access ends on the date
  * by itself (`isClinicUsable`); this only makes sure nobody is surprised by it.
  */
@@ -23,21 +24,14 @@ export function TrialNoticePill({
   const urgent = daysLeft <= URGENT_DAYS;
   const left = daysLeft <= 0 ? "ends today" : daysLeft === 1 ? "1 day left" : `${daysLeft} days left`;
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={
-        "flex max-w-[92vw] items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium shadow-lg " +
-        (urgent
-          ? "bg-warning text-[color-mix(in_oklch,var(--warning)_18%,black)]"
-          : "bg-[var(--brand-navy)] text-white")
-      }
+    <Notice
+      tone={urgent ? "warning" : "info"}
+      icon={<Clock />}
+      // Calm weeks can be closed on a phone or tablet; the last week cannot.
+      dismissKey={urgent ? undefined : "trial"}
     >
-      <Clock className="size-4 shrink-0" aria-hidden="true" />
-      <span>
-        <span className="font-semibold">Free trial</span>: ends {endsOn} ({left})
-        {urgent && contact ? <>. To continue, contact {contact}</> : null}
-      </span>
-    </div>
+      <span className="font-semibold">Free trial</span>: ends {endsOn} ({left})
+      {urgent && contact ? <>. To continue, contact {contact}</> : null}
+    </Notice>
   );
 }

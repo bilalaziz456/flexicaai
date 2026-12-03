@@ -40,6 +40,15 @@ export type Column<T> = {
   hideOnCard?: boolean;
   /** Render this column as the card's title (mobile). At most one. */
   cardTitle?: boolean;
+  /**
+   * Where this column goes on the phone card (docs/responsive-ui-rules.md §6):
+   * `primary` line 1 left (the patient, the invoice number) · `amount` / `status` line 1
+   * right · `secondary` line 2, muted, joined with " · " · `hidden` not on the card.
+   * Undeclared columns show as label + value under those lines. Without any
+   * declaration the card still works: the `cardTitle` (else the first column) is
+   * primary and the first right-aligned column is the amount.
+   */
+  card?: "primary" | "secondary" | "amount" | "status" | "hidden";
   /** A totals-row cell for this column. If ANY column has one, a footer renders. */
   footer?: () => React.ReactNode;
   /** Screen only: left off paper and out of a downloaded PDF (row buttons, menus).
@@ -131,8 +140,32 @@ export function DataTable<T>({
     return <EmptyState compact icon={emptyIcon} title={empty} />;
   }
 
-  const titleCol = columns.find((c) => c.cardTitle);
-  const cardCols = columns.filter((c) => !c.hideOnCard && !c.cardTitle);
+  // Phone card roles (see `Column.card`), with defaults so every existing table gets a
+  // sensible card without declaring anything.
+  const isActions = (c: Column<T>) => c.id === "actions";
+  const titleCol =
+    columns.find((c) => c.card === "primary") ??
+    columns.find((c) => c.cardTitle) ??
+    columns.find((c) => !isActions(c) && c.card !== "hidden" && !c.hideOnCard);
+  const rightCols = columns.some((c) => c.card === "amount" || c.card === "status")
+    ? columns.filter((c) => c.card === "amount" || c.card === "status")
+    : columns.filter((c) => c !== titleCol && !isActions(c) && c.align === "right" && !c.hideOnCard && !c.card).slice(0, 1);
+  const secondaryCols = columns.filter((c) => c.card === "secondary");
+  // Row buttons (the "actions" column, or any screen-only one) sit in a row of their
+  // own at the foot of the card, so line 1 keeps room for the name and the amount.
+  const buttonCols = columns.filter((c) => (isActions(c) || c.screenOnly) && c !== titleCol && c.card !== "hidden" && !c.hideOnCard);
+  const cardCols = columns.filter(
+    (c) =>
+      c !== titleCol &&
+      !buttonCols.includes(c) &&
+      !rightCols.includes(c) &&
+      !secondaryCols.includes(c) &&
+      c.card !== "hidden" &&
+      !c.hideOnCard &&
+      !c.cardTitle,
+  );
+  // Phone: "Show more" at the end instead of page numbers — the rows so far stay.
+  const shownOnPhone = paginate ? sorted.slice(0, current * pageSize) : sorted;
   const labelOf = (c: Column<T>) => c.label ?? (typeof c.header === "string" ? c.header : "");
   const hasFooter = columns.some((c) => c.footer);
 
@@ -141,7 +174,7 @@ export function DataTable<T>({
       {/* The pager sits ABOVE the table (owner, 2026-11-17), where the size choice
           and the page arrows are seen before scrolling through the rows. */}
       {paginate && sorted.length > paginate.sizes[0] ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground" data-no-pdf>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground max-md:hidden" data-no-pdf>
           <span className="tabular-nums">
             {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, sorted.length)} of {sorted.length}
           </span>
@@ -249,14 +282,14 @@ export function DataTable<T>({
                   key={getRowKey(row, i)}
                   as="tr"
                   href={rowHref(row)}
-                  className="border-b border-border/55 transition-colors duration-100 last:border-0 hover:bg-foreground/[0.028]"
+                  className="border-b border-border/55 transition-colors duration-100 last:border-0 hover:bg-foreground/[0.028] touch:h-13"
                 >
                   {cells}
                 </RowLink>
               ) : (
                 <tr
                   key={getRowKey(row, i)}
-                  className="border-b border-border/55 transition-colors duration-100 last:border-0 hover:bg-foreground/[0.028]"
+                  className="border-b border-border/55 transition-colors duration-100 last:border-0 hover:bg-foreground/[0.028] touch:h-13"
                 >
                   {cells}
                 </tr>
@@ -277,36 +310,11 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {/* Mobile: each row as a card */}
-      <ul className="divide-y divide-border/60 rounded-lg border border-border/60 md:hidden">
-        {shown.map((row, i) => {
-          const inner = (
-            <>
-              {titleCol ? <div className="mb-1 font-medium">{titleCol.cell(row)}</div> : null}
-              <dl className="grid gap-y-1 text-xs">
-                {cardCols.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-3">
-                    <dt className="text-muted-foreground">{labelOf(c)}</dt>
-                    <dd className="text-right">{c.cell(row)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          );
-          return rowHref ? (
-            <RowLink key={getRowKey(row, i)} as="li" href={rowHref(row)} className="block p-3 text-sm">
-              {inner}
-            </RowLink>
-          ) : (
-            <li key={getRowKey(row, i)} className="p-3 text-sm">
-              {inner}
-            </li>
-          );
-        })}
-      </ul>
+      {/* Phone: the totals come FIRST (rules §6) — they are the point, and under a long
+          list of cards nobody scrolls to them. */}
       {hasFooter ? (
-        <div className="mt-2 rounded-lg border bg-muted/30 p-3 text-sm font-medium md:hidden">
-          <dl className="grid gap-y-1 text-xs">
+        <div className="mb-3 rounded-xl border bg-muted/30 p-3 text-sm font-medium md:hidden">
+          <dl className="grid gap-y-1.5 text-sm">
             {columns
               .filter((c) => c.footer && !c.cardTitle)
               .map((c) => (
@@ -316,6 +324,69 @@ export function DataTable<T>({
                 </div>
               ))}
           </dl>
+        </div>
+      ) : null}
+      {/* Phone: each row as a card (rules §6) — line 1 the main thing and its amount
+          or status, line 2 the facts in muted text, then any other columns. */}
+      <ul className="divide-y divide-border/60 md:hidden">
+        {shownOnPhone.map((row, i) => {
+          const facts = secondaryCols.map((c) => <span key={c.id}>{c.cell(row)}</span>);
+          const inner = (
+            <div className="flex min-h-13 flex-col justify-center gap-1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 text-[0.9375rem] font-semibold">{titleCol ? titleCol.cell(row) : null}</div>
+                {rightCols.length ? (
+                  <div className="flex shrink-0 flex-col items-end gap-1 text-right text-[0.9375rem] font-semibold tabular-nums">
+                    {rightCols.map((c) => (
+                      <span key={c.id}>{c.cell(row)}</span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              {facts.length ? (
+                <div className="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
+                  {facts.flatMap((f, k) => (k ? [<span key={`s${k}`} aria-hidden="true">·</span>, f] : [f]))}
+                </div>
+              ) : null}
+              {cardCols.length ? (
+                <dl className="mt-0.5 grid gap-y-1 text-sm">
+                  {cardCols.map((c) => (
+                    <div key={c.id} className="flex items-center justify-between gap-3">
+                      <dt className="text-muted-foreground">{labelOf(c)}</dt>
+                      <dd className="text-right">{c.cell(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {buttonCols.length ? (
+                <div className="mt-1 flex flex-wrap items-center justify-end gap-2 text-sm">
+                  {buttonCols.map((c) => (
+                    <div key={c.id}>{c.cell(row)}</div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+          return rowHref ? (
+            <RowLink key={getRowKey(row, i)} as="li" href={rowHref(row)} className="block px-1 py-3">
+              {inner}
+            </RowLink>
+          ) : (
+            <li key={getRowKey(row, i)} className="px-1 py-3">
+              {inner}
+            </li>
+          );
+        })}
+      </ul>
+      {paginate && shownOnPhone.length < sorted.length ? (
+        <div className="mt-3 md:hidden" data-no-pdf>
+          <button
+            type="button"
+            onClick={() => setPage(current + 1)}
+            className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Show more · {sorted.length - shownOnPhone.length} left
+          </button>
         </div>
       ) : null}
     </div>

@@ -250,6 +250,19 @@ note above it; obvious logic gets none.
   done for you) · `Dialog` · `Tooltip` · `Tabs` · `DataTable` · `EmptyState` ·
   `Card` · the `charts/` set. Reach for the primitive; if it does not fit, change the
   primitive.
+  **On a phone or tablet the pop-ups are bottom sheets** (2026-12-03): `Dialog` becomes a
+  Base UI Drawer and the anchored pop-ups take `core/ui/sheet-classes.tsx` — so a new
+  pop-up built from these primitives is a sheet for free, and one hand-rolled is not.
+  Styles that should apply to one layout only use the `desk:` / `touch:` variants
+  (globals.css), never `md:` / `lg:`, which cannot tell a tablet from a small window;
+  logic uses `useIsDesk()`. **A list page's filters sit in `<FilterBar>`**
+  (`core/ui/filter-bar.tsx`): the period stays on the page, the rest go in a Filters
+  sheet on touch. **A `DataTable` column may say where it goes on the phone card**
+  (`card: primary | secondary | amount | status | hidden`). A `Dialog` sheet closes on the phone's
+  Back (`back-closes.ts`); a hand-made overlay does not. Every Download gets a Share
+  beside it on touch for free (`share-pdf.tsx`); a hand-rolled download button does not. A record's main actions go in a `StickyActionBar` (bottom bar on touch); a page of
+  separate settings sections goes in a `SectionsView`; something else fixed to the bottom
+  clears `--bottom-bar-h` + `--action-bar-h`.
   **A text field that suggests as you type is a `SuggestInput`** (`core/ui/suggest-input.tsx`,
   Base UI Autocomplete), never a `<datalist>`: the browser draws a datalist in its own
   style, which cannot be themed and looked like part of another program (owner's report,

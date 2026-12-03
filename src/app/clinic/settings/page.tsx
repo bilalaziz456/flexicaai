@@ -1,4 +1,5 @@
 import { getMyProfile } from "@/core/users/profile";
+import { SectionsView, type ViewSection } from "@/core/ui/sections-view";
 import { nextMrnLabel } from "@/core/patients/mrn-series";
 import { requireWorkspace } from "@/core/auth/user";
 import { getClinic } from "@/core/clinics/get-clinic";
@@ -50,14 +51,34 @@ export default async function ClinicSettingsPage() {
   // is belongs with billing and printing, not on a receptionist's own account page.
   const contact = clinic ? await getAccountManagerContact(clinic.id) : null;
 
+  // The sections, for the tablet's two panes and the phone's list (SectionsView). Each
+  // id matches its card below; a card not rendered is not listed.
+  const sections: ViewSection[] = [
+    { id: "profile", title: "Profile", hint: "Name and contact" },
+    { id: "picture", title: "Profile picture", hint: "Your photo" },
+    { id: "appearance", title: "Appearance", hint: "Light, dark or system" },
+    { id: "password", title: "Password", hint: "Change your password" },
+    ...(contact ? [{ id: "account-manager", title: "Account manager", hint: "Who looks after your account" }] : []),
+  ];
+  // The clinic-wide sections, which only a clinic admin gets (`clinic` is null otherwise).
+  const clinicSections: ViewSection[] = clinic
+    ? [
+        { id: "clinic-details", title: "Clinic details", hint: "Name and contact on paper" },
+        { id: "mrn", title: "Patient numbers (MRN)", hint: "How patient numbers look" },
+        { id: "discounts", title: "Discounts", hint: "Who bears a new discount" },
+        { id: "printing", title: "Printing", hint: "Paper sizes" },
+      ]
+    : [];
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Settings</h1>
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">Your profile, password and appearance.</p>
       </div>
+      <SectionsView sections={[...sections, ...clinicSections]}>
 
-      <Card>
+      <Card id="picture">
         <CardHeader>
           <CardTitle>Profile picture</CardTitle>
           <CardDescription>Shown next to your name in the app.</CardDescription>
@@ -71,7 +92,7 @@ export default async function ClinicSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="profile">
         <CardHeader>
           <CardTitle>Profile</CardTitle>
           <CardDescription>Your name, title, contact number and email.</CardDescription>
@@ -95,7 +116,7 @@ export default async function ClinicSettingsPage() {
 
       {/* Light / Dark / System lives here, not on the top bar (owner, 2026-12-03): it is
           chosen once, and it is personal, so it sits with the person's own settings. */}
-      <Card>
+      <Card id="appearance">
         <CardHeader>
           <CardTitle>Appearance</CardTitle>
           <CardDescription>
@@ -107,7 +128,7 @@ export default async function ClinicSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="password">
         <CardHeader>
           <CardTitle>Password</CardTitle>
           <CardDescription>Change your login password.</CardDescription>
@@ -121,7 +142,7 @@ export default async function ClinicSettingsPage() {
           in the workspace announces a change and then expires, this stays. Without it
           a clinic that needed help three months after the change has nowhere to look. */}
       {contact ? (
-        <Card>
+        <Card id="account-manager">
           <CardHeader>
             <CardTitle>Account manager</CardTitle>
             <CardDescription>
@@ -154,7 +175,7 @@ export default async function ClinicSettingsPage() {
       ) : null}
 
       {clinic ? (
-        <Card>
+        <Card id="mrn">
           <CardHeader>
             <CardTitle>Patient numbers (MRN)</CardTitle>
             <CardDescription>
@@ -170,7 +191,7 @@ export default async function ClinicSettingsPage() {
       ) : null}
 
       {clinic ? (
-        <Card>
+        <Card id="clinic-details">
           <CardHeader>
             <CardTitle>Clinic details</CardTitle>
             <CardDescription>
@@ -187,7 +208,7 @@ export default async function ClinicSettingsPage() {
       ) : null}
 
       {clinic ? (
-        <Card>
+        <Card id="discounts">
           <CardHeader>
             <CardTitle>Discounts</CardTitle>
             <CardDescription>
@@ -201,7 +222,7 @@ export default async function ClinicSettingsPage() {
       ) : null}
 
       {clinic ? (
-        <Card>
+        <Card id="printing">
           <CardHeader>
             <CardTitle>Printing</CardTitle>
             <CardDescription>
@@ -216,6 +237,7 @@ export default async function ClinicSettingsPage() {
           </CardContent>
         </Card>
       ) : null}
+      </SectionsView>
     </div>
   );
 }
