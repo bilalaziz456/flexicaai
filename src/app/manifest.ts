@@ -17,8 +17,16 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     background_color: "#f7fafb",
     theme_color: "#14b8b8",
+    // Real PNG sizes for the phone's splash screen and home screen (owner, 2026-12-04:
+    // the splash logo looked pixelated). Android draws the splash icon at ~400–600 px and
+    // picks the largest PNG; the only one was 180 px, stretched about four times. All of
+    // these are rendered from the vector mark in src/app/icon.svg. The maskable one keeps
+    // the mark inside the 80% safe zone, so a round launcher icon never cuts it.
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
   };
