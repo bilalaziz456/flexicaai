@@ -226,11 +226,21 @@ Where speech-to-text goes is a setting: `WHISPER_BASE_URL` (+ `WHISPER_MODEL`,
 Two **different vendors**, deliberately: OpenAI Whisper transcribes, Anthropic Claude
 structures. They fail independently and are keyed independently.
 
-- **Scribe model: `claude-sonnet-4-6`** — quality matters on a clinical note. Pinned
-  in ONE place (`core/ai/prompt-runner/index.ts`), so changing it is a one-line
-  decision, not a search-and-replace.
+- **Scribe model: `claude-sonnet-5-5`** (since 2026-12-06; was `claude-sonnet-4-6`) —
+  quality matters on a clinical note. Pinned in ONE place
+  (`core/ai/prompt-runner/index.ts`), so changing it is a one-line decision, not a
+  search-and-replace. It always thinks: effort `medium`, `max_tokens` 16,000 (the
+  thinking counts toward it). If its safety classifiers decline, the API re-runs the
+  call on `claude-sonnet-5` (server-side fallback); a decline of the whole chain is an
+  `AiParseError`, never an empty note. Chosen on a side-by-side with made-up
+  dictations: equal or better notes, ~2x faster (4 s vs 8 s), ~25% cheaper.
+- **The prompt pins three things the models got wrong** (2026-12-06): every field in
+  ENGLISH whatever the dictation's language; ONE finding per tooth (`tooth` is one FDI
+  number or null — "31, 32, 33" failed the note schema's 8-character limit and failed
+  the run); `drug` is the generic name only, and a drug dictated without a name ("the
+  usual") is a flag, not a prescription row.
 - **Cheap model (Haiku) for simple WhatsApp auto-replies** — not for clinical text.
-- Sonnet 4.6 does not support structured-output formats, so the prompt constrains the
+- The prompt (not `output_config.format`) constrains the
   shape and `extractJson()` parses defensively: it scans for the first *balanced*
   JSON object, tolerating a model that wraps it in prose or code fences. A genuinely
   unparseable response raises `AiParseError`, never a silent empty note.

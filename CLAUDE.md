@@ -294,8 +294,10 @@ doctor reviews, edits, approves. Full flow map, timeout budget and failure taxon
 - **Never log a transcript or note** to console or an error tracker (§10).
 
 ### Claude API usage
-- Use `claude-sonnet-4-6` for scribe (quality matters). Pinned in one place: `core/ai/prompt-runner`.
-- Use a cheaper model (Haiku) for simple WhatsApp auto-replies.
+- Use `claude-sonnet-5-5` for scribe (quality matters; effort `medium`, with a server-side
+  fallback to `claude-sonnet-5` if it declines). Pinned in one place: `core/ai/prompt-runner`.
+  Moved from Sonnet 4.6 on 2026-12-06 after a side-by-side on made-up dictations.
+- Use a cheaper model (Haiku — `claude-haiku-5-5`, effort `low`) for simple WhatsApp auto-replies.
 - Prompt the model to return ONLY JSON for structured notes; parse safely; handle malformed responses.
 
 Read the imported contract before touching anything under `core/ai`.

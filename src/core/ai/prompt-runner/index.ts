@@ -10,10 +10,14 @@ import { serverEnv } from "@/core/lib/env";
  * purpose: the ONE place the Anthropic SDK is used for structured generation.
  */
 
-// Scribe model — quality matters (CLAUDE.md §8). Sonnet 4.6 does not support
-// output_config.format structured outputs, so we constrain via the prompt and
-// parse defensively below.
-const SCRIBE_MODEL = "claude-sonnet-4-6";
+// Scribe model — quality matters (CLAUDE.md §8). Sonnet 5.5 since 2026-12-06 (was
+// Sonnet 4.6), after a side-by-side on made-up dictations: notes as good or better,
+// ~2× faster (4 s vs 8 s), ~25% cheaper ($2 / $10 per MTok vs $3 / $15). It always
+// thinks; effort "medium" was as fast as "low" and named medicines more cleanly.
+// The shape is still constrained by the prompt and parsed defensively below.
+const SCRIBE_MODEL = "claude-sonnet-5-5";
+const SCRIBE_EFFORT = "medium" as const;
+const SCRIBE_MAX_TOKENS = 16_000;
 
 /**
  * The cheap model, for CLASSIFICATION only — working out what an inbound WhatsApp
@@ -25,7 +29,12 @@ const SCRIBE_MODEL = "claude-sonnet-4-6";
  * the patient must confirm. It never writes, never composes a figure, and never
  * answers a clinical question. See docs/whatsapp-ai-plan.md.
  */
-export const CHAT_MODEL = "claude-haiku-4-5-20251001";
+//
+// Claude Haiku 5.5 since 2026-12-06 (was Haiku 4.5): cheaper ($0.10 / $0.50 per MTok
+// vs $1 / $5) and better at following instructions. It THINKS by default, and the
+// thinking counts toward max_tokens, so its caller runs it at effort "low" with room
+// to spare (chat-engine). It also refuses temperature / prefill, which we never send.
+export const CHAT_MODEL = "claude-haiku-5-5";
 
 /**
  * Hard ceiling on one Claude call. The SDK's default is 10 MINUTES with 2 automatic
@@ -111,12 +120,26 @@ export async function runJsonPrompt<T = Record<string, unknown>>(args: {
   maxTokens?: number;
   /** Defaults to the scribe model. `CHAT_MODEL` for classification (CLAUDE.md §8). */
   model?: string;
+  /** How hard the model thinks; omitted = the model's default. */
+  effort?: "low" | "medium" | "high";
 }): Promise<{ data: T; raw: string; usage: ClaudeUsage }> {
-  let message: Anthropic.Message;
+  const model = args.model ?? SCRIBE_MODEL;
+  const isScribe = model === SCRIBE_MODEL;
+  let message: Anthropic.Beta.BetaMessage;
   try {
-    message = await getClient().messages.create({
-      model: args.model ?? SCRIBE_MODEL,
-      max_tokens: args.maxTokens ?? 4096,
+    message = await getClient().beta.messages.create({
+      model,
+      // The scribe thinks before it writes, and the thinking counts toward this cap,
+      // so it gets room a long multi-tooth dictation will not reach (~1k tokens seen).
+      max_tokens: args.maxTokens ?? (isScribe ? SCRIBE_MAX_TOKENS : 4096),
+      ...((args.effort ?? (isScribe ? SCRIBE_EFFORT : undefined))
+        ? { output_config: { effort: args.effort ?? SCRIBE_EFFORT } }
+        : {}),
+      // Sonnet 5.5's safety classifiers can decline a request; on the scribe, the API
+      // then re-runs it on Claude Sonnet 5 inside the same call rather than leaving
+      // the doctor with a failed note (the only fallback Sonnet 5.5 accepts in the
+      // list form this SDK version types). Haiku has no server-side fallback.
+      ...(isScribe ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: [{ model: "claude-sonnet-5" }] } : {}),
       system: args.system,
       messages: [{ role: "user", content: args.user }],
     });
@@ -129,14 +152,21 @@ export async function runJsonPrompt<T = Record<string, unknown>>(args: {
     throw e;
   }
 
+  // Whole chain declined (fallback included): a clear failure, never an empty note.
+  if (message.stop_reason === "refusal") {
+    throw new AiParseError("The note generator declined this dictation. Please try again or type the note.", "");
+  }
+
+  // Read by TYPE: a thinking model's response can begin with thinking blocks.
   const raw = message.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
     .join("")
     .trim();
 
   const usage: ClaudeUsage = {
-    model: message.model ?? SCRIBE_MODEL,
+    // The model that actually answered — a fallback is billed at its own rates.
+    model: message.model ?? model,
     inputTokens: message.usage?.input_tokens ?? 0,
     outputTokens: message.usage?.output_tokens ?? 0,
   };

@@ -88,9 +88,12 @@ export async function classifyMessage(
         upcoming: args.upcoming ?? null,
       }),
       user: args.text,
-      // A classification is four short fields. Capping this bounds the cost of a
-      // model that decides to explain itself despite being told not to.
-      maxTokens: 200,
+      // A classification is four short fields. The cap bounds the cost of a model
+      // that explains itself anyway — but Haiku 5.5 thinks first and the thinking
+      // counts toward it, so 200 could end before any answer. Effort "low" keeps the
+      // thinking short (often none); 1024 leaves room for both.
+      maxTokens: 1024,
+      effort: "low",
       model: CHAT_MODEL,
     });
     return parseClassification(

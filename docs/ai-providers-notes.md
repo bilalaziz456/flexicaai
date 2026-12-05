@@ -11,8 +11,8 @@ prices and benchmarks before relying on them.*
 Checked in the code: OpenAI is used in **exactly one place** —
 `src/core/ai/scribe-engine/index.ts`, Whisper (`whisper-1`) turning the doctor's
 recording into text. Everything else that uses AI runs on **Claude**: structuring the
-dictation into the clinical note (`claude-sonnet-4-6`, pinned in
-`core/ai/prompt-runner`) and the WhatsApp assistant (Haiku).
+dictation into the clinical note (`claude-sonnet-5-5` since 2026-12-06, pinned in
+`core/ai/prompt-runner`) and the WhatsApp assistant (`claude-haiku-5-5`).
 
 ```
 Doctor speaks  →  [1. speech → text]  →  [2. text → structured dental note]  →  doctor approves
