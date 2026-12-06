@@ -27,6 +27,7 @@ export function ClinicsFilters({
   assigned,
   province,
   city,
+  noCity,
   provinceOptions,
   cityOptions,
   statusOptions,
@@ -40,6 +41,8 @@ export function ClinicsFilters({
   assigned: string;
   province: string;
   city: string;
+  /** Clinics still without a city — offered as a filter so they can be filled in once. */
+  noCity: number;
   provinceOptions: Opt[];
   cityOptions: { id: number; name: string; province: string }[];
   statusOptions: Opt[];
@@ -102,6 +105,7 @@ export function ClinicsFilters({
   // noise, and the seeded list is 162 entries long.
   const cityChoices: Opt[] = [
     { value: "", label: "All cities" },
+    ...(noCity > 0 || city === "none" ? [{ value: "none", label: `No city yet (${noCity})` }] : []),
     ...cityOptions
       .filter((c) => !provinceV || c.province === provinceV)
       .map((c) => ({ value: String(c.id), label: c.name })),

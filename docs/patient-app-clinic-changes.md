@@ -1,0 +1,161 @@
+# Patient app → changes in the clinic app (tracker)
+
+> Every change the **FlexicaAI patient app** needs on THIS side: the clinic app, its
+> database and the patient API, which lives in this repo. One list, so we know what is
+> done and what is left.
+>
+> - **The design** is in the patient app's plan:
+>   `D:\allFlexicaAiApps\flexicaAiPatientApplication\PATIENT_APP_PLAN.md`.
+>   "Plan §x" below points into it. This file does not repeat the design; it tracks the work.
+> - **The UI design canvas:** https://claude.ai/artifact/RHVdMXHEcC1dKqQQJn6CBT
+> - Started 2026-12-06. Statuses were checked against the code that day.
+
+## How to use this file
+
+1. **When you start an item,** set it to **In progress** and write the date.
+2. **When you finish one,** set it to **Done**, fill in **Where** (files, migration
+   number) and add a line to the log at the bottom. If only part is done, set it to
+   **Partly** and say what is left.
+3. **A new need from the patient app** gets a new row in the right area, with the next
+   free id (`PA-<area>-<n>`). Ids never change and are never reused, so a commit or a
+   chat can say "PA-APT-2" and stay true.
+4. **A decision that changes an item** (the owner's call) is written into the item with
+   its date, the way `CLAUDE.md` records decisions.
+5. Everything here still follows `CLAUDE.md`: core vs module, `clinic_id` on every query,
+   soft delete, `report()` on swallowed failures, no patient details in logs or push text.
+
+**Status:** **Done** · **Partly** (some of it exists) · **In progress** · **To do** ·
+**Not needed** (decided against; kept so nobody re-opens it without knowing)
+
+## Summary
+
+| Area | Done | Partly | To do |
+|---|---|---|---|
+| A. Identity & sign-in | 0 | 1 | 4 |
+| B. Clinics & doctors (find and book) | 2 | 4 | 2 |
+| C. Appointments: book, reschedule, cancel | 1 | 1 | 4 |
+| D. Push notifications | 0 | 0 | 3 |
+| E. Records the patient may see | 0 | 0 | 2 |
+| F. Live queue | 1 | 0 | 1 |
+| G. Ask Flexica (patient AI) | 1 | 0 | 2 |
+| H. The patient API itself | 0 | 0 | 2 |
+| I. Ratings & reviews | 0 | 0 | 7 |
+
+Update this table when a status changes.
+
+---
+
+## A. Identity & sign-in
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-ID-1 | Partly | **Find a number's patients across clinics.** The app lists every clinic profile whose `patients.phone` matches the verified number (Plan §2.2, §7.1). | `patients_clinic_phone_idx` (clinic_id, phone) and a trigram index exist. **Left:** an index on `phone` alone for the cross-clinic lookup, and a clean-up of numbers saved before the E.164 rule (`core/lib/phone.ts#toE164`). |
+| PA-ID-2 | To do | **WhatsApp-only sign-in** (decided 2026-12-06: no SMS, no QR). The patient SENDS `LOGIN <code>` to the central FlexicaAI number; the webhook marks the challenge verified and sends no reply (Plan §2.1, §7.1b). | The inbound webhook handles patient replies today, not login codes. **Left:** the `LOGIN` handler, `LoginChallenge` (sender must equal the entered number, 5-minute expiry, rate limits). |
+| PA-ID-3 | To do | **Patient app switch per clinic** + reception can **unlink a number** from a patient (a reused SIM) (Plan §7.1a). | A clinic feature in `core/lib/features.ts` (super admin / account manager), and an unlink action on the patient page. |
+| PA-ID-4 | To do | **First-time record check by MRN** (decided 2026-12-06: MRN only, never the date of birth, because the clinic stores an estimated age) (Plan §2.2, §2.8). | Reads the stored `patients.mrn_label`. **No clinic-app change**; the work is in the patient API (H). Listed so nobody adds a date-of-birth check. |
+| PA-ID-5 | To do | **One phone rule for both apps** (decided 2026-12-06, Plan §2.1). The patient app accepts `3451234567`, `03451234567`, spaces, dashes and a pasted `+92…`, and converts them with the clinic's own rule, so the number always matches `patients.phone` and the WhatsApp sender. | Move `toE164`, `isValidMobile` and `phoneDigits` from `core/lib/phone.ts` into a pure shared file both apps import (no copy); the clinic keeps importing them from the same place. Keep `scripts/test-phone.ts` passing and add the bare `3451234567` case. The clinic's own `PHONE_PATTERN` stays as it is. |
+
+## B. Clinics & doctors (find and book)
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-CL-1 | Done | **Clinic map location** (Plan §7.2). | `clinics.latitude/longitude` + `public_address`, migration `0159` (2026-12-04), "Get directions" in `core/clinics/location.ts`. |
+| PA-CL-2 | Partly | **Doctor schedule as bookable slots** (Plan §7.3). | Per-weekday hours, flexible hours, daily cap and leave exist (`users.availability`, `doctor_leaves`, `core/appointments/availability.ts#checkDoctorSlot`). **Left:** a slot length per doctor, and a function that lists FREE slots for a day (the app shows times, not a form). |
+| PA-CL-3 | To do | **Online booking settings** per clinic and doctor: online booking on/off, how far ahead (e.g. 14 days), advance fee (Plan §7.4). Cancel and reschedule rules are PA-APT-4. | Clinic settings (clinic admin) + a per-doctor switch on the staff record. |
+| PA-CL-4 | Partly | **Doctor public profile**: photo, bio, qualifications, experience, fee, languages (Plan §7.7). | Specialties (`users.specialties`, `0158`) and `consultation_fee` exist. **Left:** photo, bio, qualifications, years of experience, languages; a "show in the patient app" switch. |
+| PA-CL-5 | Partly | **Specialties list** for search (Plan §2.3, §7.8). | Core's general list + the module's `doctorSpecialties` + the clinic's own names (`core/users/doctor-specialties.ts`). **Decided 2026-12-06:** search needs a FIXED list — each specialty with a plain-language name, synonyms (English and Urdu: heart, dil, دل) and common problems (chest pain → Cardiologist). **Left:** that list, and mapping each doctor's free-text labels onto it (a clinic's own name that matches nothing stays on the profile but is not searchable until mapped). |
+| PA-CL-6 | To do | **Clinic public page details**: photos, opening hours, services shown in the app. | Not designed in detail yet; confirm with Plan §2.3 before building. |
+| PA-CL-7 | Partly | **New bookings show up at reception without a refresh** (Plan §7.9). | Not checked on 2026-12-06 whether the appointments list refreshes on its own. **Left:** confirm, then poll (or push) if it does not. |
+| PA-CL-8 | Done | **Every clinic has a city**, so search can show the patient's city (decided 2026-12-06: search by city, not a fixed radius; Plan §2.3). **Decided 2026-12-06 (owner):** smaller than first written — `city_id` was optional; it is now REQUIRED on New clinic and on the clinic page, like the map pin; existing clinics with no city are filled in once; the "nearest city" step is the search rule in Plan §2.3, not a clinic-app function. | Province + city required on New clinic and the clinic page's Owner & contact card (can be corrected, never cleared): `src/app/admin/clinics/city-input.tsx`, `core/clinics/cities.ts#resolveClinicCity`, `app/admin/actions.ts` (`createClinicWithAdmin`, `updateClinicContact`). Older clinics: "No city set — required" on their card, and a **No city yet** filter on the clinics list (`/admin?city=none`). No migration (a city cannot be guessed; `city_id` stays nullable). **Left (data, not code):** fill in each existing clinic's city, on local, test and production. |
+
+## C. Appointments: book, reschedule, cancel
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-APT-1 | Partly | **Appointment source "mobile app"** (Plan §7.5). | The source vocabulary exists (`APPOINTMENT_SOURCE_ROWS` in `core/db/vocabulary-seed.ts`: `staff`, `whatsapp`). **Left:** a `mobile_app` row (vocabulary migration). |
+| PA-APT-2 | To do | **One shared cancel and reschedule** (Plan §2.9, §7.13). The rules live inside the WhatsApp reply handlers today (`core/appointments/cancel.ts`, `reschedule.ts`). Move them into one core function each, used by WhatsApp, the patient API and reception, so the rules cannot differ. | Cancel must go through `applyAppointmentStatus` (log, sales ledger, notice); reschedule through `checkDoctorSlot`. A moved visit takes the next free appointment number on its new day. |
+| PA-APT-3 | To do | **Booking from the app** with a 5-minute slot hold, so two patients cannot take one slot (Plan §2.4). | Uses PA-CL-2's free-slot list and the existing booking path (`core/appointments/booking.ts`). A new patient at a clinic is created with an **age** worked out from the app's date of birth (Plan §2.8). |
+| PA-APT-4 | To do | **Online cancel / reschedule settings** per clinic, set by the clinic admin (Plan §2.9, §7.14): cancel on/off, reschedule on/off, cutoff hours (default 2), max reschedules (default 2). | `/clinic/settings`. The existing `whatsapp_cancel` feature stays the WhatsApp switch. Needs `appointments.reschedule_count`. |
+| PA-APT-5 | To do | **Tell reception when a patient changes a visit** (Plan §2.9, §7.15). | The activity log names the patient app as the actor ("Changed by the patient in the app"); a notice for reception ("Ahmed Khan cancelled tomorrow 10:30 (from the app)"); a small "from app" mark on the appointment. Report ids, never names, in errors. |
+| PA-APT-6 | Done | **Patient self-service already over WhatsApp:** booking, reschedule, cancel. | `core/appointments/booking.ts`, `reschedule.ts`, `cancel.ts`, wired in the inbound webhook. PA-APT-2 builds on this. |
+
+## D. Push notifications
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-PUSH-1 | To do | **`sendPushToPatient`** in core, beside `sendWhatsAppToPatient` (Plan §2.9, §7.12). Sends through Expo's push service to the patient's registered phones and stores each send as a `Notification` row. | Same "clinic must be usable" check as WhatsApp (trial ended / suspended → nothing). **No medical detail in the text:** clinic, time, family member only. Failures `report()`ed. |
+| PA-PUSH-2 | To do | **Push on appointment events:** confirmed, moved, cancelled by the clinic, checked in, "you're next". | Called from `applyAppointmentStatus` and the reschedule path, best-effort (a failed push never blocks the change). |
+| PA-PUSH-3 | To do | **24-hour and 1-hour reminders by push** (decided 2026-12-06: push, no SMS). | Extend `/api/cron/reminders` (`core/notifications/appointment.ts#sendDueAppointmentReminders`); the 1-hour one needs the cron every 15 minutes. **Proposed, waiting on the owner (Plan open question 14):** a patient with the app and push on gets the push INSTEAD of the WhatsApp reminder. |
+
+## E. Records the patient may see
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-REC-1 | To do | **What the patient may see** (Plan §7.6): only APPROVED notes, and only fields marked for the patient; prescriptions; plans; reports the clinic marked visible; bills. | A per-record "visible to patient" flag where none exists (reports, attachments), and a clinic default. Photos still need `photo_consent`. |
+| PA-REC-2 | To do | **Specialty records through the module** (Plan §3b): the dental Teeth tab reads the chart through the dental module, never from core. | Reuse the clinic's tooth drawing and dentition logic (`modules/dental/components/tooth-glyph.tsx`, `modules/dental/tooth-status.ts#autoDentition`) from a pure shared file, so the patient app draws teeth exactly as the clinic does. |
+
+## F. Live queue
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-Q-1 | Done | **Check-in comes from reception** (decided 2026-12-06: no QR codes). | `arrived` status + `appointments.arrived_at`, set by `applyAppointmentStatus`. Nothing new to build. |
+| PA-Q-2 | To do | **Queue position for the app:** "3rd in line", token number. | The patient API reads the day's appointment numbers and statuses (`core/appointments/queue.ts`, `queue-number.ts`). |
+
+## G. Ask Flexica (patient AI)
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-AI-1 | Done | **Models moved to Claude Haiku 5.5 / Sonnet 5.5.** | Commit `b638907`, pinned in `core/ai/prompt-runner`. |
+| PA-AI-2 | To do | **Patient AI usage and oversight** (Plan §3a, §7.11): `ai_usage` rows tagged with the patient account and family member; super-admin view of heavy users and flagged accounts; AI off per account; patient-AI cost per clinic (and platform cost for questions with no clinic) on the P&L. | Limits: 20 messages a day per login and per phone, shared by the family. |
+| PA-AI-3 | To do | **The patient prompts** (symptom → specialist, prescription explainer), in `modules/<id>/prompts` for specialty parts. | Doctor review of test answers before launch (Plan §3a). |
+
+## H. The patient API itself
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-API-1 | To do | **Route handlers** at `src/app/api/patient/v1/*`, logic in `src/core/patient-portal/` (Plan §5, §6). | Every call: the patient belongs to the signed-in number, the clinic has the app on, the profile is unlocked (MRN) for records. Rate limits. Audit log for record reads. |
+| PA-API-2 | To do | **Patient-side tables** (Plan §8): `PatientAccount`, `PatientSession`, `LoginChallenge`, `AccountMember`, `ProfileUnlock`, `DeviceToken`, `Notification`, `AiConversation`, `AiMessage`, `AiStrike`, `AiAccountControl`. | Migrations; `.claude/database.md` updated with them. |
+
+## I. Ratings & reviews
+
+Design: Plan §2.10. Decided 2026-12-06 (owner): the doctor AND the clinic are rated,
+separately; patients see a doctor's reviews on the doctor's profile in the app; only the
+super admin or the clinic's account manager can switch reviews off for a clinic.
+
+| Id | Status | What | Where / what's left |
+|---|---|---|---|
+| PA-REV-1 | To do | **`reviews` clinic feature**, on by default, set by the super admin or the clinic's account manager only — NOT the clinic admin, so a clinic cannot hide its own reviews. Off: no requests, and the clinic's reviews are hidden in the app (kept, shown again when it is back on). | `core/lib/features.ts` + `DEFAULT_CLINIC_FEATURES`; migration turning it on for existing clinics. Checked in the request cron and every review read. |
+| PA-REV-2 | To do | **Review tables** (core, specialty-agnostic): `reviews` (one per completed appointment; doctor stars, clinic stars + waiting/cleanliness/staff, chips as text, comment, name shown, contact-me, status), `review_requests`, `review_replies`, `review_reports`. | `clinic_id` on each, `softDeleteColumns()`, chips are free text (never an enum). `.claude/database.md` updated. |
+| PA-REV-3 | To do | **The review request** after the clinic marks a visit `completed`: a push 2–3 hours later and a card in the app; lasts 14 days; Not now asks once more; Don't ask stops it. Never for cancelled / no-show. | Created from `applyAppointmentStatus` (best-effort, `report()` on failure); sent by a cron through `sendPushToPatient` (PA-PUSH-1). Push text names the doctor and clinic only. |
+| PA-REV-4 | To do | **Chips: core + module.** Core's general chips; each module adds its own (`reviewChips` on `ModuleDefinition`; dental: *Painless injection*, *Careful with children*), split by star band (praise for 4–5, problems for 1–3). | `config/modules.ts` aggregates them; core never names a specialty. |
+| PA-REV-5 | To do | **Check before publishing** (Haiku): abusive words, phone numbers / links, health details. A failed comment goes back to the patient with the reason. Replies get the same check. | Through `core/ai/prompt-runner`; metered in `ai_usage`; the comment is never logged or reported (redaction key added). |
+| PA-REV-6 | To do | **Clinic and admin side:** a **Reviews** page in `/clinic` (averages per doctor and clinic, chip counts, trend, reviews; a doctor sees their own) with **Reply** (once per review; doctor replies on/off is the clinic admin's setting) and **Report**; a **low-rating notice** (1–2 stars) to the clinic admin, with the patient's number only when they ticked "contact me"; a **reported reviews** list in `/admin` where the super admin keeps or hides. Nobody at the clinic can delete or hide a review. | New `reviews` ACL (view / edit = reply / create = report). Activity log for reply, report and decision. |
+| PA-REV-7 | To do | **Ratings in search** (Plan §2.3): each doctor's average, review count and top chip on search results, and sort by Top rated / Recommended. | A per-doctor (and per-clinic) summary kept up to date when a review is published or hidden, so search does not average every review on each query. Top rated ranks only doctors with 5+ reviews; no stars where the clinic's `reviews` feature is off. |
+
+**Open (Plan question 15):** a doctor at two clinics has two staff records; one overall
+rating needs them linked as one person. Until decided, each clinic's profile has its own.
+
+---
+
+## Decided — no clinic-app change needed
+
+Kept so nobody builds these by mistake.
+
+- **No QR codes** (sign-in or check-in), 2026-12-06. Reception checks patients in as today.
+- **No SMS** for sign-in or reminders, 2026-12-06. WhatsApp sign-in, push reminders.
+- **No rewards for reviews** (no discounts or points), 2026-12-06. Paid reviews are fake reviews.
+- **A clinic admin cannot delete, hide or switch off reviews**, 2026-12-06. They can reply and report; the super admin decides on reports, and only the super admin or account manager can switch reviews off.
+- **Age stays an age.** The clinic keeps the estimated age reception types; the app keeps
+  the patient's date of birth; they may differ and are never synced (Plan §2.8),
+  2026-12-06.
+
+## Log
+
+Newest first. One line per change: date · ids · what happened.
+
+- 2026-12-06 · PA-CL-8 · Done: province + city required on New clinic and the clinic page; "No city yet" filter to fill in older clinics once; no nearest-city function (owner: it is the search rule).
+- 2026-12-06 · PA-CL-8 · Added: search is by the patient's city (from location), not a 10 km radius; name search also lists other cities.
+- 2026-12-06 · PA-REV-7, PA-CL-5 · Added: ratings in search results; decided specialty search needs a fixed list with synonyms.
+- 2026-12-06 · PA-REV-1…6 · Added: ratings & reviews (doctor and clinic rated separately; super admin / account manager switch).
+- 2026-12-06 · PA-ID-5 · Added: one shared phone rule, so `3451234567` and `03451234567` both work in the patient app.
+- 2026-12-06 · all · Tracker created; statuses checked against the code.

@@ -93,6 +93,9 @@ export async function createClinicWithAdmin(input: {
   openingHours?: ClinicHour[] | null;
   /** The clinic's map pin — required by the New clinic form (2026-12-04). */
   location?: { latitude: number; longitude: number } | null;
+  /** Where the clinic is — required by the New clinic form (2026-12-06, PA-CL-8). */
+  province?: string | null;
+  cityId?: number | null;
   /** Start the clinic on a free trial ending then (owner, 2026-11-17). Absent = active. */
   trialEndsAt?: Date | null;
 }): Promise<string> {
@@ -113,6 +116,8 @@ export async function createClinicWithAdmin(input: {
           openingHours: input.openingHours ?? null,
           latitude: input.location?.latitude ?? null,
           longitude: input.location?.longitude ?? null,
+          province: input.province ?? null,
+          cityId: input.cityId ?? null,
           ...(input.trialEndsAt
             ? { status: "trial" as const, trialStartAt: new Date(), trialEndsAt: input.trialEndsAt }
             : {}),

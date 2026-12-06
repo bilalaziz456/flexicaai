@@ -28,6 +28,8 @@ import { SearchableSelect } from "@/core/ui/searchable-select";
 import { MAX_LOGO_BYTES } from "@/core/clinics/logo-limits";
 import { PublicContactFields } from "@/core/ui/public-contact-fields";
 import { ClinicLocationInput } from "@/app/admin/clinics/location-input";
+import { ClinicCityFields } from "@/app/admin/clinics/city-input";
+import type { CityOption } from "@/core/clinics/cities";
 import { Checkbox } from "@/core/ui/checkbox";
 import { DatePicker } from "@/core/ui/date-picker";
 
@@ -36,9 +38,11 @@ import { isoDaysFromToday } from "@/core/admin/invoice-status";
 export function CreateClinicForm({
   catalog,
   team,
+  cityOptions,
 }: {
   catalog: SpecialtyCatalogEntry[];
   team: TeamMemberOption[];
+  cityOptions: CityOption[];
 }) {
   const [state, formAction, pending] = useActionState<
     AdminActionState,
@@ -178,11 +182,16 @@ export function CreateClinicForm({
         <CardHeader>
           <CardTitle>Patient-facing details</CardTitle>
           <CardDescription>
-            What a patient is told when they ask over WhatsApp. The map location is
-            required; the address and hours are optional &mdash; the clinic can change them later.
+            Where the clinic is and what a patient is told when they ask over WhatsApp.
+            The city and map location are required &mdash; patients find the clinic by its
+            city in the patient app; the address and hours are optional &mdash; the clinic can
+            change them later.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ClinicCityFields cityOptions={cityOptions} />
+          </div>
           <ClinicLocationInput />
           <PublicContactFields
             address={null}

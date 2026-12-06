@@ -1279,6 +1279,11 @@ these for churn-risk + usage/cost anomaly flags.
   `clinics.public_address`** (migration `0099`): the address is the patient-facing line
   a clinic writes in its own words, the city is the dimension the company counts by.
   `scripts/test-clinic-geo.ts`.
+  **Required since 2026-12-06** (owner, PA-CL-8 — the patient app searches by city): the
+  New clinic and Owner & contact forms refuse a save without province + city
+  (`resolveClinicCity`). The column stays NULLABLE — clinics made before the rule have
+  none and a city cannot be inferred — and `set null` on the FK is unchanged; those
+  clinics are filled in once (the admin list's "No city yet" filter, `city=none`).
 - Migration **`0102`** adds `clinics.invoice_papers_enabled` text[] (default all three)
   — which paper sizes a clinic's print screens OFFER, distinct from `invoice_paper`,
   which is the one they OPEN at. A clinic with no A5 printer had no way to stop being

@@ -3,7 +3,12 @@ import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { cities, clinics } from "@/core/db/schema";
 import { notDeleted } from "@/core/db/tenant";
-import { asProvinceCode, type ProvinceCode } from "@/core/clinics/provinces";
+import {
+  CITY_REQUIRED,
+  PROVINCE_REQUIRED,
+  asProvinceCode,
+  type ProvinceCode,
+} from "@/core/clinics/provinces";
 
 export type CityOption = { id: number; name: string; province: ProvinceCode };
 
@@ -135,4 +140,23 @@ export async function getCityName(id: number | null): Promise<string | null> {
   if (id === null) return null;
   const [row] = await db.select({ name: cities.name }).from(cities).where(eq(cities.id, id)).limit(1);
   return row?.name ?? null;
+}
+
+/**
+ * The province + city a clinic form posted, resolved to a stored city — or the reason it
+ * cannot be. REQUIRED on New clinic and on the clinic page (owner, 2026-12-06, PA-CL-8):
+ * there is no "no city" outcome, so a clinic can be corrected but never left without one.
+ * A new town is created (`findOrCreateCity`), as before.
+ */
+export async function resolveClinicCity(
+  provinceRaw: unknown,
+  cityRaw: unknown,
+): Promise<{ province: ProvinceCode; cityId: number } | { error: string }> {
+  const province = asProvinceCode(provinceRaw);
+  if (!province) return { error: PROVINCE_REQUIRED };
+  const name = typeof cityRaw === "string" ? cityRaw.trim().slice(0, 80) : "";
+  if (!name) return { error: CITY_REQUIRED };
+  const cityId = await findOrCreateCity(name, province);
+  if (cityId === null) return { error: CITY_REQUIRED };
+  return { province, cityId };
 }

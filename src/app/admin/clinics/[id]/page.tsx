@@ -367,9 +367,14 @@ export default async function ClinicDetailPage({
         <CardHeader>
           <CardTitle>Owner &amp; contact</CardTitle>
           <CardDescription>
-            Who owns this clinic and how to reach them, its data region and timezone,
-            plus private internal notes.
+            Who owns this clinic and how to reach them, where it is, its data region
+            and timezone, plus private internal notes.
           </CardDescription>
+          {/* A clinic made before the city was required (PA-CL-8) is filled in once,
+              here; the patient app cannot list it in any city search until then. */}
+          {clinic.cityId === null ? (
+            <p className="text-sm text-destructive">No city set — required. Patients cannot find this clinic by city until it is.</p>
+          ) : null}
         </CardHeader>
         <CardContent>
           <ClinicContactForm

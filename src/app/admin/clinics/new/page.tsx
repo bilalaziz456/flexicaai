@@ -2,12 +2,13 @@ import { BackLink } from "@/core/ui/back-link";
 import { SPECIALTY_CATALOG } from "@/config/modules";
 import { requireAdminCapability } from "@/core/auth/user";
 import { listActiveTeam } from "@/core/admin/assignment";
+import { listCities } from "@/core/clinics/cities";
 import { CreateClinicForm } from "./create-clinic-form";
 
 /** Super Admin: create a clinic, pick its specialties, create its Clinic Admin. */
 export default async function NewClinicPage() {
   await requireAdminCapability("clinics:create");
-  const team = await listActiveTeam();
+  const [team, cityOptions] = await Promise.all([listActiveTeam(), listCities()]);
   return (
     <div className="space-y-6">
       <div>
@@ -16,7 +17,7 @@ export default async function NewClinicPage() {
         </BackLink>
         <h1 className="mt-2 text-2xl font-semibold tracking-[-0.02em]">New clinic</h1>
       </div>
-      <CreateClinicForm catalog={SPECIALTY_CATALOG} team={team} />
+      <CreateClinicForm catalog={SPECIALTY_CATALOG} team={team} cityOptions={cityOptions} />
     </div>
   );
 }

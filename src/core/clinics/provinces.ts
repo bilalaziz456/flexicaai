@@ -47,3 +47,11 @@ export function provinceLabel(code: string | null | undefined): string {
   if (!code) return "";
   return BY_CODE.get(code)?.label ?? code;
 }
+
+/**
+ * Every clinic has a province and a city — required (owner, 2026-12-06, PA-CL-8), like
+ * the map pin, because the patient app searches clinics by the patient's city. Here, not
+ * in `cities.ts`, so the client form and the server action say the same words.
+ */
+export const CITY_REQUIRED = "Enter the clinic's city — patients find the clinic by it.";
+export const PROVINCE_REQUIRED = "Choose the clinic's province, then its city.";

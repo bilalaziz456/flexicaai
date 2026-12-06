@@ -55,8 +55,7 @@ import { PAYMENT_METHODS } from "@/core/finance/payment-methods";
 import { BILLING_CYCLE_CODES, CLINIC_PAYMENT_KIND_CODES } from "@/core/db/vocabulary-seed";
 import { parsePublicContact } from "@/core/clinics/public-contact";
 import { setPublicContact } from "@/core/clinics/settings";
-import { findOrCreateCity } from "@/core/clinics/cities";
-import { asProvinceCode } from "@/core/clinics/provinces";
+import { resolveClinicCity } from "@/core/clinics/cities";
 import { LOCATION_REQUIRED, parseClinicLocation } from "@/core/clinics/location";
 import { getClinicAnalytics, type ClinicAnalytics } from "@/core/admin/clinic-analytics";
 import { recordPriceChange } from "@/core/admin/billing";
@@ -147,6 +146,12 @@ export async function createClinicWithAdmin(
   if ("error" in pinned) return { error: pinned.error };
   if (!pinned.location) return { error: LOCATION_REQUIRED };
 
+  // Province + city, REQUIRED (owner, 2026-12-06, PA-CL-8) — the patient app finds a
+  // clinic by its city. Resolved before the clinic exists, so a missing one is a form
+  // error, not a clinic made without it. A brand-new town is created here.
+  const place = await resolveClinicCity(formData.get("province"), formData.get("city"));
+  if ("error" in place) return { error: place.error };
+
   // Starting MRN, as the clinic wants it ("GS-00000001"); empty = FA-100001. Checked
   // BEFORE the clinic is created, so a typo is a form error rather than a clinic
   // half-set-up. A new clinic has no patients, so it cannot collide.
@@ -179,6 +184,8 @@ export async function createClinicWithAdmin(
       publicAddress: contact.values.publicAddress,
       openingHours: contact.values.openingHours,
       location: pinned.location,
+      province: place.province,
+      cityId: place.cityId,
       trialEndsAt,
     });
   } catch (err) {
@@ -762,12 +769,14 @@ export async function updateClinicContact(
   if ("error" in scoped) return { error: scoped.error };
   const before = scoped.clinic;
 
-  // The city is TYPED, so it is resolved to a row here — found or created. A city
-  // without a province cannot be filed (two Mirpurs), so it is dropped rather than
-  // guessed at; the form asks for the province first for that reason.
-  const province = asProvinceCode(d.province);
-  const cityId =
-    province && d.city ? await findOrCreateCity(d.city, province) : null;
+  // The city is TYPED, so it is resolved to a row here — found or created. REQUIRED
+  // (owner, 2026-12-06, PA-CL-8), like the map pin: the patient app finds a clinic by
+  // its city, so it can be corrected here but never cleared. A clinic saved before the
+  // rule has to have it filled in the next time this card is saved. A city without a
+  // province cannot be filed (two Mirpurs), so the province is required with it.
+  const place = await resolveClinicCity(d.province, d.city);
+  if ("error" in place) return { error: place.error };
+  const { province, cityId } = place;
 
   await updateClinicFields(clinicId, {
       ownerName: orNull(d.ownerName),

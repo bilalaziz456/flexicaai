@@ -402,6 +402,10 @@ are in `.env.example`.
   (`core/clinics/location.ts`). The link is APPENDED as the last template param —
   booking `{{8}}`, reminder `{{6}}` — so the AiSensy templates need that placeholder
   added before it shows in a template message.
+  **City** (owner, 2026-12-06, PA-CL-8): province + city are required the same way, on
+  New clinic and the Owner & contact card (`app/admin/clinics/city-input.tsx`,
+  `core/clinics/cities.ts#resolveClinicCity`) — the patient app searches by city; older
+  clinics are found with the list's "No city yet" filter and filled in once.
   **Appointment number** (owner, 2026-11-12): once a doctor and date are picked, the
   booking form shows the number this visit will get — the lowest free number for that
   doctor that day — and staff may type another (#10 for a patient coming in an hour;

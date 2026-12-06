@@ -51,7 +51,13 @@ export default async function AdminHome({
   // Narrowed, never cast: an unrecognised province drops its condition rather than
   // matching nothing and reading as "no clinics there".
   const provinceFilter = asProvinceCode(sp.province) ?? undefined;
-  const cityFilter = Number.isInteger(Number(sp.city)) && Number(sp.city) > 0 ? Number(sp.city) : undefined;
+  // "none" lists the clinics still without a city (PA-CL-8) so they can be filled in once.
+  const cityFilter: number | "none" | undefined =
+    sp.city === "none"
+      ? "none"
+      : Number.isInteger(Number(sp.city)) && Number(sp.city) > 0
+        ? Number(sp.city)
+        : undefined;
 
   // VISIBILITY SCOPE: owner + super_admin see every clinic; other team members
   // (sales / support / billing) see ONLY clinics assigned to them.
@@ -122,14 +128,15 @@ export default async function AdminHome({
     countClinicsWithoutCity(),
     // Not read from cityCounts: a filter that matches nothing means the city is not in
     // that list at all, which is exactly when the message is needed.
-    cityFilter ? getCityName(cityFilter) : Promise.resolve(null),
+    typeof cityFilter === "number" ? getCityName(cityFilter) : Promise.resolve(null),
   ]);
 
   // An empty list after a LOCATION filter is ambiguous in a way the others are not:
   // "no clinic is in Sindh" and "no clinic has a province recorded" look identical, and
   // the second is the true one until someone fills the field in. Say which.
-  const place = filteredCityName ?? (provinceFilter ? provinceLabel(provinceFilter) : null);
-  const otherFilters = Boolean(query || statusFilter || assignedFilter || billingFilter);
+  const place =
+    cityFilter === "none" ? null : (filteredCityName ?? (provinceFilter ? provinceLabel(provinceFilter) : null));
+  const otherFilters = Boolean(query || statusFilter || assignedFilter || billingFilter || cityFilter === "none");
   const unrecorded =
     noCity > 0
       ? ` ${noCity} clinic${noCity === 1 ? " has" : "s have"} no location recorded yet.`
@@ -285,16 +292,22 @@ export default async function AdminHome({
                 whole picture when it is only the part we have recorded. */}
             {noCity > 0 ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                {noCity} clinic{noCity === 1 ? "" : "s"} with no city recorded — not counted above.
+                <Link href="/admin?city=none" className="text-primary underline-offset-4 hover:underline">
+                  {noCity} clinic{noCity === 1 ? "" : "s"} with no city
+                </Link>{" "}
+                — not counted above. A city is required now; set it on each one&apos;s Owner &amp; contact card.
               </p>
             ) : null}
           </div>
         </div>
       ) : noCity > 0 ? (
         <p className="rounded-lg border well p-3 text-sm text-muted-foreground">
-          None of the {noCity} clinics has a city recorded yet. Set one on a
-          clinic&apos;s Owner &amp; contact card and the breakdowns by city and province
-          appear here.
+          None of the{" "}
+          <Link href="/admin?city=none" className="text-primary underline-offset-4 hover:underline">
+            {noCity} clinics
+          </Link>{" "}
+          has a city recorded yet. A city is required now; set one on each clinic&apos;s
+          Owner &amp; contact card and the breakdowns by city and province appear here.
         </p>
       ) : null}
 
@@ -305,6 +318,7 @@ export default async function AdminHome({
         assigned={assignedFilter ?? ""}
         province={provinceFilter ?? ""}
         city={cityFilter ? String(cityFilter) : ""}
+        noCity={noCity}
         provinceOptions={[
           { value: "", label: "All provinces" },
           ...PROVINCES.map((p) => ({ value: p.code, label: p.label })),
