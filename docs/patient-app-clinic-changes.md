@@ -36,7 +36,7 @@
 | C. Appointments: book, reschedule, cancel | 1 | 1 | 5 |
 | D. Push notifications | 0 | 0 | 3 |
 | E. Records the patient may see | 0 | 0 | 2 |
-| F. Live queue | 1 | 0 | 1 |
+| F. Live queue | 1 | 0 | 2 |
 | G. Ask Flexica (patient AI) | 1 | 0 | 2 |
 | H. The patient API itself | 0 | 0 | 2 |
 | I. Ratings & reviews | 0 | 0 | 8 |
@@ -103,7 +103,8 @@ Update this table when a status changes.
 | Id | Status | What | Where / what's left |
 |---|---|---|---|
 | PA-Q-1 | Done | **Check-in comes from reception** (decided 2026-12-06: no QR codes). | `arrived` status + `appointments.arrived_at`, set by `applyAppointmentStatus`. Nothing new to build. |
-| PA-Q-2 | To do | **Queue position for the app:** "3rd in line", token number. | The patient API reads the day's appointment numbers and statuses (`core/appointments/queue.ts`, `queue-number.ts`). |
+| PA-Q-2 | To do | **Queue position for the app:** "3rd in line", token number. **Rules (owner, 2026-12-08):** the line is only patients who have ARRIVED; the app shows "Now serving #N" (lowest token in progress, as `getDayQueue#nowServing`), the next token, and the patient's own place ("You're next" / "You're 2nd in line"). Tokens not arrived, completed, cancelled or no-show are not counted, so #15 can be in the room while #12 and #13 have not come; a patient not yet checked in sees "You haven't checked in — please go to reception" and no place in the line. Only token numbers are shown, never another patient's name. The order is the clinic's late-arrival rule (PA-Q-3), the same order the doctor's list uses, so the app and the clinic never disagree. | The patient API reads the day's appointment numbers and statuses (`core/appointments/queue.ts`, `queue-number.ts`); the line order is one shared pure function used by the doctor's queue and the API. |
+| PA-Q-3 | To do | **Late-arrival rule per clinic** (owner, 2026-12-08). A clinic setting: **"Late patients go next"** (default — token order, what the doctor's list does today: a late #12 goes after the patient in the room, ahead of #16) or **"Late patients go to the back"** (arrival order: after everyone already waiting, by `arrived_at`). Clinic admin sets it in `/clinic/settings`. | A column on `clinics` + the shared line-order function (PA-Q-2), applied to the doctor's queue (`src/app/clinic/scribe/doctor-queue.tsx`) and the patient API. A late patient is one who arrives after a higher token was called in. |
 
 ## G. Ask Flexica (patient AI)
 
@@ -158,6 +159,7 @@ Kept so nobody builds these by mistake.
 
 Newest first. One line per change: date · ids · what happened.
 
+- 2026-12-08 · PA-Q-2, PA-Q-3 · Live queue rules: only arrived patients are in line, absent tokens skipped (#15 can be in the room before #12); late-arrival rule per clinic, default token order.
 - 2026-12-08 · PA-CL-11, PA-APT-7, PA-REV-8 · A doctor who moves clinic: only active accounts link; Copy profile (editable) for the new clinic; favourites say where else he is available; his doctor rating follows him; his upcoming appointments are moved, cancelled or left when he is suspended or deleted, and patients are told by push notification only, no WhatsApp; patients without the app go on a "Call these patients" list. Built with the patient app, not now.
 - 2026-12-08 · PA-CL-4, PA-CL-10, PA-CL-11 · Owner's calls: photo = the doctor's account picture; profile fields required on Edit too; a doctor edits their own on the Account page; registration optional, shown as typed, "Registration number not added" until entered; no FlexicaAI check (PA-CL-10 not needed); new PA-CL-11: national identity number required, hashed, links one doctor across clinics.
 - 2026-12-08 · PA-CL-4, PA-CL-9, PA-CL-10 · Doctor's profile designed: qualifications, practising since (experience worked out), registration with a FlexicaAI check, treatments offered from the module's list; required on Add team member: specialty, one degree, practising since.
