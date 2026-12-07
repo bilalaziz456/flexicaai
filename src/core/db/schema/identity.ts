@@ -696,6 +696,13 @@ export const patients = pgTable(
       .where(sql`${t.externalRef} is not null`),
     // Tenant-scoped lookups by phone / name are common in reception search.
     index("patients_clinic_phone_idx").on(t.clinicId, t.phone),
+    // One verified number's patients at EVERY clinic — the patient app's sign-in
+    // (PA-ID-1). Exact match on E.164; numbers saved before that rule are rewritten
+    // by scripts/normalize-patient-phones.ts. Live rows only: a trashed profile is
+    // not shown to the patient.
+    index("patients_phone_idx")
+      .on(t.phone)
+      .where(sql`${t.deletedAt} is null and ${t.phone} is not null`),
     index("patients_clinic_name_idx").on(t.clinicId, t.fullName),
     // Fast ILIKE '%q%' contains-search on name and phone (pg_trgm GIN).
     index("patients_name_trgm_idx").using("gin", t.fullName.op("gin_trgm_ops")),

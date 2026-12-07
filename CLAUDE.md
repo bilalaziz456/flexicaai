@@ -417,6 +417,14 @@ are in `.env.example`.
   Urdu; typing "RCT" or "taar" finds the entry) and stored as module-prefixed ids the
   patient app will search, or typed extras shown but "not searched". Core names no
   treatment (`core/users/doctor-treatments.ts`, `scripts/test-doctor-treatments.ts`).
+  **Specialty list for search** (PA-CL-5): core's general medical specialties
+  (`core/users/specialty-catalog.ts`) + the module's `doctorSpecialties` (now entries
+  with synonyms and problems: "dil", "chest pain" → Cardiologist). A doctor's label is
+  searchable when it names an entry (worked out on read); otherwise its chip says "not
+  searched". `scripts/test-specialty-catalog.ts`.
+  **Reception's appointments list refreshes itself** every 30 s (`core/ui/auto-refresh.tsx`,
+  PA-CL-7). **Patients' phones are all E.164** (PA-ID-1, `0163` index on `phone`;
+  `npm run db:normalize-phones -- --apply` once per environment).
   **Map location** (owner, 2026-12-04, `clinics.latitude/longitude`, `0159`): the super
   admin or the clinic's account manager pastes the clinic's Google Maps coordinates
   (latitude first; a swapped pair is refused) under Patient-facing details. REQUIRED

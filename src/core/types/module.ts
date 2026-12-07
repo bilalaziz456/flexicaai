@@ -11,6 +11,7 @@ import type { z } from "zod";
 import type { ComponentType } from "react";
 import type { VocabularyRow } from "@/core/db/vocabulary-seed";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import type { DoctorSpecialty } from "@/core/users/specialty-catalog";
 
 /** A module/specialty id, e.g. "dental". Kept as a plain string so core stays agnostic. */
 export type ModuleId = string;
@@ -355,7 +356,7 @@ export interface ModuleDefinition {
    * suggested on the staff form's Specialties field ahead of core's general list
    * (core/users/doctor-specialties.ts). Suggestions only — any name is accepted.
    */
-  doctorSpecialties?: readonly string[];
+  doctorSpecialties?: readonly DoctorSpecialty[];
   /**
    * Degrees this specialty's doctors commonly hold ("MDS", "MSc Endodontics"),
    * suggested on the doctor's "Profile for patients" qualifications ahead of core's

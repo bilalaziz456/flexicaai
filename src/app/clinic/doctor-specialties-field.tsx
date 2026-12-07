@@ -10,6 +10,7 @@ import {
   MAX_SPECIALTY_LENGTH,
   cleanSpecialty,
 } from "@/core/users/doctor-specialties";
+import { specialtyForLabel, type DoctorSpecialty } from "@/core/users/specialty-catalog";
 
 /**
  * A doctor's specialties on the add / edit staff forms (owner, 2026-12-04): type or
@@ -25,9 +26,15 @@ import {
 export function DoctorSpecialtiesField({
   defaultValue = [],
   suggestions,
+  catalog,
 }: {
   defaultValue?: readonly string[];
   suggestions: readonly string[];
+  /**
+   * The fixed list the patient app searches (PA-CL-5). A chip that is none of its
+   * names or synonyms is kept but marked "not searched", so the clinic knows.
+   */
+  catalog: readonly DoctorSpecialty[];
 }) {
   const [chosen, setChosen] = useState<string[]>([...defaultValue]);
   const [draft, setDraft] = useState("");
@@ -80,6 +87,14 @@ export function DoctorSpecialtiesField({
               className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-1 pl-3 pr-1 text-sm font-medium text-foreground ring-1 ring-primary/25"
             >
               {s}
+              {specialtyForLabel(s, catalog) ? null : (
+                <span
+                  className="text-xs font-normal text-muted-foreground"
+                  title="Not on FlexicaAI's specialty list, so patients cannot search by it. Shown on the profile."
+                >
+                  · not searched
+                </span>
+              )}
               <input type="hidden" name="specialty" value={s} />
               <button
                 type="button"

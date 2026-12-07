@@ -1,6 +1,7 @@
 import { requireWorkspace } from "@/core/auth/user";
 import { can } from "@/core/auth/permissions";
 import { appointmentDoctorScope } from "@/core/appointments/scope";
+import { AutoRefresh } from "@/core/ui/auto-refresh";
 import {
   AppointmentsList,
   type AppointmentsListSearchParams,
@@ -15,15 +16,20 @@ export default async function ClinicAppointmentsPage({
   const user = await requireWorkspace("appointments");
   const sp = await searchParams;
   return (
-    <AppointmentsList
-      clinicId={user.clinicId}
-      canCreate={can(user, "appointments", "create")}
-      canEdit={can(user, "appointments", "edit")}
-      listPath="/clinic/appointments"
-      detailBase="/clinic/appointments"
-      newHref="/clinic/appointments/new"
-      searchParams={sp}
-      doctorScope={appointmentDoctorScope(user)}
-    />
+    <>
+      {/* A booking made by someone else — a colleague, a WhatsApp self-booking, the
+          patient app — shows up without a reload (PA-CL-7). */}
+      <AutoRefresh />
+      <AppointmentsList
+        clinicId={user.clinicId}
+        canCreate={can(user, "appointments", "create")}
+        canEdit={can(user, "appointments", "edit")}
+        listPath="/clinic/appointments"
+        detailBase="/clinic/appointments"
+        newHref="/clinic/appointments/new"
+        searchParams={sp}
+        doctorScope={appointmentDoctorScope(user)}
+      />
+    </>
   );
 }

@@ -24,6 +24,7 @@ import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
 import { type DoctorProfileDefaults } from "@/app/clinic/doctor-profile-fields";
 import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import type { DoctorSpecialty } from "@/core/users/specialty-catalog";
 import type { DayAvailability } from "@/core/lib/availability";
 import { STAFF_PREFIXES } from "@/core/types/auth";
 import { syncChecked } from "@/core/ui/checkbox-sync";
@@ -51,6 +52,7 @@ export function EditStaffForm({
   nationalIdCountry,
   savedNationalId,
   treatmentOptions,
+  specialtyCatalog,
 }: {
   userId: string;
   prefix: string | null;
@@ -71,6 +73,7 @@ export function EditStaffForm({
   /** "Pakistan CNIC 35202-*****67-1", or null when none is saved yet. */
   savedNationalId: string | null;
   treatmentOptions: DoctorTreatment[];
+  specialtyCatalog: DoctorSpecialty[];
 }) {
   const action = updateStaffProfile.bind(null, userId);
   const [state, formAction, pending] = useActionState<
@@ -122,7 +125,7 @@ export function EditStaffForm({
       </div>
 
       {isDoctor ? (
-        <DoctorSpecialtiesField defaultValue={specialties} suggestions={specialtyOptions} />
+        <DoctorSpecialtiesField defaultValue={specialties} suggestions={specialtyOptions} catalog={specialtyCatalog} />
       ) : null}
 
       {isDoctor ? (

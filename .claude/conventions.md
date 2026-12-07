@@ -313,6 +313,11 @@ note above it; obvious logic gets none.
   card level and publishes the recess for its own children, the same relationship a
   card has with the page, so panel → rows → anything inside a row keeps alternating.
   Only on a recessed ground: on the page ground a plain `well` is already a card.
+- **A list someone watches refreshes itself with `<AutoRefresh />`**
+  (`core/ui/auto-refresh.tsx`, PA-CL-7): `router.refresh()` every 30 s while the tab
+  is visible, skipped while a field has focus or a menu / dialog / listbox is open, and
+  at once when the tab comes back. On the appointments list today; put it only on
+  pages whose data others change while you look — every tick is a full server render.
 - **A table row shows its ONE next step; the rest go behind "⋯"** (`core/ui/action-menu.tsx`,
   `ActionMenu` — links and/or a single-choice list such as "Change status"). The
   appointments list's actions column (next step + status dropdown + Open) was clipped off

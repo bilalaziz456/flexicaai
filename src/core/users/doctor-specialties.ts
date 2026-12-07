@@ -10,6 +10,7 @@
  * be a Pediatrician without a "pediatrics" module existing. The suggestion lists only
  * save typing; any name is accepted.
  */
+import { GENERAL_SPECIALTY_NAMES } from "@/core/users/specialty-catalog";
 
 /** At most this many per doctor — a label list, not a CV. */
 export const MAX_DOCTOR_SPECIALTIES = 6;
@@ -19,40 +20,11 @@ export const SPECIALTY_REQUIRED = "Add at least one specialty for the doctor.";
 export const MAX_SPECIALTY_LENGTH = 60;
 
 /**
- * General medical specialties, offered to every clinic. A specialty MODULE adds its
- * own (dental's are in modules/dental/config.ts → `doctorSpecialties`), so core names
- * no specialty the platform builds for (CLAUDE.md §3).
+ * General medical specialties, offered to every clinic — the names of the fixed list
+ * the patient app searches (core/users/specialty-catalog.ts, PA-CL-5). A specialty
+ * MODULE adds its own, so core names no specialty the platform builds for (§3).
  */
-export const GENERAL_DOCTOR_SPECIALTIES: readonly string[] = [
-  "General Physician",
-  "Family Medicine",
-  "Internal Medicine",
-  "Pediatrician",
-  "Gynecologist",
-  "Obstetrician & Gynecologist",
-  "Dermatologist",
-  "Aesthetic Physician",
-  "Cardiologist",
-  "ENT Specialist",
-  "Eye Specialist",
-  "Orthopedic Surgeon",
-  "General Surgeon",
-  "Plastic Surgeon",
-  "Neurologist",
-  "Psychiatrist",
-  "Psychologist",
-  "Gastroenterologist",
-  "Pulmonologist",
-  "Endocrinologist",
-  "Nephrologist",
-  "Urologist",
-  "Oncologist",
-  "Rheumatologist",
-  "Radiologist",
-  "Anesthetist",
-  "Physiotherapist",
-  "Nutritionist",
-];
+export const GENERAL_DOCTOR_SPECIALTIES: readonly string[] = GENERAL_SPECIALTY_NAMES;
 
 /** Trims and squeezes the spaces in one typed specialty. */
 export function cleanSpecialty(raw: string): string {

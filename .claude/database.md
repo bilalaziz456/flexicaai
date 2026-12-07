@@ -237,7 +237,12 @@ primary contact), `email`, `date_of_birth`, `gender`, `address`, `notes`,
 stored source of truth, but the UI enters/shows it as **age** (derived — see
 `core/lib/age.ts`), so age never goes stale.
 Indexes: `clinic_id`; (`clinic_id`,`phone`); (`clinic_id`,`full_name`); GIN pg_trgm
-on `full_name` and `phone`.
+on `full_name` and `phone`; `patients_phone_idx` on `phone` alone WHERE live and set
+(`0163`, PA-ID-1) — one verified number's patients at every clinic, for the patient
+app, an EXACT match, so phones must be E.164: every write goes through `toE164`, and
+numbers saved before that rule are rewritten by `npm run db:normalize-phones -- --apply`
+(`scripts/normalize-patient-phones.ts`; dry run without `--apply`; a number that is
+not a valid mobile is left and listed by patient id).
 
 ### `appointments` — shared
 `id`, `clinic_id` → clinics (`cascade`), `patient_id` → patients (`cascade`),

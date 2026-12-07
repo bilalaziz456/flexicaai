@@ -13,6 +13,7 @@ import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
 import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import type { DoctorSpecialty } from "@/core/users/specialty-catalog";
 import {
   defaultPermissionsForRole,
   type PermResource,
@@ -27,6 +28,7 @@ export function AddStaffForm({
   degreeSuggestions,
   nationalIdCountry,
   treatmentOptions,
+  specialtyCatalog,
 }: {
   resources: PermResource[];
   specialtyOptions: string[];
@@ -34,6 +36,7 @@ export function AddStaffForm({
   /** The clinic's country, where the doctor's ID most likely comes from. */
   nationalIdCountry: string;
   treatmentOptions: DoctorTreatment[];
+  specialtyCatalog: DoctorSpecialty[];
 }) {
   const [state, formAction, pending] = useActionState<
     ClinicActionState,
@@ -117,7 +120,7 @@ export function AddStaffForm({
       </div>
 
       {/* Doctors carry their specialties, a working-hours schedule and a daily cap. */}
-      {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} /> : null}
+      {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} catalog={specialtyCatalog} /> : null}
       {role === "doctor" ? (
         <DoctorScheduleFields onValidChange={setScheduleValid} />
       ) : null}

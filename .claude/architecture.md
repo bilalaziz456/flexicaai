@@ -148,6 +148,13 @@ doctor picks on that profile and the patient app searches ("RCT" → Root canal)
 `doctorTreatmentsFor` prefixes each id with the module's, so stored ids can never
 collide between specialties (`core/users/doctor-treatments.ts`; PA-CL-9). Unlike the
 two above these ARE stored and searched, so a module never renames an id.
+`doctorSpecialties` became entries too (2026-12-08, PA-CL-5): `{ id, name, synonyms,
+problems }`, and with core's general medical list
+(`core/users/specialty-catalog.ts`) they form the FIXED list the patient app searches
+(`specialtyCatalogFor`). A doctor's free-text label is searchable when it is a name or
+synonym there — worked out on read, never stored, so a synonym added later makes old
+labels searchable. Treatments and specialties share one search
+(`core/lib/term-search.ts`).
 
 The clinical record may also supply `parseItemList` — "is this a valid list of
 charted items?" (for dental, teeth: "47, 48, 53"). Core's treatment plans call it

@@ -14,7 +14,12 @@ import {
 import { AddStaffForm } from "../add-staff-form";
 import { listClinicSpecialties } from "@/core/users/clinic-staff";
 import { specialtySuggestions } from "@/core/users/doctor-specialties";
-import { doctorQualificationsFor, doctorSpecialtiesFor, doctorTreatmentsFor } from "@/config/modules";
+import {
+  doctorQualificationsFor,
+  doctorSpecialtiesFor,
+  doctorTreatmentsFor,
+  specialtyCatalogFor,
+} from "@/config/modules";
 import { qualificationSuggestions } from "@/core/users/doctor-profile";
 import type { ModuleId } from "@/core/types/module";
 
@@ -56,6 +61,7 @@ export default async function NewStaffPage() {
             degreeSuggestions={degreeSuggestions}
             nationalIdCountry={countryCodeForClinic(clinic?.country)}
             treatmentOptions={treatmentOptions}
+            specialtyCatalog={specialtyCatalogFor((clinic?.modulesEnabled ?? []) as ModuleId[])}
           />
         </CardContent>
       </Card>

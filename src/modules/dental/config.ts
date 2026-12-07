@@ -26,6 +26,7 @@ import { dentalPerio } from "@/modules/dental/db/perio";
 import { dentalLab } from "@/modules/dental/db/lab";
 import { DENTAL_VOCABULARIES } from "@/modules/dental/vocabulary";
 import { DENTAL_DOCTOR_TREATMENTS } from "./doctor-treatments";
+import { DENTAL_DOCTOR_SPECIALTIES } from "./doctor-specialties";
 
 /**
  * The Dental module — the first (and, for now, only) built specialty.
@@ -41,19 +42,9 @@ export const dentalModule: ModuleDefinition = {
   name: "Dental",
   scribePrompt: dentalScribePrompt,
   scribeVocabulary: dentalScribeVocabulary,
-  // Suggested on the staff form's Specialties field (any name is still accepted).
-  doctorSpecialties: [
-    "General Dentist",
-    "Orthodontist",
-    "Endodontist",
-    "Periodontist",
-    "Prosthodontist",
-    "Oral & Maxillofacial Surgeon",
-    "Pediatric Dentist",
-    "Cosmetic Dentist",
-    "Implantologist",
-    "Oral Medicine Specialist",
-  ],
+  // Suggested on the staff form's Specialties field (any name is still accepted), and
+  // the fixed list the patient app searches (PA-CL-5).
+  doctorSpecialties: DENTAL_DOCTOR_SPECIALTIES,
   // Suggested on the doctor's qualifications, ahead of core's general degrees.
   doctorQualifications: [
     "BDS",

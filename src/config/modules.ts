@@ -10,6 +10,7 @@ import type {
 import { dentalModule } from "@/modules/dental/config";
 import type { VocabularyRow } from "@/core/db/vocabulary-seed";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import { specialtyCatalog, type DoctorSpecialty } from "@/core/users/specialty-catalog";
 
 /**
  * THE MODULE REGISTRY (CLAUDE.md §4). The single source of truth for which
@@ -215,7 +216,19 @@ export function moduleVocabularies(): Record<string, readonly VocabularyRow[]> {
  * (core/users/doctor-specialties.ts#specialtySuggestions).
  */
 export function doctorSpecialtiesFor(modulesEnabled: readonly ModuleId[]): string[] {
-  return loadModules(modulesEnabled).flatMap((m) => [...(m.doctorSpecialties ?? [])]);
+  return loadModules(modulesEnabled).flatMap((m) => (m.doctorSpecialties ?? []).map((s) => s.name));
+}
+
+/**
+ * The fixed specialty list the patient app searches, for a clinic (PA-CL-5): its
+ * modules' entries with ids prefixed "<module>:", then core's general ones.
+ */
+export function specialtyCatalogFor(modulesEnabled: readonly ModuleId[]): DoctorSpecialty[] {
+  return specialtyCatalog(
+    loadModules(modulesEnabled).flatMap((m) =>
+      (m.doctorSpecialties ?? []).map((s) => ({ ...s, id: `${m.id}:${s.id}` })),
+    ),
+  );
 }
 
 /**

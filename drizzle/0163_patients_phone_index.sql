@@ -1,0 +1,1 @@
+CREATE INDEX "patients_phone_idx" ON "patients" USING btree ("phone") WHERE "patients"."deleted_at" is null and "patients"."phone" is not null;
