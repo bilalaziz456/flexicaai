@@ -1135,6 +1135,13 @@
       "when": 1796679980125,
       "tag": "0161_doctor_national_id",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796680677039,
+      "tag": "0162_doctor_treatments",
+      "breakpoints": true
     }
   ]
 }

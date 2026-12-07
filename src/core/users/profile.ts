@@ -41,6 +41,8 @@ export async function getMyProfile(userId: string) {
       hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
       about: users.about,
       languages: users.languages,
+      treatments: users.treatments,
+      treatmentExtras: users.treatmentExtras,
       showInPatientApp: users.showInPatientApp,
     })
     .from(users)

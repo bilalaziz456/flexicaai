@@ -412,6 +412,11 @@ are in `.env.example`.
   one an active doctor elsewhere has offers **Copy profile** (public profile fields
   only, no clinic name, editable). `core/users/national-id.ts` (pure),
   `scripts/test-national-id.ts`.
+  **Treatments offered** (owner, 2026-12-08, PA-CL-9, `0162`): chips on the profile,
+  optional — picked from the module's `doctorTreatments` (name + synonyms, English and
+  Urdu; typing "RCT" or "taar" finds the entry) and stored as module-prefixed ids the
+  patient app will search, or typed extras shown but "not searched". Core names no
+  treatment (`core/users/doctor-treatments.ts`, `scripts/test-doctor-treatments.ts`).
   **Map location** (owner, 2026-12-04, `clinics.latitude/longitude`, `0159`): the super
   admin or the clinic's account manager pastes the clinic's Google Maps coordinates
   (latitude first; a swapped pair is refused) under Patient-facing details. REQUIRED

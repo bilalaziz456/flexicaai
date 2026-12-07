@@ -10,6 +10,7 @@ import type { z } from "zod";
 
 import type { ComponentType } from "react";
 import type { VocabularyRow } from "@/core/db/vocabulary-seed";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 
 /** A module/specialty id, e.g. "dental". Kept as a plain string so core stays agnostic. */
 export type ModuleId = string;
@@ -361,6 +362,13 @@ export interface ModuleDefinition {
    * general list (core/users/doctor-profile.ts). Suggestions only — any text is accepted.
    */
   doctorQualifications?: readonly string[];
+  /**
+   * Treatments this specialty's doctors offer, each with the other names patients
+   * use for it ("RCT" for Root canal) — chips on the doctor's profile and what the
+   * patient app searches (core/users/doctor-treatments.ts, PA-CL-9). Ids are unique
+   * within the module; the registry prefixes the module id when storing them.
+   */
+  doctorTreatments?: readonly DoctorTreatment[];
   /**
    * Shape of the clinical note this specialty produces — the counterpart to
    * `scribePrompt`, which ASKS for that shape. Applied to both the AI's output and

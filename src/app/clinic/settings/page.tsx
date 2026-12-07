@@ -24,7 +24,7 @@ import { getThemeCookie } from "@/core/theme/server";
 import { ThemeToggle } from "@/core/ui/theme-toggle";
 import { MyDoctorProfileForm } from "./doctor-profile-form";
 import { qualificationSuggestions, storedQualifications } from "@/core/users/doctor-profile";
-import { doctorQualificationsFor } from "@/config/modules";
+import { doctorQualificationsFor, doctorTreatmentsFor } from "@/config/modules";
 import type { ModuleId } from "@/core/types/module";
 
 function initialsOf(name: string): string {
@@ -60,6 +60,9 @@ export default async function ClinicSettingsPage() {
   // A doctor edits their own profile for patients here (PA-CL-4, owner 2026-12-08).
   const isDoctor = current.role === "doctor";
   const doctorClinic = isDoctor && current.clinicId ? await getClinic(current.clinicId) : null;
+  const treatmentOptions = isDoctor
+    ? doctorTreatmentsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[])
+    : [];
   const degreeSuggestions = isDoctor
     ? qualificationSuggestions(doctorQualificationsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[]))
     : [];
@@ -148,11 +151,14 @@ export default async function ClinicSettingsPage() {
                 registrationNumber: u.registrationNumber,
                 about: u.about,
                 languages: u.languages,
+                treatments: u.treatments,
+                treatmentExtras: u.treatmentExtras,
                 showInPatientApp: u.showInPatientApp,
               }}
               degreeSuggestions={degreeSuggestions}
               hasPhoto={Boolean(u.avatarKey)}
               hasNationalId={u.hasNationalId}
+              treatmentOptions={treatmentOptions}
             />
           </CardContent>
         </Card>

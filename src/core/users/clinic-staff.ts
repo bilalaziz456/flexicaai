@@ -363,6 +363,8 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       registrationNumber: users.registrationNumber,
       about: users.about,
       languages: users.languages,
+      treatments: users.treatments,
+      treatmentExtras: users.treatmentExtras,
       showInPatientApp: users.showInPatientApp,
       nationalIdCountry: users.nationalIdCountry,
       nationalIdMasked: users.nationalIdMasked,
@@ -402,6 +404,8 @@ export async function findDoctorProfileElsewhere(clinicId: string, nationalIdHas
         registrationNumber: users.registrationNumber,
         about: users.about,
         languages: users.languages,
+      treatments: users.treatments,
+      treatmentExtras: users.treatmentExtras,
       })
       .from(users)
       .innerJoin(clinics, eq(clinics.id, users.clinicId))

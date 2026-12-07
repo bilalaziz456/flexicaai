@@ -9,6 +9,10 @@ import {
   type DoctorQualification,
 } from "@/core/users/doctor-profile";
 import { checkAvatarFile } from "@/core/users/avatar-file";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import { getClinic } from "@/core/clinics/get-clinic";
+import { doctorTreatmentsFor } from "@/config/modules";
+import type { ModuleId } from "@/core/types/module";
 import { report } from "@/core/observability";
 import { NATIONAL_ID_REQUIRED, parseNationalId } from "@/core/users/national-id";
 import {
@@ -137,6 +141,12 @@ function parseDoctorSchedule(
   const flexibleHours = formData.get("flexibleHours") === "true";
 
   return { availability, dailyLimit: limit.data, fee: fee.data, flexibleHours };
+}
+
+/** The treatments a doctor of this clinic may list — its modules' lists (PA-CL-9). */
+async function clinicTreatmentList(clinicId: string): Promise<DoctorTreatment[]> {
+  const clinic = await getClinic(clinicId);
+  return doctorTreatmentsFor((clinic?.modulesEnabled ?? []) as ModuleId[]);
 }
 
 /** The constraint a unique violation hit, so two unique fields get two messages. */
@@ -292,7 +302,7 @@ export async function createStaff(
     if ("error" in named) return { error: named.error };
     specialties = named.specialties;
     // Profile for patients (PA-CL-4): a degree and practising since are required.
-    const parsedProfile = parseDoctorProfile(formData, new Date());
+    const parsedProfile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(clinicId));
     if ("error" in parsedProfile) return { error: parsedProfile.error };
     profile = parsedProfile.values;
     // PA-CL-11: required, and never stored as typed.
@@ -503,7 +513,7 @@ export async function updateStaffProfile(
     if ("error" in named) return { error: named.error };
     // Required on Edit too (owner, 2026-12-08), like the clinic's map pin: a doctor
     // added before the profile existed cannot be saved until it is filled in.
-    const profile = parseDoctorProfile(formData, new Date());
+    const profile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(clinicId));
     if ("error" in profile) return { error: profile.error };
     const record = await getClinicStaffMember(clinicId, userId);
     const id = nationalIdFromForm(formData, Boolean(record?.hasNationalId));
@@ -951,7 +961,7 @@ export async function updateMyDoctorProfile(
   const me = await getMyProfile(user.id);
   if (!me) return { error: "Account not found." };
 
-  const profile = parseDoctorProfile(formData, new Date());
+  const profile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(user.clinicId));
   if ("error" in profile) return { error: profile.error };
   const saved = await updateMyDoctorProfileRecord(user.id, user.clinicId, {
     ...profile.values,
@@ -1039,6 +1049,8 @@ export type ProfileToCopy = {
   registrationNumber: string | null;
   about: string | null;
   languages: string[];
+  treatments: string[];
+  treatmentExtras: string[];
 };
 
 /**
@@ -1078,6 +1090,10 @@ export async function findProfileToCopy(
       registrationNumber: found.registrationNumber,
       about: found.about,
       languages: found.languages,
+      // Ids from another clinic's modules are dropped by the form if this clinic's
+      // list lacks them; extras come across as typed.
+      treatments: found.treatments,
+      treatmentExtras: found.treatmentExtras,
     },
   };
 }

@@ -489,6 +489,12 @@ export const users = pgTable(
     // Up to 300 characters, plain text.
     about: text("about"),
     languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+    // Treatments the doctor offers (PA-CL-9): ids from the clinic's modules' lists,
+    // prefixed by module ("dental:rct") — searchable in the patient app — plus typed
+    // extras the list lacks, shown on the profile but not searched. Validated by
+    // core/users/doctor-treatments.ts#parseDoctorTreatments.
+    treatments: text("treatments").array().notNull().default(sql`'{}'::text[]`),
+    treatmentExtras: text("treatment_extras").array().notNull().default(sql`'{}'::text[]`),
     // The clinic's choice to list the doctor in the patient app. Only ever true when
     // the profile is complete (specialty, degree, practising since, photo) — the
     // save forces it off otherwise (`missingForPatientApp`). The photo is the

@@ -11,6 +11,7 @@ import {
   nationalIdCountry,
   parseNationalId,
 } from "@/core/users/national-id";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 import { findProfileToCopy, type ProfileToCopy } from "@/app/clinic/actions";
 import {
   DoctorProfileFields,
@@ -35,6 +36,7 @@ export function DoctorIdentityAndProfile({
   degreeSuggestions,
   hasPhoto,
   noPhotoHint,
+  treatmentOptions,
 }: {
   defaultCountry: string;
   /** "Pakistan CNIC 35202-*****67-1" when a number is saved; null otherwise. */
@@ -43,6 +45,7 @@ export function DoctorIdentityAndProfile({
   degreeSuggestions: readonly string[];
   hasPhoto: boolean;
   noPhotoHint: string;
+  treatmentOptions: readonly DoctorTreatment[];
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [number, setNumber] = useState("");
@@ -166,6 +169,7 @@ export function DoctorIdentityAndProfile({
         noPhotoHint={noPhotoHint}
         hasNationalId={Boolean(saved) || typedValid}
         noNationalIdHint="Enter it above."
+        treatmentOptions={treatmentOptions}
       />
     </>
   );

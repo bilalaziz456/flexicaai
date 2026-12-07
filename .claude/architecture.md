@@ -142,7 +142,12 @@ specialties are free-text labels nothing branches on, so a "Pediatrician" in a d
 clinic needs no pediatrics module. Likewise optional `doctorQualifications` — degrees
 its doctors commonly hold ("MDS", "MSc Endodontics"), suggested on the doctor's
 "Profile for patients" before core's general degrees (`core/users/doctor-profile.ts`,
-`config/modules.ts#doctorQualificationsFor`; 2026-12-08, PA-CL-4).
+`config/modules.ts#doctorQualificationsFor`; 2026-12-08, PA-CL-4). And optional
+`doctorTreatments` — `{ id, name, synonyms }` the specialty's doctors offer, which a
+doctor picks on that profile and the patient app searches ("RCT" → Root canal);
+`doctorTreatmentsFor` prefixes each id with the module's, so stored ids can never
+collide between specialties (`core/users/doctor-treatments.ts`; PA-CL-9). Unlike the
+two above these ARE stored and searched, so a module never renames an id.
 
 The clinical record may also supply `parseItemList` — "is this a valid list of
 charted items?" (for dental, teeth: "47, 48, 53"). Core's treatment plans call it

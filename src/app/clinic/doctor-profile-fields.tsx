@@ -11,6 +11,14 @@ import { SuggestInput } from "@/core/ui/suggest-input";
 import { Textarea } from "@/core/ui/textarea";
 import { syncChecked } from "@/core/ui/checkbox-sync";
 import {
+  findTreatment,
+  MAX_TREATMENT_EXTRA_LENGTH,
+  MAX_TREATMENT_EXTRAS,
+  MAX_TREATMENTS,
+  normalizeTreatmentText,
+  type DoctorTreatment,
+} from "@/core/users/doctor-treatments";
+import {
   EARLIEST_YEAR,
   LANGUAGE_SUGGESTIONS,
   MAX_ABOUT_LENGTH,
@@ -38,6 +46,8 @@ export type DoctorProfileDefaults = {
   registrationNumber: string | null;
   about: string | null;
   languages: string[];
+  treatments: string[];
+  treatmentExtras: string[];
   showInPatientApp: boolean;
 };
 
@@ -49,6 +59,8 @@ export const EMPTY_DOCTOR_PROFILE: DoctorProfileDefaults = {
   registrationNumber: null,
   about: null,
   languages: [],
+  treatments: [],
+  treatmentExtras: [],
   showInPatientApp: false,
 };
 
@@ -86,9 +98,12 @@ export function DoctorProfileFields({
   noPhotoHint,
   hasNationalId,
   noNationalIdHint,
+  treatmentOptions,
 }: {
   defaults?: DoctorProfileDefaults;
   degreeSuggestions: readonly string[];
+  /** The clinic's modules' treatments (PA-CL-9), ids already module-prefixed. */
+  treatmentOptions: readonly DoctorTreatment[];
   hasPhoto: boolean;
   /** Where the photo is added, when there is none yet. */
   noPhotoHint: string;
@@ -273,6 +288,12 @@ export function DoctorProfileFields({
 
       <LanguagesField defaultValue={defaults.languages} />
 
+      <TreatmentsField
+        options={treatmentOptions}
+        defaultIds={defaults.treatments}
+        defaultExtras={defaults.treatmentExtras}
+      />
+
       <Field
         inline
         label="Show in the patient app"
@@ -294,6 +315,122 @@ export function DoctorProfileFields({
         />
       </Field>
     </div>
+  );
+}
+
+/**
+ * Treatments the doctor offers (PA-CL-9), as chips. One from the list is stored by
+ * id and is what the patient app searches — its synonyms are shown and searched
+ * here too, so typing "RCT" offers Root canal treatment. Anything else typed is kept
+ * as an extra: shown on the profile, marked here as not searchable.
+ */
+function TreatmentsField({
+  options,
+  defaultIds,
+  defaultExtras,
+}: {
+  options: readonly DoctorTreatment[];
+  defaultIds: readonly string[];
+  defaultExtras: readonly string[];
+}) {
+  // An id the clinic's list lacks (copied from another specialty's clinic, or a
+  // module turned off) cannot be shown by name, so it is left out here and dropped
+  // on save.
+  const [ids, setIds] = useState<string[]>(() => defaultIds.filter((id) => options.some((o) => o.id === id)));
+  const [extras, setExtras] = useState<string[]>([...defaultExtras]);
+  const [draft, setDraft] = useState("");
+  const byId = new Map(options.map((o) => [o.id, o]));
+  const extrasFull = extras.length >= MAX_TREATMENT_EXTRAS;
+
+  const add = (raw: string) => {
+    const text = raw.replace(/\s+/g, " ").trim().slice(0, MAX_TREATMENT_EXTRA_LENGTH);
+    setDraft("");
+    if (!text) return;
+    const match = findTreatment(text, options);
+    if (match) {
+      if (!ids.includes(match.id) && ids.length < MAX_TREATMENTS) setIds((l) => [...l, match.id]);
+      return;
+    }
+    const key = normalizeTreatmentText(text);
+    if (extrasFull || extras.some((e) => normalizeTreatmentText(e) === key)) return;
+    setExtras((l) => [...l, text]);
+  };
+  const onChange = (v: string) => (options.some((o) => o.name === v) ? add(v) : setDraft(v));
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || !draft.trim()) return;
+    e.preventDefault();
+    add(draft);
+  };
+  const chip =
+    "inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm font-medium text-foreground";
+  const removeBtn =
+    "grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-primary/15 hover:text-foreground pointer-coarse:-my-2.5 pointer-coarse:size-11";
+
+  return (
+    <Field
+      label="Treatments offered"
+      htmlFor="treatment-input"
+      hint={
+        options.length > 0
+          ? "Pick from the list so patients can find the doctor by it (“RCT” finds Root canal treatment). Anything else you type shows on the profile but is not searched."
+          : "What the doctor does. Shown on the profile."
+      }
+    >
+      {ids.length + extras.length > 0 ? (
+        <ul className="mb-3 flex flex-wrap gap-2" aria-label="Chosen treatments">
+          {ids.map((id) => (
+            <li key={id} className={`${chip} bg-primary/10 ring-1 ring-primary/25`}>
+              {byId.get(id)?.name ?? id}
+              <input type="hidden" name="treatment" value={id} />
+              <button
+                type="button"
+                onClick={() => setIds((l) => l.filter((x) => x !== id))}
+                aria-label={`Remove ${byId.get(id)?.name ?? id}`}
+                className={removeBtn}
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+          {extras.map((t) => (
+            <li key={t} className={`${chip} border border-dashed border-border`}>
+              {t}
+              <span className="text-xs font-normal text-muted-foreground">· not searched</span>
+              <input type="hidden" name="treatmentExtra" value={t} />
+              <button
+                type="button"
+                onClick={() => setExtras((l) => l.filter((x) => x !== t))}
+                aria-label={`Remove ${t}`}
+                className={removeBtn}
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex min-w-0 items-stretch gap-2" onKeyDown={onKeyDown}>
+        {/* A treatment typed but never Added still saves (the server matches it). */}
+        <input type="hidden" name="treatmentExtra" value={draft} />
+        <div className="min-w-0 flex-1">
+          <SuggestInput
+            id="treatment-input"
+            value={draft}
+            onChange={onChange}
+            suggestions={options
+              .filter((o) => !ids.includes(o.id))
+              .map((o) => ({ value: o.name, label: o.synonyms.join(", ") }))}
+            placeholder="e.g. Root canal, braces, implants"
+            maxLength={MAX_TREATMENT_EXTRA_LENGTH}
+            className="w-full"
+          />
+        </div>
+        <Button type="button" variant="outline" className="h-auto shrink-0" onClick={() => add(draft)} disabled={!draft.trim()}>
+          <Plus className="size-4" aria-hidden />
+          Add
+        </Button>
+      </div>
+    </Field>
   );
 }
 

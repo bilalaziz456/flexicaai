@@ -1,7 +1,7 @@
 import { getClinic } from "@/core/clinics/get-clinic";
 import { countryCodeForClinic, describeSavedNationalId } from "@/core/users/national-id";
 import type { ModuleId } from "@/core/types/module";
-import { doctorQualificationsFor, doctorSpecialtiesFor } from "@/config/modules";
+import { doctorQualificationsFor, doctorSpecialtiesFor, doctorTreatmentsFor } from "@/config/modules";
 import {
   missingForPatientApp,
   qualificationSuggestions,
@@ -290,12 +290,15 @@ export default async function StaffDetailPage({
                 registrationNumber: member.registrationNumber,
                 about: member.about,
                 languages: member.languages,
+                treatments: member.treatments,
+                treatmentExtras: member.treatmentExtras,
                 showInPatientApp: member.showInPatientApp,
               }}
               degreeSuggestions={degreeSuggestions}
               hasPhoto={hasPhoto}
               nationalIdCountry={member.nationalIdCountry ?? countryCodeForClinic(clinic?.country)}
               savedNationalId={describeSavedNationalId(member.nationalIdCountry, member.nationalIdMasked)}
+              treatmentOptions={doctorTreatmentsFor((clinic?.modulesEnabled ?? []) as ModuleId[])}
             />
           </CardContent>
         </Card>

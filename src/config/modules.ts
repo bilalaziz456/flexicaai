@@ -9,6 +9,7 @@ import type {
 } from "@/core/types/module";
 import { dentalModule } from "@/modules/dental/config";
 import type { VocabularyRow } from "@/core/db/vocabulary-seed";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 
 /**
  * THE MODULE REGISTRY (CLAUDE.md §4). The single source of truth for which
@@ -223,4 +224,15 @@ export function doctorSpecialtiesFor(modulesEnabled: readonly ModuleId[]): strin
  */
 export function doctorQualificationsFor(modulesEnabled: readonly ModuleId[]): string[] {
   return loadModules(modulesEnabled).flatMap((m) => [...(m.doctorQualifications ?? [])]);
+}
+
+/**
+ * Treatments the clinic's enabled modules list for a doctor's profile (PA-CL-9), with
+ * ids prefixed by the module ("dental:rct") so two specialties' lists can never
+ * collide in what a doctor has stored.
+ */
+export function doctorTreatmentsFor(modulesEnabled: readonly ModuleId[]): DoctorTreatment[] {
+  return loadModules(modulesEnabled).flatMap((m) =>
+    (m.doctorTreatments ?? []).map((t) => ({ ...t, id: `${m.id}:${t.id}` })),
+  );
 }

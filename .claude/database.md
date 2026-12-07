@@ -196,7 +196,12 @@ a doctor on Add and Edit (form + server); NULL for doctors saved before `0161`. 
 once per clinic, Trash ignored so a clinic can add him back; `users_national_id_idx`
 on the hash for the cross-clinic match (`findDoctorProfileElsewhere`, `unscoped`,
 active accounts at live clinics only, public profile fields only). Listing in the
-patient app needs it too (`missingForPatientApp`). **`permissions`** text[] (nullable) —
+patient app needs it too (`missingForPatientApp`). **Treatments offered** (`0162`,
+2026-12-08, PA-CL-9): `treatments` text[] not null default `{}` — ids from the clinic's
+modules' lists, module-prefixed ("dental:rct"; never rename a module's id) — and
+`treatment_extras` text[] not null default `{}` — typed treatments the list lacks,
+shown on the profile, not searched. Both through `parseDoctorTreatments` (unknown ids
+dropped, an extra naming a list entry becomes its id; at most 40 + 10). Optional. **`permissions`** text[] (nullable) —
 per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
 access = clinic capability ∩ this). Timestamps.

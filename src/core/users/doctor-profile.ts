@@ -13,6 +13,7 @@
  * its own (`ModuleDefinition.doctorQualifications`), so core names no specialty.
  */
 import { z } from "zod";
+import { parseDoctorTreatments, type DoctorTreatment } from "@/core/users/doctor-treatments";
 
 export const MAX_QUALIFICATIONS = 8;
 export const MAX_DEGREE_LENGTH = 40;
@@ -90,6 +91,9 @@ export type DoctorProfileValues = {
   registrationNumber: string | null;
   about: string | null;
   languages: string[];
+  /** PA-CL-9: list ids ("dental:rct") and typed extras (doctor-treatments.ts). */
+  treatments: string[];
+  treatmentExtras: string[];
 };
 
 /** Trims and squeezes spaces. */
@@ -273,6 +277,8 @@ export type ProfileFormSource = {
 export function parseDoctorProfile(
   form: ProfileFormSource,
   now: Date,
+  /** The clinic's modules' treatments (config/modules.ts#doctorTreatmentsFor). */
+  treatmentList: readonly DoctorTreatment[] = [],
 ): { values: DoctorProfileValues } | { error: string } {
   const quals = parseQualifications(
     {
@@ -296,6 +302,8 @@ export function parseDoctorProfile(
   if ("error" in about) return about;
   const langs = parseLanguages(form.getAll("language"));
   if ("error" in langs) return langs;
+  const treat = parseDoctorTreatments(form.getAll("treatment"), form.getAll("treatmentExtra"), treatmentList);
+  if ("error" in treat) return treat;
 
   return {
     values: {
@@ -306,6 +314,8 @@ export function parseDoctorProfile(
       registrationNumber: reg.number,
       about: about.about,
       languages: langs.languages,
+      treatments: treat.treatments,
+      treatmentExtras: treat.treatmentExtras,
     },
   };
 }

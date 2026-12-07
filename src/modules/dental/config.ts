@@ -25,6 +25,7 @@ import {
 import { dentalPerio } from "@/modules/dental/db/perio";
 import { dentalLab } from "@/modules/dental/db/lab";
 import { DENTAL_VOCABULARIES } from "@/modules/dental/vocabulary";
+import { DENTAL_DOCTOR_TREATMENTS } from "./doctor-treatments";
 
 /**
  * The Dental module — the first (and, for now, only) built specialty.
@@ -66,6 +67,8 @@ export const dentalModule: ModuleDefinition = {
     "MFDS",
     "MOrth",
   ],
+  // Treatments a dentist lists on their profile for patients (PA-CL-9).
+  doctorTreatments: DENTAL_DOCTOR_TREATMENTS,
   // What the prompt above asks for, as a check on what actually came back — and on
   // what the dentist edits it into before it becomes the record.
   noteSchema: dentalNoteSchema,

@@ -142,6 +142,8 @@ check("a complete form", parseDoctorProfile(form(full), NOW), {
     registrationNumber: null,
     about: null,
     languages: ["Urdu"],
+    treatments: [],
+    treatmentExtras: [],
   },
 });
 check("a degree is required", "error" in parseDoctorProfile(form({ ...full, qualDegree: [""], qualInstitution: [""] }), NOW), true);

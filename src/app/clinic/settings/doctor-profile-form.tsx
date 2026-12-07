@@ -5,6 +5,7 @@ import { ActionForm } from "@/core/ui/action-form";
 import { Button } from "@/core/ui/button";
 import { useActionToast } from "@/core/ui/toast";
 import { updateMyDoctorProfile, type ClinicActionState } from "@/app/clinic/actions";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 import {
   DoctorProfileFields,
   type DoctorProfileDefaults,
@@ -20,11 +21,13 @@ export function MyDoctorProfileForm({
   degreeSuggestions,
   hasPhoto,
   hasNationalId,
+  treatmentOptions,
 }: {
   profile: DoctorProfileDefaults;
   degreeSuggestions: string[];
   hasPhoto: boolean;
   hasNationalId: boolean;
+  treatmentOptions: DoctorTreatment[];
 }) {
   const [state, formAction, pending] = useActionState<ClinicActionState, FormData>(
     updateMyDoctorProfile,
@@ -41,6 +44,7 @@ export function MyDoctorProfileForm({
         noPhotoHint="Add your picture under Profile picture."
         hasNationalId={hasNationalId}
         noNationalIdHint="Your clinic admin adds it on your staff record."
+        treatmentOptions={treatmentOptions}
       />
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save profile for patients"}

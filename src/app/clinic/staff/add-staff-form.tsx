@@ -12,6 +12,7 @@ import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
 import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
+import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 import {
   defaultPermissionsForRole,
   type PermResource,
@@ -25,12 +26,14 @@ export function AddStaffForm({
   specialtyOptions,
   degreeSuggestions,
   nationalIdCountry,
+  treatmentOptions,
 }: {
   resources: PermResource[];
   specialtyOptions: string[];
   degreeSuggestions: string[];
   /** The clinic's country, where the doctor's ID most likely comes from. */
   nationalIdCountry: string;
+  treatmentOptions: DoctorTreatment[];
 }) {
   const [state, formAction, pending] = useActionState<
     ClinicActionState,
@@ -127,6 +130,7 @@ export function AddStaffForm({
           degreeSuggestions={degreeSuggestions}
           hasPhoto={false}
           noPhotoHint="After adding the doctor, upload their photo on their page."
+          treatmentOptions={treatmentOptions}
         />
       ) : null}
 
