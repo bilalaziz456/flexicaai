@@ -53,6 +53,19 @@ export const dentalModule: ModuleDefinition = {
     "Implantologist",
     "Oral Medicine Specialist",
   ],
+  // Suggested on the doctor's qualifications, ahead of core's general degrees.
+  doctorQualifications: [
+    "BDS",
+    "MDS",
+    "FCPS",
+    "MCPS",
+    "MSc Endodontics",
+    "MSc Orthodontics",
+    "MSc Prosthodontics",
+    "MSc Periodontology",
+    "MFDS",
+    "MOrth",
+  ],
   // What the prompt above asks for, as a check on what actually came back — and on
   // what the dentist edits it into before it becomes the record.
   noteSchema: dentalNoteSchema,

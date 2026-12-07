@@ -391,6 +391,19 @@ are in `.env.example`.
   the clinic's own names, then its modules' `doctorSpecialties`, then core's general
   list — any name is accepted); shown under the name on the team list and staff page
   and beside the name in the booking doctor picker.
+  **Profile for patients** (owner, 2026-12-08, PA-CL-4, `0160`): on Add / Edit team
+  member a doctor also has qualifications (degree + institution, subject and year
+  optional, up to 8), practising since (a year, or "10 years" turned into one — the
+  experience is worked out, never stored), registration (council + number, optional;
+  "Registration number not added" until it is), About (300), languages and **Show in
+  the patient app**. A degree and practising since are REQUIRED on Add and on Edit
+  (like the map pin, a doctor added before cannot be saved until they are filled
+  in). The photo is the doctor's ACCOUNT picture — the clinic admin can set it on the
+  staff record (`/api/staff/[id]/avatar` serves it there); "Show in the patient app"
+  needs it. A doctor edits their own profile (not fee, hours, specialties) in
+  Settings; managers cannot. Team list: "Profile incomplete". Rules in
+  `core/users/doctor-profile.ts` (pure); degree suggestions from the module's
+  `doctorQualifications`. `scripts/test-doctor-profile.ts`.
   **Map location** (owner, 2026-12-04, `clinics.latitude/longitude`, `0159`): the super
   admin or the clinic's account manager pastes the clinic's Google Maps coordinates
   (latitude first; a swapped pair is refused) under Patient-facing details. REQUIRED

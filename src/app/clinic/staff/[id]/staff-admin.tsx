@@ -21,6 +21,10 @@ import { Label } from "@/core/ui/label";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
+import {
+  DoctorProfileFields,
+  type DoctorProfileDefaults,
+} from "@/app/clinic/doctor-profile-fields";
 import type { DayAvailability } from "@/core/lib/availability";
 import { STAFF_PREFIXES } from "@/core/types/auth";
 import { syncChecked } from "@/core/ui/checkbox-sync";
@@ -42,6 +46,9 @@ export function EditStaffForm({
   flexibleHours,
   specialties,
   specialtyOptions,
+  profile,
+  degreeSuggestions,
+  hasPhoto,
 }: {
   userId: string;
   prefix: string | null;
@@ -54,6 +61,9 @@ export function EditStaffForm({
   flexibleHours: boolean;
   specialties: string[];
   specialtyOptions: string[];
+  profile: DoctorProfileDefaults;
+  degreeSuggestions: string[];
+  hasPhoto: boolean;
 }) {
   const action = updateStaffProfile.bind(null, userId);
   const [state, formAction, pending] = useActionState<
@@ -119,6 +129,15 @@ export function EditStaffForm({
             onValidChange={setScheduleValid}
           />
         </div>
+      ) : null}
+
+      {isDoctor ? (
+        <DoctorProfileFields
+          defaults={profile}
+          degreeSuggestions={degreeSuggestions}
+          hasPhoto={hasPhoto}
+          noPhotoHint="Upload it in Photo above."
+        />
       ) : null}
 
       <div className="flex items-center gap-3">

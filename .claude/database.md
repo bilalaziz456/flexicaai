@@ -172,7 +172,21 @@ leave + cap still apply), `daily_appointment_limit` int (0 = unlimited),
 de-duplicated by `core/users/doctor-specialties.ts#parseDoctorSpecialties`; at least
 one required when a doctor is saved (form and server); [] for non-doctors. Doctors
 saved before `0158` keep [] until next edited. Labels only — shown on the team list, the staff page and the booking
-form's doctor picker. **`permissions`** text[] (nullable) —
+form's doctor picker. **Profile for patients** (`0160`, 2026-12-08, PA-CL-4; rules in
+`core/users/doctor-profile.ts`, every write through `parseDoctorProfile`):
+`qualifications` jsonb `DoctorQualification[]` not null default `[]` (`{ degree,
+subject?, institution, year? }`, at most 8, bounded by `doctorQualificationsSchema`;
+read back through `storedQualifications`, never trusted); `practising_since_year` int
++ `practising_since_month` int (1–12) — the YEAR is stored, never years of
+experience, which `experienceYears` works out when shown; `registration_body` +
+`registration_number` text (both or neither, optional, shown to patients as typed —
+no FlexicaAI check); `about` text (≤300); `languages` text[] not null default `{}`;
+`show_in_patient_app` bool not null default false — only ever true when specialty,
+a degree, practising since and a picture (`avatar_key`, the doctor's account picture
+— one picture, not two) are all there (`missingForPatientApp`), and removing the
+picture turns it off. Degree and practising since are required for a doctor on Add
+AND Edit (form and server); the columns stay nullable / empty because doctors saved
+before `0160` have none ("Profile incomplete" on the team list). **`permissions`** text[] (nullable) —
 per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
 access = clinic capability ∩ this). Timestamps.

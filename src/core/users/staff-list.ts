@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, count, desc, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
@@ -40,6 +40,13 @@ const STAFF_COLUMNS = {
   availability: users.availability,
   dailyLimit: users.dailyAppointmentLimit,
   fee: users.consultationFee,
+  // Enough to mark a doctor "Profile incomplete" / "Registration number not added"
+  // on the list (PA-CL-4) without shipping each profile to the page.
+  hasDegree: sql<boolean>`jsonb_array_length(${users.qualifications}) > 0`,
+  practisingSinceYear: users.practisingSinceYear,
+  hasPhoto: sql<boolean>`${users.avatarKey} is not null`,
+  hasRegistration: sql<boolean>`${users.registrationNumber} is not null`,
+  showInPatientApp: users.showInPatientApp,
 } as const;
 
 /** One page of staff, newest first, plus the total the pager needs. */

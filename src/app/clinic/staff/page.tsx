@@ -133,6 +133,7 @@ export default async function ClinicStaffPage({
                           {formatSpecialties(u.specialties)}
                         </span>
                       ) : null}
+                      {u.role === "doctor" ? <DoctorProfileMarks u={u} /> : null}
                     </TableCell>
                     <TableCell>{u.username}</TableCell>
                     <TableCell>
@@ -180,6 +181,7 @@ export default async function ClinicStaffPage({
                 {u.role === "doctor" && u.specialties.length > 0 ? (
                   <div className="text-sm text-foreground/80">{formatSpecialties(u.specialties)}</div>
                 ) : null}
+                {u.role === "doctor" ? <DoctorProfileMarks u={u} /> : null}
                 <div className="text-sm text-muted-foreground">
                   @{u.username} · {u.isActive ? "Active" : "Suspended"}
                 </div>
@@ -221,5 +223,35 @@ export default async function ClinicStaffPage({
         </Link>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * What a doctor's profile for patients still lacks (PA-CL-4): "Profile incomplete"
+ * until it has a specialty, degree, practising since and photo — doctors added before
+ * the profile existed included — and "Registration number not added" so the clinic
+ * remembers to add it once the doctor has one.
+ */
+function DoctorProfileMarks({
+  u,
+}: {
+  u: {
+    specialties: string[];
+    hasDegree: boolean;
+    practisingSinceYear: number | null;
+    hasPhoto: boolean;
+    hasRegistration: boolean;
+  };
+}) {
+  const complete =
+    u.specialties.length > 0 && u.hasDegree && u.practisingSinceYear !== null && u.hasPhoto;
+  if (complete && u.hasRegistration) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-normal">
+      {complete ? null : <Badge variant="outline">Profile incomplete</Badge>}
+      {u.hasRegistration ? null : (
+        <span className="text-muted-foreground">Registration number not added</span>
+      )}
+    </span>
   );
 }

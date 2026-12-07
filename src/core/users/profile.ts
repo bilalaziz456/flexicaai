@@ -3,7 +3,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
-import { notDeleted } from "@/core/db/tenant";
+import { byClinic, notDeleted } from "@/core/db/tenant";
+import type { DoctorProfileValues } from "@/core/users/doctor-profile";
 
 /**
  * A signed-in user reading their OWN record — CORE per ADR-014.
@@ -30,6 +31,16 @@ export async function getMyProfile(userId: string) {
       role: users.role,
       avatarKey: users.avatarKey,
       discountNeedsApproval: users.discountNeedsApproval,
+      // A doctor's profile for patients — edited on their own Settings page.
+      specialties: users.specialties,
+      qualifications: users.qualifications,
+      practisingSinceYear: users.practisingSinceYear,
+      practisingSinceMonth: users.practisingSinceMonth,
+      registrationBody: users.registrationBody,
+      registrationNumber: users.registrationNumber,
+      about: users.about,
+      languages: users.languages,
+      showInPatientApp: users.showInPatientApp,
     })
     .from(users)
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)))
@@ -118,9 +129,36 @@ export async function setMyAvatarKey(
     .limit(1);
   await db
     .update(users)
-    .set({ avatarKey: key, updatedAt: new Date() })
+    // No picture → not listed in the patient app, which needs one (PA-CL-4).
+    .set({ avatarKey: key, ...(key === null ? { showInPatientApp: false } : {}), updatedAt: new Date() })
     .where(eq(users.id, userId));
   return prev?.avatarKey ?? null;
+}
+
+/**
+ * A DOCTOR editing their own profile for patients (owner, 2026-12-08) — the profile
+ * fields only, never fee, hours, specialties or permissions, which stay with the
+ * clinic admin. Narrowed to the doctor's own row in their own clinic. Returns whether
+ * it matched (a non-doctor matches nothing).
+ */
+export async function updateMyDoctorProfile(
+  userId: string,
+  clinicId: string,
+  values: DoctorProfileValues & { showInPatientApp: boolean },
+): Promise<boolean> {
+  const rows = await db
+    .update(users)
+    .set({ ...values, updatedAt: new Date() })
+    .where(
+      byClinic(
+        users.clinicId,
+        clinicId,
+        notDeleted(users.deletedAt),
+        and(eq(users.id, userId), eq(users.role, "doctor")),
+      ),
+    )
+    .returning({ id: users.id });
+  return rows.length > 0;
 }
 
 /**

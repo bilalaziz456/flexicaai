@@ -356,6 +356,12 @@ export interface ModuleDefinition {
    */
   doctorSpecialties?: readonly string[];
   /**
+   * Degrees this specialty's doctors commonly hold ("MDS", "MSc Endodontics"),
+   * suggested on the doctor's "Profile for patients" qualifications ahead of core's
+   * general list (core/users/doctor-profile.ts). Suggestions only — any text is accepted.
+   */
+  doctorQualifications?: readonly string[];
+  /**
    * Shape of the clinical note this specialty produces — the counterpart to
    * `scribePrompt`, which ASKS for that shape. Applied to both the AI's output and
    * the clinician's edited version before either reaches `visits.note` (ADR-007).

@@ -11,6 +11,7 @@ import { PasswordInput } from "@/core/ui/password-input";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
+import { DoctorProfileFields } from "@/app/clinic/doctor-profile-fields";
 import {
   defaultPermissionsForRole,
   type PermResource,
@@ -22,9 +23,11 @@ import { useVocabularyLabel } from "@/core/ui/vocabulary-provider";
 export function AddStaffForm({
   resources,
   specialtyOptions,
+  degreeSuggestions,
 }: {
   resources: PermResource[];
   specialtyOptions: string[];
+  degreeSuggestions: string[];
 }) {
   const [state, formAction, pending] = useActionState<
     ClinicActionState,
@@ -111,6 +114,15 @@ export function AddStaffForm({
       {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} /> : null}
       {role === "doctor" ? (
         <DoctorScheduleFields onValidChange={setScheduleValid} />
+      ) : null}
+      {/* Profile for patients (PA-CL-4). A new account has no photo yet, so the
+          patient app switch waits for the doctor's page. */}
+      {role === "doctor" ? (
+        <DoctorProfileFields
+          degreeSuggestions={degreeSuggestions}
+          hasPhoto={false}
+          noPhotoHint="After adding the doctor, upload their photo on their page."
+        />
       ) : null}
 
       {/* Permissions — prefilled from the role's defaults, adjustable now. */}

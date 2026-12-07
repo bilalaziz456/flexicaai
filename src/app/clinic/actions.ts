@@ -1,6 +1,14 @@
 "use server";
 
 import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
+import {
+  missingForPatientApp,
+  parseDoctorProfile,
+  type DoctorProfileValues,
+} from "@/core/users/doctor-profile";
+import { checkAvatarFile } from "@/core/users/avatar-file";
+import { saveUserFile, deleteFileByKey } from "@/core/integrations/storage";
+import { getMyProfile, updateMyDoctorProfile as updateMyDoctorProfileRecord } from "@/core/users/profile";
 import { redirect } from "next/navigation";
 import { toE164, PHONE_ERROR } from "@/core/lib/phone";
 import { revalidatePath } from "next/cache";
@@ -15,7 +23,9 @@ import {
   assertNotLastAdmin,
   createClinicStaff,
   findEditableStaff,
+  getClinicStaffMember,
   resetClinicStaffPassword,
+  setClinicStaffAvatarKey,
   setClinicStaffActive,
   setClinicStaffPermissions,
   setDoctorShareRates,
@@ -212,6 +222,7 @@ export async function createStaff(
   let fee = 0;
   let flexibleHours = false;
   let specialties: string[] = [];
+  let profile: DoctorProfileValues | undefined;
   if (parsed.data.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
@@ -222,6 +233,10 @@ export async function createStaff(
     const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
     if ("error" in named) return { error: named.error };
     specialties = named.specialties;
+    // Profile for patients (PA-CL-4): a degree and practising since are required.
+    const parsedProfile = parseDoctorProfile(formData, new Date());
+    if ("error" in parsedProfile) return { error: parsedProfile.error };
+    profile = parsedProfile.values;
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -240,6 +255,9 @@ export async function createStaff(
       dailyAppointmentLimit: dailyLimit,
       consultationFee: fee,
       specialties,
+      // Never shown in the patient app from here: a new account has no photo yet,
+      // and the app needs one (missingForPatientApp).
+      ...(profile ? { profile: { ...profile, showInPatientApp: false } } : {}),
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -403,24 +421,39 @@ export async function updateStaffProfile(
 
   // Only doctors carry a schedule; a bad schedule blocks the whole save (same as
   // the create form).
-  let scheduleValues: {
-    availability: DayAvailability[];
-    flexibleHours: boolean;
-    dailyAppointmentLimit: number;
-    consultationFee: number;
-    specialties: string[];
-  } | null = null;
+  let scheduleValues:
+    | ({
+        availability: DayAvailability[];
+        flexibleHours: boolean;
+        dailyAppointmentLimit: number;
+        consultationFee: number;
+        specialties: string[];
+        showInPatientApp: boolean;
+      } & DoctorProfileValues)
+    | null = null;
   if (member.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
     const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
     if ("error" in named) return { error: named.error };
+    // Required on Edit too (owner, 2026-12-08), like the clinic's map pin: a doctor
+    // added before the profile existed cannot be saved until it is filled in.
+    const profile = parseDoctorProfile(formData, new Date());
+    if ("error" in profile) return { error: profile.error };
+    const record = await getClinicStaffMember(clinicId, userId);
     scheduleValues = {
       availability: schedule.availability,
       flexibleHours: schedule.flexibleHours,
       dailyAppointmentLimit: schedule.dailyLimit,
       consultationFee: schedule.fee,
       specialties: named.specialties,
+      ...profile.values,
+      showInPatientApp: showInAppAllowed(formData, {
+        specialties: named.specialties,
+        qualifications: profile.values.qualifications,
+        practisingSinceYear: profile.values.practisingSinceYear,
+        hasPhoto: Boolean(record?.avatarKey),
+      }),
     };
   }
 
@@ -814,4 +847,112 @@ export async function loadDoctorActivity(
     from: range.from,
     to: range.to,
   };
+}
+
+/**
+ * "Show in the patient app" as the form asked, but only ever true for a complete
+ * profile — the box is disabled in the form until then, and a stale page or a
+ * hand-made POST must not list an incomplete doctor (PA-CL-4).
+ */
+function showInAppAllowed(
+  formData: FormData,
+  profile: Parameters<typeof missingForPatientApp>[0],
+): boolean {
+  return formData.get("showInPatientApp") === "on" && missingForPatientApp(profile).length === 0;
+}
+
+/**
+ * A DOCTOR editing their own profile for patients, from Settings (owner,
+ * 2026-12-08): qualifications, practising since, registration, About, languages and
+ * the "Show in the patient app" choice — never fee, hours, specialties or
+ * permissions, which stay with the clinic admin. Same rules as the staff form.
+ */
+export async function updateMyDoctorProfile(
+  _prevState: ClinicActionState,
+  formData: FormData,
+): Promise<ClinicActionState> {
+  const user = await requireWorkspace();
+  if (user.role !== "doctor" || !user.clinicId) {
+    return { error: "Only a doctor has a profile for patients." };
+  }
+  const me = await getMyProfile(user.id);
+  if (!me) return { error: "Account not found." };
+
+  const profile = parseDoctorProfile(formData, new Date());
+  if ("error" in profile) return { error: profile.error };
+  const saved = await updateMyDoctorProfileRecord(user.id, user.clinicId, {
+    ...profile.values,
+    showInPatientApp: showInAppAllowed(formData, {
+      specialties: me.specialties,
+      qualifications: profile.values.qualifications,
+      practisingSinceYear: profile.values.practisingSinceYear,
+      hasPhoto: Boolean(me.avatarKey),
+    }),
+  });
+  if (!saved) return { error: "Only a doctor has a profile for patients." };
+
+  await logActivity({
+    action: "update",
+    entity: "staff",
+    entityId: user.id,
+    summary: "Updated their profile for patients",
+  });
+  revalidatePath("/clinic/settings");
+  revalidatePath(`/clinic/staff/${user.id}`);
+  return { saved: true };
+}
+
+/**
+ * A clinic admin setting a team member's picture from their staff record — the same
+ * picture the person sets in Settings, and the one patients see on a doctor's profile
+ * (owner, 2026-12-08: one picture). Same file rules as a person's own upload.
+ */
+export async function uploadStaffAvatar(
+  userId: string,
+  _prevState: ClinicActionState,
+  formData: FormData,
+): Promise<ClinicActionState> {
+  const { clinicId } = await requireClinicAdmin();
+  const member = await findEditableStaff(clinicId, userId);
+  if (!member) return { error: "Team member not found." };
+
+  const file = formData.get("avatar");
+  const checked = checkAvatarFile(file);
+  if ("error" in checked) return checked;
+  const key = await saveUserFile(userId, "avatar", Buffer.from(await (file as File).arrayBuffer()), checked.ext);
+
+  // The old file goes only AFTER the new key is stored.
+  const previousKey = await setClinicStaffAvatarKey(clinicId, userId, key);
+  if (previousKey === undefined) {
+    await deleteFileByKey(key);
+    return { error: "Team member not found." };
+  }
+  if (previousKey && previousKey !== key) await deleteFileByKey(previousKey);
+
+  await logActivity({
+    action: "update",
+    entity: "staff",
+    entityId: userId,
+    summary: `Updated the picture of ${member.fullName ?? member.username}`,
+  });
+  revalidatePath(`/clinic/staff/${userId}`);
+  revalidatePath("/clinic/staff");
+  return { saved: true };
+}
+
+/** Removes a team member's picture (which also takes a doctor out of the patient app). */
+export async function removeStaffAvatar(userId: string): Promise<void> {
+  const { clinicId } = await requireClinicAdmin();
+  const member = await findEditableStaff(clinicId, userId);
+  if (!member) return;
+  const previousKey = await setClinicStaffAvatarKey(clinicId, userId, null);
+  if (previousKey) await deleteFileByKey(previousKey);
+  await logActivity({
+    action: "update",
+    entity: "staff",
+    entityId: userId,
+    summary: `Removed the picture of ${member.fullName ?? member.username}`,
+  });
+  revalidatePath(`/clinic/staff/${userId}`);
+  revalidatePath("/clinic/staff");
 }

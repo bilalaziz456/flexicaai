@@ -7,6 +7,7 @@ import { byClinic, notDeleted } from "@/core/db/tenant";
 import { newDeleteGroup, softDeleteValues } from "@/core/db/soft-delete";
 import { CLINIC_STAFF_ROLES } from "@/core/types/auth";
 import type { DayAvailability } from "@/core/lib/availability";
+import type { DoctorProfileValues } from "@/core/users/doctor-profile";
 
 /** The roles a CLINIC ADMIN may manage. Includes `clinic_admin` since 2026-08-26 —
  *  admins are peers. What keeps that safe is `assertNotLastAdmin`, never this list. */
@@ -145,6 +146,8 @@ export type NewStaffInput = {
   consultationFee: number;
   /** A doctor's specialty labels; [] for everyone else. */
   specialties: string[];
+  /** A doctor's profile for patients (PA-CL-4); absent for everyone else. */
+  profile?: DoctorProfileValues & { showInPatientApp: boolean };
 };
 
 /** Creates a staff account. `mustChangePassword` is forced — the admin picked it. */
@@ -152,9 +155,10 @@ export async function createClinicStaff(
   clinicId: string,
   input: NewStaffInput,
 ): Promise<string> {
+  const { profile, ...rest } = input;
   const [created] = await db
     .insert(users)
-    .values({ clinicId, mustChangePassword: true, ...input })
+    .values({ clinicId, mustChangePassword: true, ...rest, ...(profile ?? {}) })
     .returning({ id: users.id });
   return created.id;
 }
@@ -348,6 +352,15 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       dailyLimit: users.dailyAppointmentLimit,
       fee: users.consultationFee,
       specialties: users.specialties,
+      qualifications: users.qualifications,
+      practisingSinceYear: users.practisingSinceYear,
+      practisingSinceMonth: users.practisingSinceMonth,
+      registrationBody: users.registrationBody,
+      registrationNumber: users.registrationNumber,
+      about: users.about,
+      languages: users.languages,
+      showInPatientApp: users.showInPatientApp,
+      avatarKey: users.avatarKey,
       permissions: users.permissions,
       consultationSharePct: users.consultationSharePct,
       procedureSharePct: users.procedureSharePct,
@@ -358,4 +371,53 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
     .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), eq(users.id, userId)))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * A staff member's picture key — what the clinic's staff-photo route serves. Scoped
+ * to the clinic and to live rows, so an id from another tenant reads as "none".
+ */
+export async function getClinicStaffAvatarKey(clinicId: string, userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ avatarKey: users.avatarKey })
+    .from(users)
+    .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), eq(users.id, userId)))
+    .limit(1);
+  return row?.avatarKey ?? null;
+}
+
+/**
+ * A clinic admin setting (or clearing) a staff member's picture — the same picture
+ * the person sets themselves in Settings, and the one patients see on a doctor's
+ * profile (owner, 2026-12-08: one picture, not two). Returns the PREVIOUS key so the
+ * caller can delete the old file once the new one is stored, or `undefined` when no
+ * editable member matched. Clearing a doctor's picture also takes them out of the
+ * patient app, which needs one.
+ */
+export async function setClinicStaffAvatarKey(
+  clinicId: string,
+  userId: string,
+  key: string | null,
+): Promise<string | null | undefined> {
+  return db.transaction(async (tx) => {
+    const [prev] = await tx
+      .select({ avatarKey: users.avatarKey })
+      .from(users)
+      .where(
+        byClinic(
+          users.clinicId,
+          clinicId,
+          notDeleted(users.deletedAt),
+          and(eq(users.id, userId), inArray(users.role, STAFF_ROLES)),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!prev) return undefined;
+    await tx
+      .update(users)
+      .set({ avatarKey: key, ...(key === null ? { showInPatientApp: false } : {}), updatedAt: new Date() })
+      .where(byClinic(users.clinicId, clinicId, eq(users.id, userId)));
+    return prev.avatarKey;
+  });
 }

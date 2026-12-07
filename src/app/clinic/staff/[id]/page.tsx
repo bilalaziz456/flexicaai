@@ -1,13 +1,20 @@
 import { getClinic } from "@/core/clinics/get-clinic";
 import type { ModuleId } from "@/core/types/module";
-import { doctorSpecialtiesFor } from "@/config/modules";
+import { doctorQualificationsFor, doctorSpecialtiesFor } from "@/config/modules";
+import {
+  missingForPatientApp,
+  qualificationSuggestions,
+  storedQualifications,
+} from "@/core/users/doctor-profile";
+import { AvatarForm } from "@/core/ui/account-forms";
+import { staffInitials } from "@/core/types/auth";
 import { specialtySuggestions, formatSpecialties } from "@/core/users/doctor-specialties";
 import { assertNotLastAdmin, getClinicStaffMember, listClinicSpecialties } from "@/core/users/clinic-staff";
 import { listUpcomingLeaves } from "@/core/appointments/availability";
 import { notFound } from "next/navigation";
 import { Ban, CalendarClock, CalendarOff, Percent, RotateCcw, ShieldCheck, Stethoscope } from "lucide-react";
 import { requireWorkspace } from "@/core/auth/user";
-import { setStaffActive } from "@/app/clinic/actions";
+import { removeStaffAvatar, setStaffActive, uploadStaffAvatar } from "@/app/clinic/actions";
 import { DoctorLeaves } from "@/app/clinic/schedule/doctor-leaves";
 import { getBookingProcedures } from "@/core/appointments/procedures";
 import { getDoctorActivity } from "@/core/users/doctor-activity";
@@ -92,6 +99,23 @@ export default async function StaffDetailPage({
       : [];
   const effectivePermissions = member.permissions ?? roleDefaults;
 
+  // Profile for patients (PA-CL-4). The jsonb is read through its schema, never trusted.
+  const isDoctor = member.role === "doctor";
+  const qualifications = storedQualifications(member.qualifications);
+  const hasPhoto = Boolean(member.avatarKey);
+  const profileMissing = isDoctor
+    ? missingForPatientApp({
+        specialties: member.specialties,
+        qualifications,
+        practisingSinceYear: member.practisingSinceYear,
+        hasPhoto,
+      })
+    : [];
+  const degreeSuggestions =
+    isAdmin && isDoctor
+      ? qualificationSuggestions(doctorQualificationsFor((clinic?.modulesEnabled ?? []) as ModuleId[]))
+      : [];
+
   // What this doctor has been doing, for the activity card. Clinic admin only —
   // a manager holding `staff:view` can open this page, and one colleague's output
   // is not something the viewing permission was granted for.
@@ -152,6 +176,20 @@ export default async function StaffDetailPage({
         {member.role === "doctor" && member.specialties.length > 0 ? (
           <p className="mt-1 text-sm text-muted-foreground">{formatSpecialties(member.specialties)}</p>
         ) : null}
+        {isDoctor ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {profileMissing.length > 0 ? (
+              <Badge variant="outline">Profile incomplete: add {profileMissing.join(", ")}</Badge>
+            ) : member.showInPatientApp ? (
+              <Badge variant="outline">Shown in the patient app</Badge>
+            ) : (
+              <Badge variant="outline">Not shown in the patient app</Badge>
+            )}
+            {member.registrationNumber ? null : (
+              <span className="text-muted-foreground">Registration number not added</span>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {!isAdmin ? (
@@ -190,6 +228,30 @@ export default async function StaffDetailPage({
       {isAdmin ? (
         <Card>
           <CardHeader>
+            <CardTitle>Photo</CardTitle>
+            <CardDescription>
+              {isDoctor
+                ? "The doctor's picture in the app — and the photo patients see on their profile. They can also change it themselves in Settings."
+                : "Shown next to their name in the app. They can also change it themselves in Settings."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AvatarForm
+              initials={staffInitials(member.fullName, member.username)}
+              hasAvatar={hasPhoto}
+              version={member.avatarKey ?? "none"}
+              upload={uploadStaffAvatar.bind(null, member.id)}
+              remove={removeStaffAvatar.bind(null, member.id)}
+              imageUrl={`/api/staff/${member.id}/avatar`}
+              savedMessage="Photo updated."
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isAdmin ? (
+        <Card>
+          <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {member.role === "doctor" ? (
                 <CalendarClock
@@ -201,7 +263,7 @@ export default async function StaffDetailPage({
             </CardTitle>
             <CardDescription>
               {member.role === "doctor"
-                ? "Name, login, working hours, daily cap and fee. Saved together."
+                ? "Name, login, working hours, daily cap, fee and profile for patients. Saved together."
                 : "Edit the name and login username."}
             </CardDescription>
           </CardHeader>
@@ -218,6 +280,18 @@ export default async function StaffDetailPage({
               flexibleHours={member.flexibleHours}
               specialties={member.specialties}
               specialtyOptions={specialtyOptions}
+              profile={{
+                qualifications,
+                practisingSinceYear: member.practisingSinceYear,
+                practisingSinceMonth: member.practisingSinceMonth,
+                registrationBody: member.registrationBody,
+                registrationNumber: member.registrationNumber,
+                about: member.about,
+                languages: member.languages,
+                showInPatientApp: member.showInPatientApp,
+              }}
+              degreeSuggestions={degreeSuggestions}
+              hasPhoto={hasPhoto}
             />
           </CardContent>
         </Card>

@@ -22,6 +22,10 @@ import { DiscountDefaultForm } from "./discount-default-form";
 import { discountDefaultOf } from "@/core/clinics/discount-default";
 import { getThemeCookie } from "@/core/theme/server";
 import { ThemeToggle } from "@/core/ui/theme-toggle";
+import { MyDoctorProfileForm } from "./doctor-profile-form";
+import { qualificationSuggestions, storedQualifications } from "@/core/users/doctor-profile";
+import { doctorQualificationsFor } from "@/config/modules";
+import type { ModuleId } from "@/core/types/module";
 
 function initialsOf(name: string): string {
   return name
@@ -53,9 +57,19 @@ export default async function ClinicSettingsPage() {
 
   // The sections, for the tablet's two panes and the phone's list (SectionsView). Each
   // id matches its card below; a card not rendered is not listed.
+  // A doctor edits their own profile for patients here (PA-CL-4, owner 2026-12-08).
+  const isDoctor = current.role === "doctor";
+  const doctorClinic = isDoctor && current.clinicId ? await getClinic(current.clinicId) : null;
+  const degreeSuggestions = isDoctor
+    ? qualificationSuggestions(doctorQualificationsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[]))
+    : [];
+
   const sections: ViewSection[] = [
     { id: "profile", title: "Profile", hint: "Name and contact" },
     { id: "picture", title: "Profile picture", hint: "Your photo" },
+    ...(isDoctor
+      ? [{ id: "patient-profile", title: "Profile for patients", hint: "Degrees, experience, languages" }]
+      : []),
     { id: "appearance", title: "Appearance", hint: "Light, dark or system" },
     { id: "password", title: "Password", hint: "Change your password" },
     ...(contact ? [{ id: "account-manager", title: "Account manager", hint: "Who looks after your account" }] : []),
@@ -113,6 +127,35 @@ export default async function ClinicSettingsPage() {
           />
         </CardContent>
       </Card>
+
+      {isDoctor ? (
+        <Card id="patient-profile">
+          <CardHeader>
+            <CardTitle>Profile for patients</CardTitle>
+            <CardDescription>
+              What the FlexicaAI patient app will show about you. Your picture above is
+              your photo there. Fee, hours and specialties are set by your clinic admin.
+              {u.registrationNumber ? null : " Registration number not added."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MyDoctorProfileForm
+              profile={{
+                qualifications: storedQualifications(u.qualifications),
+                practisingSinceYear: u.practisingSinceYear,
+                practisingSinceMonth: u.practisingSinceMonth,
+                registrationBody: u.registrationBody,
+                registrationNumber: u.registrationNumber,
+                about: u.about,
+                languages: u.languages,
+                showInPatientApp: u.showInPatientApp,
+              }}
+              degreeSuggestions={degreeSuggestions}
+              hasPhoto={Boolean(u.avatarKey)}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Light / Dark / System lives here, not on the top bar (owner, 2026-12-03): it is
           chosen once, and it is personal, so it sits with the person's own settings. */}

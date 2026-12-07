@@ -37,6 +37,7 @@ import {
 import { logActivity } from "@/core/audit/log";
 import { revokeOtherSessions } from "@/core/auth/session";
 import { STAFF_PREFIXES } from "@/core/types/auth";
+import { checkAvatarFile } from "@/core/users/avatar-file";
 import {
   saveUserFile,
   deleteFileByKey,
@@ -187,13 +188,6 @@ export async function changeMyPassword(
   return { saved: true };
 }
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
-const AVATAR_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
 /** Upload/replace the signed-in user's profile picture. */
 export async function uploadMyAvatar(
   _prev: AccountActionState,
@@ -203,14 +197,11 @@ export async function uploadMyAvatar(
   if (!canUseAccount(user, "edit")) return { error: "You don't have access to change account settings." };
 
   const file = formData.get("avatar");
-  if (!(file instanceof File) || file.size === 0) {
-    return { error: "Choose an image to upload." };
-  }
-  const ext = AVATAR_EXT[file.type];
-  if (!ext) return { error: "Use a JPG, PNG or WebP image." };
-  if (file.size > MAX_AVATAR_BYTES) return { error: "Image must be under 2 MB." };
+  const checked = checkAvatarFile(file);
+  if ("error" in checked) return checked;
+  const { ext } = checked;
 
-  const data = Buffer.from(await file.arrayBuffer());
+  const data = Buffer.from(await (file as File).arrayBuffer());
   const key = await saveUserFile(user.id, "avatar", data, ext);
 
   // Remove the old file only AFTER the new key is stored.

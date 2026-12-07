@@ -59,10 +59,20 @@ export function AvatarForm({
   initials,
   hasAvatar,
   version,
+  upload = uploadMyAvatar,
+  remove = removeMyAvatar,
+  imageUrl = "/api/me/avatar",
+  savedMessage = "Picture updated.",
 }: {
   initials: string;
   hasAvatar: boolean;
   version: string;
+  /** Whose picture: defaults to the signed-in person's own. A clinic admin's staff
+   *  record passes actions bound to the team member and that member's image route. */
+  upload?: (prev: AccountActionState, fd: FormData) => Promise<AccountActionState>;
+  remove?: () => Promise<void>;
+  imageUrl?: string;
+  savedMessage?: string;
 }) {
   // The follow-up work happens INSIDE the action, after the upload resolves, rather
   // than in an effect watching `state.saved` for it to have happened. Closing the
@@ -72,7 +82,7 @@ export function AvatarForm({
   // the second one never closed the cropper.
   const [state, formAction, pending] = useActionState<AccountActionState, FormData>(
     async (prev, fd) => {
-      const res = await uploadMyAvatar(prev, fd);
+      const res = await upload(prev, fd);
       if (res.saved) {
         resetCropper();
         setShowAvatar(true);
@@ -83,14 +93,14 @@ export function AvatarForm({
     {},
   );
   const [, startTransition] = useTransition();
-  useActionToast(state, { saved: "Picture updated.", error: true });
+  useActionToast(state, { saved: savedMessage, error: true });
   const [showAvatar, setShowAvatar] = useState(hasAvatar);
   // A local error (e.g. file too big) that isn't a server action result.
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNonce, setLocalNonce] = useState(0);
   // Cache-buster so the preview refetches immediately after a new upload.
   const [bust, setBust] = useState(0);
-  const src = `/api/me/avatar?v=${encodeURIComponent(version)}${bust ? `&b=${bust}` : ""}`;
+  const src = `${imageUrl}?v=${encodeURIComponent(version)}${bust ? `&b=${bust}` : ""}`;
 
   // Cropper state (only while an image is selected).
   const [imgSrc, setImgSrc] = useState<string | null>(null);
@@ -293,7 +303,7 @@ export function AvatarForm({
                 className="ml-2"
                 onClick={() =>
                   startTransition(async () => {
-                    await removeMyAvatar();
+                    await remove();
                     setShowAvatar(false);
                     setBust(Date.now());
                   })

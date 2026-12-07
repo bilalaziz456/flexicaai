@@ -216,3 +216,11 @@ export function moduleVocabularies(): Record<string, readonly VocabularyRow[]> {
 export function doctorSpecialtiesFor(modulesEnabled: readonly ModuleId[]): string[] {
   return loadModules(modulesEnabled).flatMap((m) => [...(m.doctorSpecialties ?? [])]);
 }
+
+/**
+ * Degrees the clinic's enabled modules suggest for a doctor's qualifications, in
+ * module order. Core adds its general list (core/users/doctor-profile.ts).
+ */
+export function doctorQualificationsFor(modulesEnabled: readonly ModuleId[]): string[] {
+  return loadModules(modulesEnabled).flatMap((m) => [...(m.doctorQualifications ?? [])]);
+}

@@ -18,6 +18,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { DayAvailability } from "@/core/lib/availability";
+import type { DoctorQualification } from "@/core/users/doctor-profile";
 import { softDeleteColumns } from "@/core/db/schema/_shared";
 import {
   USER_ROLE_ROWS,
@@ -468,6 +469,31 @@ export const users = pgTable(
     // list and a new specialty needs no schema change (owner, 2026-12-04). Labels
     // only: nothing branches on them. Validated by core/users/doctor-specialties.ts.
     specialties: text("specialties").array().notNull().default(sql`'{}'::text[]`),
+    // A doctor's profile for patients (PA-CL-4, owner 2026-12-08) — entered in the
+    // clinic app, shown in the patient app. Rules and bounds in
+    // core/users/doctor-profile.ts (every write goes through `parseDoctorProfile`).
+    // Degrees: [{ degree, subject?, institution, year? }], at most 8.
+    qualifications: jsonb("qualifications")
+      .$type<DoctorQualification[]>()
+      .notNull()
+      .default([]),
+    // "Practising since" is STORED; years of experience are worked out when shown,
+    // so they grow by themselves. Month optional (1–12). NULL = not entered yet —
+    // doctors added before this change (required on the form, not the column).
+    practisingSinceYear: integer("practising_since_year"),
+    practisingSinceMonth: integer("practising_since_month"),
+    // Council + number ("PMDC", "12345-D"), both or neither. Optional; shown to
+    // patients exactly as typed — FlexicaAI does not check it (PA-CL-10 not needed).
+    registrationBody: text("registration_body"),
+    registrationNumber: text("registration_number"),
+    // Up to 300 characters, plain text.
+    about: text("about"),
+    languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+    // The clinic's choice to list the doctor in the patient app. Only ever true when
+    // the profile is complete (specialty, degree, practising since, photo) — the
+    // save forces it off otherwise (`missingForPatientApp`). The photo is the
+    // doctor's account picture, `avatar_key`.
+    showInPatientApp: boolean("show_in_patient_app").notNull().default(false),
     // Doctor revenue share (percent 0-100) the clinic pays the doctor. `consultation`
     // = cut of the consultation fee; `procedure` = DEFAULT cut of procedures (a
     // per-procedure override in `doctor_procedure_shares` wins). See

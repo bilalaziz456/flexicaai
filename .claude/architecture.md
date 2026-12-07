@@ -139,7 +139,10 @@ carry ("Orthodontist"), suggested on the staff form after the clinic's own names
 before core's general medical list (`core/users/doctor-specialties.ts`,
 `config/modules.ts#doctorSpecialtiesFor`; 2026-12-04). Suggestions only — a doctor's
 specialties are free-text labels nothing branches on, so a "Pediatrician" in a dental
-clinic needs no pediatrics module.
+clinic needs no pediatrics module. Likewise optional `doctorQualifications` — degrees
+its doctors commonly hold ("MDS", "MSc Endodontics"), suggested on the doctor's
+"Profile for patients" before core's general degrees (`core/users/doctor-profile.ts`,
+`config/modules.ts#doctorQualificationsFor`; 2026-12-08, PA-CL-4).
 
 The clinical record may also supply `parseItemList` — "is this a valid list of
 charted items?" (for dental, teeth: "47, 48, 53"). Core's treatment plans call it
