@@ -1,0 +1,172 @@
+"use client";
+
+import { useState } from "react";
+import { Copy } from "lucide-react";
+import { Button } from "@/core/ui/button";
+import { Field } from "@/core/ui/field";
+import { Input } from "@/core/ui/input";
+import { SelectField } from "@/core/ui/select-field";
+import {
+  NATIONAL_ID_COUNTRIES,
+  nationalIdCountry,
+  parseNationalId,
+} from "@/core/users/national-id";
+import { findProfileToCopy, type ProfileToCopy } from "@/app/clinic/actions";
+import {
+  DoctorProfileFields,
+  EMPTY_DOCTOR_PROFILE,
+  type DoctorProfileDefaults,
+} from "@/app/clinic/doctor-profile-fields";
+
+/**
+ * A doctor's national identity number + profile for patients, on Add / Edit team
+ * member (PA-CL-11 with PA-CL-4).
+ *
+ * The number links one doctor's accounts at several clinics; it is required, never
+ * shown again in full (only `saved`, the masked form) and never sent to the patient
+ * app. Typing one that an active doctor at another clinic already has offers "Copy
+ * profile", which fills the profile below with what patients can already see there —
+ * all still editable, and each clinic's copy is its own once saved.
+ */
+export function DoctorIdentityAndProfile({
+  defaultCountry,
+  saved,
+  profile = EMPTY_DOCTOR_PROFILE,
+  degreeSuggestions,
+  hasPhoto,
+  noPhotoHint,
+}: {
+  defaultCountry: string;
+  /** "Pakistan CNIC 35202-*****67-1" when a number is saved; null otherwise. */
+  saved: string | null;
+  profile?: DoctorProfileDefaults;
+  degreeSuggestions: readonly string[];
+  hasPhoto: boolean;
+  noPhotoHint: string;
+}) {
+  const [country, setCountry] = useState(defaultCountry);
+  const [number, setNumber] = useState("");
+  const [lookedUp, setLookedUp] = useState("");
+  const [offer, setOffer] = useState<ProfileToCopy | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  // Copy profile replaces the profile fields' starting values; a new key remounts
+  // them so the copied values show (they keep their own state after that).
+  const [profileDefaults, setProfileDefaults] = useState(profile);
+  const [profileKey, setProfileKey] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const doc = nationalIdCountry(country);
+  const parsed = parseNationalId(country, number);
+  const typedError = "error" in parsed ? parsed.error : undefined;
+  const typedValid = "digits" in parsed;
+
+  // Ask once per number, when the person leaves the box with a valid one.
+  const lookUp = async () => {
+    if (!typedValid) return;
+    const key = `${parsed.country}:${parsed.digits}`;
+    if (key === lookedUp) return;
+    setLookedUp(key);
+    setOffer(null);
+    setCopied(false);
+    setLookupError(null);
+    const res = await findProfileToCopy(parsed.country, parsed.digits);
+    if ("error" in res) setLookupError(res.error);
+    else setOffer(res.profile);
+  };
+
+  const copy = () => {
+    if (!offer) return;
+    setProfileDefaults({ ...offer, showInPatientApp: false });
+    setProfileKey((k) => k + 1);
+    setOffer(null);
+    setCopied(true);
+  };
+
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <div>
+          <p className="text-sm font-medium text-foreground">National identity number</p>
+          <p className="text-xs text-muted-foreground">
+            Never shown to patients, and not shown here again in full once saved. It tells
+            FlexicaAI when one doctor works at several clinics.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+          <Field label="Country">
+            <SelectField
+              name="nationalIdCountry"
+              value={country}
+              onValueChange={(v: string) => {
+                setCountry(v);
+                setLookedUp("");
+              }}
+              ariaLabel="Country that issued the number"
+              options={NATIONAL_ID_COUNTRIES.map((c) => ({
+                value: c.code,
+                label: `${c.country} — ${c.document}`,
+              }))}
+              className="w-full"
+            />
+          </Field>
+          <Field
+            label={doc?.document ?? "Number"}
+            htmlFor="nationalIdNumber"
+            required={!saved}
+            error={typedError}
+            hint={
+              saved
+                ? `Saved: ${saved}. Type a number only to change it.`
+                : "Required for a doctor. Dashes and spaces are fine."
+            }
+          >
+            <Input
+              id="nationalIdNumber"
+              name="nationalIdNumber"
+              value={number}
+              onChange={(e) => {
+                setNumber(e.target.value);
+                setOffer(null);
+              }}
+              onBlur={lookUp}
+              placeholder={doc?.placeholder}
+              required={!saved}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={24}
+              aria-invalid={typedError ? true : undefined}
+            />
+          </Field>
+        </div>
+
+        {offer ? (
+          <div className="well flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              This doctor already has a profile on FlexicaAI. Copy it? You can change anything
+              before saving.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={copy}>
+              <Copy className="size-4" aria-hidden /> Copy profile
+            </Button>
+          </div>
+        ) : null}
+        {copied ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            Profile copied below. Check it and change anything before saving.
+          </p>
+        ) : null}
+        {lookupError ? <p className="text-sm text-destructive-text">{lookupError}</p> : null}
+      </div>
+
+      <DoctorProfileFields
+        key={profileKey}
+        defaults={profileDefaults}
+        degreeSuggestions={degreeSuggestions}
+        hasPhoto={hasPhoto}
+        noPhotoHint={noPhotoHint}
+        hasNationalId={Boolean(saved) || typedValid}
+        noNationalIdHint="Enter it above."
+      />
+    </>
+  );
+}

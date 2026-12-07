@@ -1,5 +1,6 @@
 import { BackLink } from "@/core/ui/back-link";
 import { getClinic } from "@/core/clinics/get-clinic";
+import { countryCodeForClinic } from "@/core/users/national-id";
 
 import { requireClinicAdmin } from "@/core/auth/user";
 import { grantableResourcesForClinic } from "@/core/auth/permissions";
@@ -52,6 +53,7 @@ export default async function NewStaffPage() {
             resources={permResources}
             specialtyOptions={specialtyOptions}
             degreeSuggestions={degreeSuggestions}
+            nationalIdCountry={countryCodeForClinic(clinic?.country)}
           />
         </CardContent>
       </Card>

@@ -84,12 +84,18 @@ export function DoctorProfileFields({
   degreeSuggestions,
   hasPhoto,
   noPhotoHint,
+  hasNationalId,
+  noNationalIdHint,
 }: {
   defaults?: DoctorProfileDefaults;
   degreeSuggestions: readonly string[];
   hasPhoto: boolean;
   /** Where the photo is added, when there is none yet. */
   noPhotoHint: string;
+  /** PA-CL-11: the app groups a doctor's clinics by it, so listing needs it too. */
+  hasNationalId: boolean;
+  /** Where the number is added, when there is none yet. */
+  noNationalIdHint: string;
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
     defaults.qualifications.length > 0 ? defaults.qualifications.map(toRow) : [toRow()],
@@ -98,7 +104,8 @@ export function DoctorProfileFields({
   const [month, setMonth] = useState(defaults.practisingSinceMonth ? String(defaults.practisingSinceMonth) : "");
   const [regNumber, setRegNumber] = useState(defaults.registrationNumber ?? "");
   const [about, setAbout] = useState(defaults.about ?? "");
-  const [show, setShow] = useState(defaults.showInPatientApp && hasPhoto);
+  const canShow = hasPhoto && hasNationalId;
+  const [show, setShow] = useState(defaults.showInPatientApp && canShow);
 
   const now = new Date();
   const parsedSince = parsePractisingSince(since, month, now);
@@ -270,17 +277,19 @@ export function DoctorProfileFields({
         inline
         label="Show in the patient app"
         hint={
-          hasPhoto
-            ? "Patients can find and book this doctor in the FlexicaAI patient app."
-            : `Needs a photo first. ${noPhotoHint}`
+          !hasNationalId
+            ? `Needs the national identity number first. ${noNationalIdHint}`
+            : !hasPhoto
+              ? `Needs a photo first. ${noPhotoHint}`
+              : "Patients can find and book this doctor in the FlexicaAI patient app."
         }
       >
-        <input type="hidden" name="showInPatientApp" value={show && hasPhoto ? "on" : ""} />
+        <input type="hidden" name="showInPatientApp" value={show && canShow ? "on" : ""} />
         <Checkbox
-          checked={show && hasPhoto}
-          ref={syncChecked(show && hasPhoto)}
+          checked={show && canShow}
+          ref={syncChecked(show && canShow)}
           onCheckedChange={setShow}
-          disabled={!hasPhoto}
+          disabled={!canShow}
           aria-label="Show in the patient app"
         />
       </Field>

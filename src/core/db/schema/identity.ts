@@ -494,6 +494,14 @@ export const users = pgTable(
     // save forces it off otherwise (`missingForPatientApp`). The photo is the
     // doctor's account picture, `avatar_key`.
     showInPatientApp: boolean("show_in_patient_app").notNull().default(false),
+    // A doctor's national identity number (PA-CL-11, owner 2026-12-08) — what links
+    // one doctor's accounts at several clinics. NEVER stored as typed: `hash` is an
+    // HMAC of "country:digits" under NATIONAL_ID_SECRET (core/users/national-id-hash.ts),
+    // `masked` the only form ever shown again ("35202-*****67-1"). Required for a
+    // doctor on Add and Edit (the form, not the column — older doctors have NULL).
+    nationalIdCountry: text("national_id_country"),
+    nationalIdHash: text("national_id_hash"),
+    nationalIdMasked: text("national_id_masked"),
     // Doctor revenue share (percent 0-100) the clinic pays the doctor. `consultation`
     // = cut of the consultation fee; `procedure` = DEFAULT cut of procedures (a
     // per-procedure override in `doctor_procedure_shares` wins). See
@@ -539,6 +547,15 @@ export const users = pgTable(
     index("users_deleted_idx")
       .on(table.clinicId, table.deletedAt)
       .where(sql`${table.deletedAt} is not null`),
+    // One doctor once per clinic (PA-CL-11). PARTIAL like the username: a doctor in
+    // Trash does not stop the clinic adding them back.
+    uniqueIndex("users_clinic_national_id_unique")
+      .on(table.clinicId, table.nationalIdHash)
+      .where(sql`${table.deletedAt} is null and ${table.nationalIdHash} is not null`),
+    // The same doctor at OTHER clinics — Copy profile, and the patient app's grouping.
+    index("users_national_id_idx")
+      .on(table.nationalIdHash)
+      .where(sql`${table.nationalIdHash} is not null`),
   ],
 );
 

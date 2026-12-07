@@ -2,12 +2,14 @@ import "server-only";
 
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/core/db";
-import { sessions, users } from "@/core/db/schema";
+import { clinics, sessions, users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import { newDeleteGroup, softDeleteValues } from "@/core/db/soft-delete";
 import { CLINIC_STAFF_ROLES } from "@/core/types/auth";
 import type { DayAvailability } from "@/core/lib/availability";
 import type { DoctorProfileValues } from "@/core/users/doctor-profile";
+import { unscoped } from "@/core/db/tenant-guard";
+import type { StoredNationalId } from "@/core/users/national-id-hash";
 
 /** The roles a CLINIC ADMIN may manage. Includes `clinic_admin` since 2026-08-26 —
  *  admins are peers. What keeps that safe is `assertNotLastAdmin`, never this list. */
@@ -148,6 +150,8 @@ export type NewStaffInput = {
   specialties: string[];
   /** A doctor's profile for patients (PA-CL-4); absent for everyone else. */
   profile?: DoctorProfileValues & { showInPatientApp: boolean };
+  /** A doctor's national identity number, hashed and masked (PA-CL-11). */
+  nationalId?: StoredNationalId;
 };
 
 /** Creates a staff account. `mustChangePassword` is forced — the admin picked it. */
@@ -155,10 +159,10 @@ export async function createClinicStaff(
   clinicId: string,
   input: NewStaffInput,
 ): Promise<string> {
-  const { profile, ...rest } = input;
+  const { profile, nationalId, ...rest } = input;
   const [created] = await db
     .insert(users)
-    .values({ clinicId, mustChangePassword: true, ...rest, ...(profile ?? {}) })
+    .values({ clinicId, mustChangePassword: true, ...rest, ...(profile ?? {}), ...(nationalId ?? {}) })
     .returning({ id: users.id });
   return created.id;
 }
@@ -360,6 +364,9 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       about: users.about,
       languages: users.languages,
       showInPatientApp: users.showInPatientApp,
+      nationalIdCountry: users.nationalIdCountry,
+      nationalIdMasked: users.nationalIdMasked,
+      hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
       avatarKey: users.avatarKey,
       permissions: users.permissions,
       consultationSharePct: users.consultationSharePct,
@@ -371,6 +378,47 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
     .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), eq(users.id, userId)))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * The same doctor's profile for patients at ANOTHER clinic, found by national
+ * identity number — what "Copy profile" offers a clinic adding a doctor who is
+ * already on FlexicaAI (PA-CL-11, owner 2026-12-08).
+ *
+ * Deliberately cross-tenant, and deliberately narrow: only the fields patients can
+ * already see in the app — never the clinic's name, fee, hours, shares, permissions
+ * or patients. Only ACTIVE accounts at live clinics: a doctor who has left a clinic
+ * (suspended, or in Trash) is not offered from there. The most recently updated
+ * profile wins when he works at several.
+ */
+export async function findDoctorProfileElsewhere(clinicId: string, nationalIdHash: string) {
+  return unscoped("copy profile: same doctor at another clinic", async () => {
+    const [row] = await db
+      .select({
+        qualifications: users.qualifications,
+        practisingSinceYear: users.practisingSinceYear,
+        practisingSinceMonth: users.practisingSinceMonth,
+        registrationBody: users.registrationBody,
+        registrationNumber: users.registrationNumber,
+        about: users.about,
+        languages: users.languages,
+      })
+      .from(users)
+      .innerJoin(clinics, eq(clinics.id, users.clinicId))
+      .where(
+        and(
+          eq(users.nationalIdHash, nationalIdHash),
+          ne(users.clinicId, clinicId),
+          eq(users.role, "doctor"),
+          eq(users.isActive, true),
+          notDeleted(users.deletedAt),
+          notDeleted(clinics.deletedAt),
+        ),
+      )
+      .orderBy(sql`${users.updatedAt} desc`)
+      .limit(1);
+    return row ?? null;
+  });
 }
 
 /**

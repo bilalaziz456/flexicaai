@@ -103,6 +103,13 @@ const serverSchema = z.object({
   // over WhatsApp). OPTIONAL — without it, public links are disabled.
   LINK_SIGNING_SECRET: z.string().optional(),
 
+  // HMAC key for a doctor's national identity number (PA-CL-11): the number is
+  // stored only as this keyed hash, so a copy of the database alone cannot be
+  // searched for it. PRODUCTION-REQUIRED — without it the number cannot be saved
+  // (the doctor form says so). Never change it once set: every saved hash would stop
+  // matching. Development falls back to a fixed key (core/users/national-id-hash.ts).
+  NATIONAL_ID_SECRET: z.string().min(32).optional(),
+
   // ---- Email (SMTP) — transactional email (password reset). OPTIONAL: without
   // host+user+pass the channel no-ops (logs), so the app boots the same. Works with
   // any SMTP provider (SES / Resend / Postmark / …). Go-live = set these at §Z. ----
@@ -164,6 +171,7 @@ export const serverEnv = serverSchema.parse({
   CRON_SECRET: process.env.CRON_SECRET,
   WHATSAPP_WEBHOOK_TOKEN: process.env.WHATSAPP_WEBHOOK_TOKEN,
   LINK_SIGNING_SECRET: process.env.LINK_SIGNING_SECRET,
+  NATIONAL_ID_SECRET: process.env.NATIONAL_ID_SECRET,
   SMTP_HOST: process.env.SMTP_HOST,
   SMTP_PORT: process.env.SMTP_PORT,
   SMTP_USER: process.env.SMTP_USER,

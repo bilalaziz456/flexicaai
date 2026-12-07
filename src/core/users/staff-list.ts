@@ -46,6 +46,7 @@ const STAFF_COLUMNS = {
   practisingSinceYear: users.practisingSinceYear,
   hasPhoto: sql<boolean>`${users.avatarKey} is not null`,
   hasRegistration: sql<boolean>`${users.registrationNumber} is not null`,
+  hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
   showInPatientApp: users.showInPatientApp,
 } as const;
 

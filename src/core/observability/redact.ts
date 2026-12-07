@@ -41,7 +41,8 @@ const SENSITIVE_KEYS = new Set([
   "phone", "email", "address", "displaynumber", "ownerphone", "owneremail",
   "to", "destination", "recipient",
   // Government / medical identifiers
-  "cnic", "nic", "passport", "mrn", "dateofbirth", "dob", "birthdate",
+  "cnic", "nic", "passport", "nationalid", "nationalidnumber", "nationalidhash",
+  "nationalidmasked", "mrn", "dateofbirth", "dob", "birthdate",
   // Clinical free text — the most sensitive of all
   "note", "notes", "transcript", "aidraft", "chart", "body", "summary",
   "reason", "diagnosis", "complaint", "description", "text", "message",

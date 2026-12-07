@@ -186,7 +186,17 @@ a degree, practising since and a picture (`avatar_key`, the doctor's account pic
 — one picture, not two) are all there (`missingForPatientApp`), and removing the
 picture turns it off. Degree and practising since are required for a doctor on Add
 AND Edit (form and server); the columns stay nullable / empty because doctors saved
-before `0160` have none ("Profile incomplete" on the team list). **`permissions`** text[] (nullable) —
+before `0160` have none ("Profile incomplete" on the team list). **National identity
+number** (`0161`, 2026-12-08, PA-CL-11): `national_id_country` (ISO code: PK, AE, SA,
+QA, KW, OM, BH), `national_id_hash` (HMAC-SHA256 of "country:digits" under
+`NATIONAL_ID_SECRET`, `core/users/national-id-hash.ts` — never the number itself) and
+`national_id_masked` ("35202-*****67-1", the only form ever shown again). Required for
+a doctor on Add and Edit (form + server); NULL for doctors saved before `0161`. Unique
+`users_clinic_national_id_unique` on (clinic_id, hash) WHERE live and set — one doctor
+once per clinic, Trash ignored so a clinic can add him back; `users_national_id_idx`
+on the hash for the cross-clinic match (`findDoctorProfileElsewhere`, `unscoped`,
+active accounts at live clinics only, public profile fields only). Listing in the
+patient app needs it too (`missingForPatientApp`). **`permissions`** text[] (nullable) —
 per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
 access = clinic capability ∩ this). Timestamps.

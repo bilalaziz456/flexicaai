@@ -4,9 +4,19 @@ import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
 import {
   missingForPatientApp,
   parseDoctorProfile,
+  storedQualifications,
   type DoctorProfileValues,
+  type DoctorQualification,
 } from "@/core/users/doctor-profile";
 import { checkAvatarFile } from "@/core/users/avatar-file";
+import { report } from "@/core/observability";
+import { NATIONAL_ID_REQUIRED, parseNationalId } from "@/core/users/national-id";
+import {
+  NationalIdSecretMissingError,
+  storeNationalId,
+  type StoredNationalId,
+} from "@/core/users/national-id-hash";
+import { doctorLookupByUser, retryAfterLabel, throttle } from "@/core/security/rate-limit";
 import { saveUserFile, deleteFileByKey } from "@/core/integrations/storage";
 import { getMyProfile, updateMyDoctorProfile as updateMyDoctorProfileRecord } from "@/core/users/profile";
 import { redirect } from "next/navigation";
@@ -22,6 +32,7 @@ import { verifyCurrentUserPassword } from "@/core/auth/reauth";
 import {
   assertNotLastAdmin,
   createClinicStaff,
+  findDoctorProfileElsewhere,
   findEditableStaff,
   getClinicStaffMember,
   resetClinicStaffPassword,
@@ -128,6 +139,52 @@ function parseDoctorSchedule(
   return { availability, dailyLimit: limit.data, fee: fee.data, flexibleHours };
 }
 
+/** The constraint a unique violation hit, so two unique fields get two messages. */
+function uniqueViolationConstraint(err: unknown): string | null {
+  let e: unknown = err;
+  for (let depth = 0; depth < 5 && e; depth++) {
+    if (typeof e === "object" && e !== null && (e as { code?: string }).code === "23505") {
+      return (e as { constraint?: string }).constraint ?? "";
+    }
+    e = (e as { cause?: unknown })?.cause;
+  }
+  return null;
+}
+
+const SAME_NATIONAL_ID_ERROR =
+  "Another team member at this clinic already has this national identity number.";
+
+/** The message for a unique violation on a staff save. */
+function staffUniqueError(err: unknown): string {
+  return uniqueViolationConstraint(err) === "users_clinic_national_id_unique"
+    ? SAME_NATIONAL_ID_ERROR
+    : "That username is already in use.";
+}
+
+/**
+ * The doctor form's national identity number (PA-CL-11) → what is stored. Empty
+ * means "keep the saved one" when there is one, and is refused when there is not —
+ * required on Add and on Edit, like the profile.
+ */
+function nationalIdFromForm(
+  formData: FormData,
+  hasSaved: boolean,
+): { stored: StoredNationalId | null } | { error: string } {
+  const parsed = parseNationalId(formData.get("nationalIdCountry"), formData.get("nationalIdNumber"));
+  if ("error" in parsed) return { error: parsed.error };
+  if ("empty" in parsed) return hasSaved ? { stored: null } : { error: NATIONAL_ID_REQUIRED };
+  try {
+    return { stored: storeNationalId(parsed.country, parsed.digits) };
+  } catch (err) {
+    if (!(err instanceof NationalIdSecretMissingError)) throw err;
+    report(err, { op: "staff.nationalIdSecretMissing" });
+    return {
+      error:
+        "The national identity number cannot be saved yet: FlexicaAI's server is missing a setting. Please tell your account manager.",
+    };
+  }
+}
+
 function isUniqueViolation(err: unknown): boolean {
   // Drizzle wraps the pg error, so the Postgres code (23505 = unique_violation)
   // may sit on `err` OR on a nested `err.cause`. Walk the cause chain.
@@ -223,6 +280,7 @@ export async function createStaff(
   let flexibleHours = false;
   let specialties: string[] = [];
   let profile: DoctorProfileValues | undefined;
+  let nationalId: StoredNationalId | undefined;
   if (parsed.data.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
@@ -237,6 +295,10 @@ export async function createStaff(
     const parsedProfile = parseDoctorProfile(formData, new Date());
     if ("error" in parsedProfile) return { error: parsedProfile.error };
     profile = parsedProfile.values;
+    // PA-CL-11: required, and never stored as typed.
+    const id = nationalIdFromForm(formData, false);
+    if ("error" in id) return { error: id.error };
+    nationalId = id.stored ?? undefined;
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -258,10 +320,11 @@ export async function createStaff(
       // Never shown in the patient app from here: a new account has no photo yet,
       // and the app needs one (missingForPatientApp).
       ...(profile ? { profile: { ...profile, showInPatientApp: false } } : {}),
+      ...(nationalId ? { nationalId } : {}),
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
-      return { error: "That username is already in use." };
+      return { error: staffUniqueError(err) };
     }
     throw err;
   }
@@ -429,8 +492,10 @@ export async function updateStaffProfile(
         consultationFee: number;
         specialties: string[];
         showInPatientApp: boolean;
-      } & DoctorProfileValues)
+      } & DoctorProfileValues &
+        Partial<StoredNationalId>)
     | null = null;
+  let nationalIdChanged = false;
   if (member.role === "doctor") {
     const schedule = parseDoctorSchedule(formData);
     if ("error" in schedule) return { error: schedule.error };
@@ -441,6 +506,9 @@ export async function updateStaffProfile(
     const profile = parseDoctorProfile(formData, new Date());
     if ("error" in profile) return { error: profile.error };
     const record = await getClinicStaffMember(clinicId, userId);
+    const id = nationalIdFromForm(formData, Boolean(record?.hasNationalId));
+    if ("error" in id) return { error: id.error };
+    nationalIdChanged = id.stored !== null;
     scheduleValues = {
       availability: schedule.availability,
       flexibleHours: schedule.flexibleHours,
@@ -453,7 +521,9 @@ export async function updateStaffProfile(
         qualifications: profile.values.qualifications,
         practisingSinceYear: profile.values.practisingSinceYear,
         hasPhoto: Boolean(record?.avatarKey),
+        hasNationalId: Boolean(record?.hasNationalId) || id.stored !== null,
       }),
+      ...(id.stored ?? {}),
     };
   }
 
@@ -467,7 +537,7 @@ export async function updateStaffProfile(
     if (!saved) return { error: "Team member not found." };
   } catch (err) {
     if (isUniqueViolation(err)) {
-      return { error: "That username is already in use." };
+      return { error: staffUniqueError(err) };
     }
     throw err;
   }
@@ -476,7 +546,10 @@ export async function updateStaffProfile(
     action: "update",
     entity: "staff",
     entityId: userId,
-    summary: `Edited team member ${parsed.data.fullName} (@${parsed.data.username})`,
+    // Says THAT the identity number changed, never what to (§10).
+    summary: `Edited team member ${parsed.data.fullName} (@${parsed.data.username})${
+      nationalIdChanged ? " — national identity number set" : ""
+    }`,
   });
   revalidatePath("/clinic/staff");
   revalidatePath(`/clinic/staff/${userId}`);
@@ -887,6 +960,7 @@ export async function updateMyDoctorProfile(
       qualifications: profile.values.qualifications,
       practisingSinceYear: profile.values.practisingSinceYear,
       hasPhoto: Boolean(me.avatarKey),
+      hasNationalId: me.hasNationalId,
     }),
   });
   if (!saved) return { error: "Only a doctor has a profile for patients." };
@@ -955,4 +1029,55 @@ export async function removeStaffAvatar(userId: string): Promise<void> {
   });
   revalidatePath(`/clinic/staff/${userId}`);
   revalidatePath("/clinic/staff");
+}
+
+export type ProfileToCopy = {
+  qualifications: DoctorQualification[];
+  practisingSinceYear: number | null;
+  practisingSinceMonth: number | null;
+  registrationBody: string | null;
+  registrationNumber: string | null;
+  about: string | null;
+  languages: string[];
+};
+
+/**
+ * "This doctor already has a profile on FlexicaAI — copy it?" (PA-CL-11, owner
+ * 2026-12-08). The clinic admin has typed a doctor's national identity number on Add
+ * or Edit; if an ACTIVE account at another clinic has the same one, its profile for
+ * patients comes back to fill the form — the fields patients can already see and
+ * nothing else (no clinic name, fee, hours, shares or patients). Everything stays
+ * editable, and once saved each clinic's copy is its own. Throttled: the number is
+ * the key, and a script must not be able to walk it.
+ */
+export async function findProfileToCopy(
+  country: string,
+  number: string,
+): Promise<{ profile: ProfileToCopy | null } | { error: string }> {
+  const { clinicId, id: userId } = await requireClinicAdmin();
+  const gate = throttle(doctorLookupByUser, `doctor-lookup:${userId}`);
+  if (!gate.ok) return { error: `Too many look-ups. Please try again in ${retryAfterLabel(gate.retryAfterMs)}.` };
+
+  const parsed = parseNationalId(country, number);
+  if (!("digits" in parsed)) return { profile: null };
+  let hash: string;
+  try {
+    hash = storeNationalId(parsed.country, parsed.digits).nationalIdHash;
+  } catch (err) {
+    if (err instanceof NationalIdSecretMissingError) return { profile: null };
+    throw err;
+  }
+  const found = await findDoctorProfileElsewhere(clinicId, hash);
+  if (!found) return { profile: null };
+  return {
+    profile: {
+      qualifications: storedQualifications(found.qualifications),
+      practisingSinceYear: found.practisingSinceYear,
+      practisingSinceMonth: found.practisingSinceMonth,
+      registrationBody: found.registrationBody,
+      registrationNumber: found.registrationNumber,
+      about: found.about,
+      languages: found.languages,
+    },
+  };
 }

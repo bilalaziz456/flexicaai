@@ -150,13 +150,13 @@ check("practising since is required", "error" in parseDoctorProfile(form({ ...fu
 console.log("missingForPatientApp");
 check(
   "complete",
-  missingForPatientApp({ specialties: ["Endodontist"], qualifications: [{}], practisingSinceYear: 2016, hasPhoto: true }),
+  missingForPatientApp({ specialties: ["Endodontist"], qualifications: [{}], practisingSinceYear: 2016, hasPhoto: true, hasNationalId: true }),
   [],
 );
 check(
   "a doctor added before the profile existed",
-  missingForPatientApp({ specialties: ["Endodontist"], qualifications: [], practisingSinceYear: null, hasPhoto: false }),
-  ["a degree", "practising since", "a photo"],
+  missingForPatientApp({ specialties: ["Endodontist"], qualifications: [], practisingSinceYear: null, hasPhoto: false, hasNationalId: false }),
+  ["a degree", "practising since", "a national identity number", "a photo"],
 );
 
 console.log("display helpers");

@@ -228,7 +228,8 @@ export default async function ClinicStaffPage({
 
 /**
  * What a doctor's profile for patients still lacks (PA-CL-4): "Profile incomplete"
- * until it has a specialty, degree, practising since and photo — doctors added before
+ * until it has a specialty, degree, practising since, national identity number and
+ * photo — doctors added before
  * the profile existed included — and "Registration number not added" so the clinic
  * remembers to add it once the doctor has one.
  */
@@ -241,10 +242,15 @@ function DoctorProfileMarks({
     practisingSinceYear: number | null;
     hasPhoto: boolean;
     hasRegistration: boolean;
+    hasNationalId: boolean;
   };
 }) {
   const complete =
-    u.specialties.length > 0 && u.hasDegree && u.practisingSinceYear !== null && u.hasPhoto;
+    u.specialties.length > 0 &&
+    u.hasDegree &&
+    u.practisingSinceYear !== null &&
+    u.hasNationalId &&
+    u.hasPhoto;
   if (complete && u.hasRegistration) return null;
   return (
     <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-normal">

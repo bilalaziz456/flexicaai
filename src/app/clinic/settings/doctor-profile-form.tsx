@@ -19,10 +19,12 @@ export function MyDoctorProfileForm({
   profile,
   degreeSuggestions,
   hasPhoto,
+  hasNationalId,
 }: {
   profile: DoctorProfileDefaults;
   degreeSuggestions: string[];
   hasPhoto: boolean;
+  hasNationalId: boolean;
 }) {
   const [state, formAction, pending] = useActionState<ClinicActionState, FormData>(
     updateMyDoctorProfile,
@@ -37,6 +39,8 @@ export function MyDoctorProfileForm({
         degreeSuggestions={degreeSuggestions}
         hasPhoto={hasPhoto}
         noPhotoHint="Add your picture under Profile picture."
+        hasNationalId={hasNationalId}
+        noNationalIdHint="Your clinic admin adds it on your staff record."
       />
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save profile for patients"}

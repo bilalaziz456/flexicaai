@@ -105,6 +105,13 @@ export const resetByIp = new Limiter(20, 15 * MIN);
  */
 export const contactByIp = new Limiter(5, 60 * MIN);
 
+/**
+ * "Is this doctor already on FlexicaAI?" lookups per user (PA-CL-11, Copy profile).
+ * A real form asks once or twice per doctor; the cap is what stops a script from
+ * walking ID numbers to learn who practises where.
+ */
+export const doctorLookupByUser = new Limiter(30, 60 * MIN);
+
 // ---- Generic route throttle ------------------------------------------------
 
 /** AI scribe per user — bounds PAID Whisper+Claude spend if a recorder loops. */

@@ -11,7 +11,7 @@ import { PasswordInput } from "@/core/ui/password-input";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
-import { DoctorProfileFields } from "@/app/clinic/doctor-profile-fields";
+import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import {
   defaultPermissionsForRole,
   type PermResource,
@@ -24,10 +24,13 @@ export function AddStaffForm({
   resources,
   specialtyOptions,
   degreeSuggestions,
+  nationalIdCountry,
 }: {
   resources: PermResource[];
   specialtyOptions: string[];
   degreeSuggestions: string[];
+  /** The clinic's country, where the doctor's ID most likely comes from. */
+  nationalIdCountry: string;
 }) {
   const [state, formAction, pending] = useActionState<
     ClinicActionState,
@@ -118,7 +121,9 @@ export function AddStaffForm({
       {/* Profile for patients (PA-CL-4). A new account has no photo yet, so the
           patient app switch waits for the doctor's page. */}
       {role === "doctor" ? (
-        <DoctorProfileFields
+        <DoctorIdentityAndProfile
+          defaultCountry={nationalIdCountry}
+          saved={null}
           degreeSuggestions={degreeSuggestions}
           hasPhoto={false}
           noPhotoHint="After adding the doctor, upload their photo on their page."

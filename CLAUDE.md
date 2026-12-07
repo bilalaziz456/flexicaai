@@ -404,6 +404,14 @@ are in `.env.example`.
   Settings; managers cannot. Team list: "Profile incomplete". Rules in
   `core/users/doctor-profile.ts` (pure); degree suggestions from the module's
   `doctorQualifications`. `scripts/test-doctor-profile.ts`.
+  **National identity number** (owner, 2026-12-08, PA-CL-11, `0161`): REQUIRED for a
+  doctor on Add and Edit (country + number, length checked per country), stored only
+  as an HMAC hash (`NATIONAL_ID_SECRET`, production-required, never change it) plus a
+  masked form; never shown in full again, never to patients, never logged. It links
+  one doctor across clinics; the same number twice in one clinic is refused. Typing
+  one an active doctor elsewhere has offers **Copy profile** (public profile fields
+  only, no clinic name, editable). `core/users/national-id.ts` (pure),
+  `scripts/test-national-id.ts`.
   **Map location** (owner, 2026-12-04, `clinics.latitude/longitude`, `0159`): the super
   admin or the clinic's account manager pastes the clinic's Google Maps coordinates
   (latitude first; a swapped pair is refused) under Patient-facing details. REQUIRED

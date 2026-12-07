@@ -21,10 +21,8 @@ import { Label } from "@/core/ui/label";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
-import {
-  DoctorProfileFields,
-  type DoctorProfileDefaults,
-} from "@/app/clinic/doctor-profile-fields";
+import { type DoctorProfileDefaults } from "@/app/clinic/doctor-profile-fields";
+import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import type { DayAvailability } from "@/core/lib/availability";
 import { STAFF_PREFIXES } from "@/core/types/auth";
 import { syncChecked } from "@/core/ui/checkbox-sync";
@@ -49,6 +47,8 @@ export function EditStaffForm({
   profile,
   degreeSuggestions,
   hasPhoto,
+  nationalIdCountry,
+  savedNationalId,
 }: {
   userId: string;
   prefix: string | null;
@@ -64,6 +64,10 @@ export function EditStaffForm({
   profile: DoctorProfileDefaults;
   degreeSuggestions: string[];
   hasPhoto: boolean;
+  /** The saved number's country, else the clinic's. */
+  nationalIdCountry: string;
+  /** "Pakistan CNIC 35202-*****67-1", or null when none is saved yet. */
+  savedNationalId: string | null;
 }) {
   const action = updateStaffProfile.bind(null, userId);
   const [state, formAction, pending] = useActionState<
@@ -132,8 +136,13 @@ export function EditStaffForm({
       ) : null}
 
       {isDoctor ? (
-        <DoctorProfileFields
-          defaults={profile}
+        // Keyed by the saved number: once a save stores a new one, the box empties
+        // and shows the masked form instead of keeping the number on screen.
+        <DoctorIdentityAndProfile
+          key={savedNationalId ?? "none"}
+          defaultCountry={nationalIdCountry}
+          saved={savedNationalId}
+          profile={profile}
           degreeSuggestions={degreeSuggestions}
           hasPhoto={hasPhoto}
           noPhotoHint="Upload it in Photo above."

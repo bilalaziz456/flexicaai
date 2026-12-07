@@ -316,11 +316,14 @@ export function missingForPatientApp(p: {
   qualifications: readonly unknown[];
   practisingSinceYear: number | null;
   hasPhoto: boolean;
+  /** PA-CL-11: the app groups a doctor's clinics by it, so it is needed to be listed. */
+  hasNationalId: boolean;
 }): string[] {
   const missing: string[] = [];
   if (p.specialties.length === 0) missing.push("a specialty");
   if (p.qualifications.length === 0) missing.push("a degree");
   if (p.practisingSinceYear === null) missing.push("practising since");
+  if (!p.hasNationalId) missing.push("a national identity number");
   if (!p.hasPhoto) missing.push("a photo");
   return missing;
 }

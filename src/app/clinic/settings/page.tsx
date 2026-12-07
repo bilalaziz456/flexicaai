@@ -152,6 +152,7 @@ export default async function ClinicSettingsPage() {
               }}
               degreeSuggestions={degreeSuggestions}
               hasPhoto={Boolean(u.avatarKey)}
+              hasNationalId={u.hasNationalId}
             />
           </CardContent>
         </Card>

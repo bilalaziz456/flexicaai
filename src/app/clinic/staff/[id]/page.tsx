@@ -1,4 +1,5 @@
 import { getClinic } from "@/core/clinics/get-clinic";
+import { countryCodeForClinic, describeSavedNationalId } from "@/core/users/national-id";
 import type { ModuleId } from "@/core/types/module";
 import { doctorQualificationsFor, doctorSpecialtiesFor } from "@/config/modules";
 import {
@@ -109,6 +110,7 @@ export default async function StaffDetailPage({
         qualifications,
         practisingSinceYear: member.practisingSinceYear,
         hasPhoto,
+        hasNationalId: member.hasNationalId,
       })
     : [];
   const degreeSuggestions =
@@ -292,6 +294,8 @@ export default async function StaffDetailPage({
               }}
               degreeSuggestions={degreeSuggestions}
               hasPhoto={hasPhoto}
+              nationalIdCountry={member.nationalIdCountry ?? countryCodeForClinic(clinic?.country)}
+              savedNationalId={describeSavedNationalId(member.nationalIdCountry, member.nationalIdMasked)}
             />
           </CardContent>
         </Card>

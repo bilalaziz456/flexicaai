@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
@@ -38,6 +38,7 @@ export async function getMyProfile(userId: string) {
       practisingSinceMonth: users.practisingSinceMonth,
       registrationBody: users.registrationBody,
       registrationNumber: users.registrationNumber,
+      hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
       about: users.about,
       languages: users.languages,
       showInPatientApp: users.showInPatientApp,
