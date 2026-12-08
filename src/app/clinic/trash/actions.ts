@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/core/auth/user";
-import { restoreForClinic } from "@/core/trash";
+import { restoreForClinic, RestoreConflictError } from "@/core/trash";
 import { clinicTrashProvider } from "@/config/module-trash";
 import { logActivity } from "@/core/audit/log";
 
@@ -17,7 +17,14 @@ export async function restoreTrashItem(
   const user = await requireWorkspace("trash", "create");
   if (!group) return { error: "Nothing to restore." };
 
-  await restoreForClinic(user.clinicId, group, await clinicTrashProvider(user.clinicId));
+  try {
+    await restoreForClinic(user.clinicId, group, await clinicTrashProvider(user.clinicId));
+  } catch (e) {
+    // A clash with a live record (a username or ID number given to someone else
+    // since) is the person's to resolve, not a fault: say what it is.
+    if (e instanceof RestoreConflictError) return { error: e.message };
+    throw e;
+  }
 
   await logActivity({
     action: "update",

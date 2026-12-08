@@ -61,9 +61,10 @@ export function DoctorSpecialtiesField({
   // Enter adds the typed name instead of submitting the whole staff form.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
-    if (!draft.trim()) return;
+    // Caught even when the box is empty: picking an exact match adds it and clears
+    // the box, and the Enter that follows used to submit the whole staff form.
     e.preventDefault();
-    add(draft);
+    if (draft.trim()) add(draft);
   };
 
   const remaining = suggestions.filter((s) => !has(s)).map((value) => ({ value }));

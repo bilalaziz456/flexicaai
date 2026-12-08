@@ -48,6 +48,8 @@ import { syncChecked } from "@/core/ui/checkbox-sync";
 const CROP_VIEWPORT = 256; // on-screen square crop box (px)
 const CROP_OUTPUT = 512; // saved image size (px, square)
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024; // 2 MB source image limit
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_TYPE_ERROR = "Choose a JPG, PNG or WebP picture.";
 
 /**
  * Avatar with an inline square CROPPER. Pick an image → drag to reposition, use the
@@ -150,6 +152,13 @@ export function AvatarForm({
     const f = e.target.files?.[0];
     e.target.value = ""; // allow re-picking the same file later
     if (!f) return;
+    // The picker's `accept` is only a filter — "All files" gets past it, and a PDF
+    // then opened an empty cropper with Save greyed out and no reason given.
+    if (!PHOTO_TYPES.includes(f.type)) {
+      setLocalError(PHOTO_TYPE_ERROR);
+      setLocalNonce((n) => n + 1);
+      return;
+    }
     if (f.size > MAX_SOURCE_BYTES) {
       setLocalError("Image must be under 2 MB.");
       setLocalNonce((n) => n + 1);
@@ -157,6 +166,14 @@ export function AvatarForm({
     }
     resetCropper();
     setImgSrc(URL.createObjectURL(f));
+  }
+
+  // A file named .jpg that is not really one (or is damaged) never loads: say so
+  // instead of leaving an empty cropper.
+  function onImgError() {
+    resetCropper();
+    setLocalError("That picture could not be opened. Choose another JPG, PNG or WebP.");
+    setLocalNonce((n) => n + 1);
   }
 
   function onImgLoad(e: React.SyntheticEvent<HTMLImageElement>) {
@@ -230,6 +247,7 @@ export function AvatarForm({
               src={imgSrc}
               alt=""
               onLoad={onImgLoad}
+              onError={onImgError}
               draggable={false}
               className="absolute cursor-grab active:cursor-grabbing"
               style={{ width: imgW, height: imgH, left: offset.x, top: offset.y, maxWidth: "none" }}

@@ -357,9 +357,11 @@ function TreatmentsField({
   };
   const onChange = (v: string) => (options.some((o) => o.name === v) ? add(v) : setDraft(v));
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || !draft.trim()) return;
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    // Caught even when the box is empty: picking an exact match adds it and clears
+    // the box, and the Enter that follows used to submit the whole staff form.
     e.preventDefault();
-    add(draft);
+    if (draft.trim()) add(draft);
   };
   const chip =
     "inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm font-medium text-foreground";
@@ -450,9 +452,11 @@ function LanguagesField({ defaultValue }: { defaultValue: readonly string[] }) {
   const onChange = (v: string) => (LANGUAGE_SUGGESTIONS.includes(v) ? add(v) : setDraft(v));
   // Enter adds the language instead of submitting the whole form.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || !draft.trim()) return;
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    // Caught even when the box is empty: picking an exact match adds it and clears
+    // the box, and the Enter that follows used to submit the whole staff form.
     e.preventDefault();
-    add(draft);
+    if (draft.trim()) add(draft);
   };
 
   return (

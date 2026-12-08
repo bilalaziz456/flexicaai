@@ -83,6 +83,11 @@ export function nationalIdDigits(raw: string): string {
   return raw.replace(/[\s\-.]/g, "");
 }
 
+/** "An Oman Civil ID", "A Pakistan CNIC". U is left out: "A United Arab Emirates…" is said "a you-". */
+function article(country: string): "A" | "An" {
+  return /^[AEIO]/i.test(country) ? "An" : "A";
+}
+
 /**
  * Country + number as typed → the country code and the bare digits, or the reason
  * it cannot be one. An empty number is `{ empty: true }`, so the caller decides
@@ -102,11 +107,11 @@ export function parseNationalId(
   }
   if (!c.lengths.includes(digits.length)) {
     const want = c.lengths.length === 1 ? `${c.lengths[0]}` : `${c.lengths[0]}–${c.lengths[c.lengths.length - 1]}`;
-    return { error: `A ${c.country} ${c.document} has ${want} digits; this one has ${digits.length}.` };
+    return { error: `${article(c.country)} ${c.country} ${c.document} has ${want} digits; this one has ${digits.length}.` };
   }
   if (c.startsWith && !c.startsWith.some((p) => digits.startsWith(p))) {
     return {
-      error: `A ${c.country} ${c.document} starts with ${c.startsWith.join(" or ")}.`,
+      error: `${article(c.country)} ${c.country} ${c.document} starts with ${c.startsWith.join(" or ")}.`,
     };
   }
   return { country: c.code, digits };

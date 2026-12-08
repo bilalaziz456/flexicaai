@@ -38,6 +38,14 @@ check(
   parseNationalId("PK", "123"),
   { error: "A Pakistan CNIC has 13 digits; this one has 3." },
 );
+check(
+  "Oman takes An, the Emirates keep A",
+  [parseNationalId("OM", "123456"), parseNationalId("AE", "785198512345671")],
+  [
+    { error: "An Oman Civil ID has 7–9 digits; this one has 6." },
+    { error: "A United Arab Emirates Emirates ID starts with 784." },
+  ],
+);
 
 console.log("maskNationalId");
 check("a CNIC keeps its area code and last three", maskNationalId("PK", "3520212345671"), "35202-*****67-1");

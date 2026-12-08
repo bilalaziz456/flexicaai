@@ -19,6 +19,7 @@ import {
 } from "@/core/db/schema";
 import { restoreValues } from "@/core/db/soft-delete";
 import { unscoped } from "@/core/db/tenant-guard";
+import { notDeleted } from "@/core/db/tenant";
 import {
   backfillClinicSales,
   recordSaleForAppointment,
@@ -658,12 +659,84 @@ async function revertGroup(group: string, clinicId: string | null): Promise<void
   }
 }
 
+/**
+ * A restore that would bring back a record clashing with one that is live now.
+ * The action turns it into a plain message; nothing has been written when it is
+ * thrown.
+ */
+export class RestoreConflictError extends Error {}
+
+/**
+ * Team members are unique only while live — username and email across the
+ * platform, national identity number within a clinic — so a deleted member's
+ * username or number may have been given to someone else since. Restoring them
+ * then broke the unique index part-way through `revertGroup` (which is not one
+ * transaction) and the page crashed. Checked BEFORE anything is written, so a
+ * refused restore changes nothing.
+ */
+async function assertStaffRestorable(group: string, clinicId: string | null): Promise<void> {
+  const trashed = await db
+    .select({
+      id: users.id,
+      clinicId: users.clinicId,
+      fullName: users.fullName,
+      username: users.username,
+      email: users.email,
+      nationalIdHash: users.nationalIdHash,
+    })
+    .from(users)
+    .where(
+      clinicId
+        ? and(eq(users.deleteGroup, group), eq(users.clinicId, clinicId), isNotNull(users.deletedAt))
+        : and(eq(users.deleteGroup, group), isNotNull(users.deletedAt)),
+    );
+
+  for (const t of trashed) {
+    const who = t.fullName ?? t.username;
+    // Username and email are unique across every clinic, so this look-up is too.
+    const clashes = await unscoped("restore checks usernames/emails across clinics", () =>
+      db
+        .select({ username: users.username, email: users.email, clinicId: users.clinicId, nationalIdHash: users.nationalIdHash })
+        .from(users)
+        .where(
+          and(
+            notDeleted(users.deletedAt),
+            or(
+              eq(users.username, t.username),
+              t.email ? eq(users.email, t.email) : undefined,
+              t.nationalIdHash && t.clinicId
+                ? and(eq(users.clinicId, t.clinicId), eq(users.nationalIdHash, t.nationalIdHash))
+                : undefined,
+            ),
+          ),
+        )
+        .limit(5),
+    );
+    if (clashes.some((c) => c.username === t.username)) {
+      throw new RestoreConflictError(
+        `Can't restore ${who}: the username "${t.username}" now belongs to another account. Change that account's username first.`,
+      );
+    }
+    if (t.email && clashes.some((c) => c.email === t.email)) {
+      throw new RestoreConflictError(
+        `Can't restore ${who}: their email is now used by another account. Change that account's email first.`,
+      );
+    }
+    if (t.nationalIdHash && clashes.some((c) => c.clinicId === t.clinicId && c.nationalIdHash === t.nationalIdHash)) {
+      throw new RestoreConflictError(
+        `Can't restore ${who}: another team member at this clinic now has the same national identity number.`,
+      );
+    }
+  }
+}
+
 /** Clinic-scoped restore of a group (only rows belonging to `clinicId`). */
 export async function restoreForClinic(
   clinicId: string,
   group: string,
   moduleTrash?: Pick<ModuleTrash, "restore">,
 ): Promise<void> {
+  await assertStaffRestorable(group, clinicId);
   await revertGroup(group, clinicId);
   await moduleTrash?.restore(group, clinicId);
 }
@@ -673,6 +746,7 @@ export async function restoreGlobal(
   group: string,
   moduleTrash?: Pick<ModuleTrash, "restore">,
 ): Promise<void> {
+  await unscoped("super admin restores a group in any clinic", () => assertStaffRestorable(group, null));
   await revertGroup(group, null);
   await moduleTrash?.restore(group, null);
 }
