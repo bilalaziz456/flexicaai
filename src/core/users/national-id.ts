@@ -51,6 +51,18 @@ export const NATIONAL_ID_COUNTRIES: readonly NationalIdCountry[] = [
 
 export const DEFAULT_NATIONAL_ID_COUNTRY = "PK";
 
+/**
+ * The countries the staff form OFFERS. Only Pakistan's CNIC for now (owner,
+ * 2026-12-09): the GCC formats above stay written and tested so a clinic there can
+ * be switched on by adding its code here, and a number already saved under one is
+ * still described and matched. The save refuses any country not offered.
+ */
+export const OFFERED_NATIONAL_ID_CODES: readonly string[] = ["PK"];
+
+export const OFFERED_NATIONAL_ID_COUNTRIES: readonly NationalIdCountry[] = NATIONAL_ID_COUNTRIES.filter((c) =>
+  OFFERED_NATIONAL_ID_CODES.includes(c.code),
+);
+
 export const NATIONAL_ID_REQUIRED = "Enter the doctor's national identity number.";
 
 export function nationalIdCountry(code: string | null | undefined): NationalIdCountry | undefined {

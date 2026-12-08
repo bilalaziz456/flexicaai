@@ -14,7 +14,7 @@ import { getClinic } from "@/core/clinics/get-clinic";
 import { doctorTreatmentsFor } from "@/config/modules";
 import type { ModuleId } from "@/core/types/module";
 import { report } from "@/core/observability";
-import { NATIONAL_ID_REQUIRED, parseNationalId } from "@/core/users/national-id";
+import { NATIONAL_ID_REQUIRED, OFFERED_NATIONAL_ID_CODES, parseNationalId } from "@/core/users/national-id";
 import {
   NationalIdSecretMissingError,
   storeNationalId,
@@ -183,6 +183,10 @@ function nationalIdFromForm(
   const parsed = parseNationalId(formData.get("nationalIdCountry"), formData.get("nationalIdNumber"));
   if ("error" in parsed) return { error: parsed.error };
   if ("empty" in parsed) return hasSaved ? { stored: null } : { error: NATIONAL_ID_REQUIRED };
+  // The form offers only these; a post naming another country did not come from it.
+  if (!OFFERED_NATIONAL_ID_CODES.includes(parsed.country)) {
+    return { error: "Enter the doctor's Pakistan CNIC." };
+  }
   try {
     return { stored: storeNationalId(parsed.country, parsed.digits) };
   } catch (err) {

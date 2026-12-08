@@ -7,7 +7,8 @@ import { Field } from "@/core/ui/field";
 import { Input } from "@/core/ui/input";
 import { SelectField } from "@/core/ui/select-field";
 import {
-  NATIONAL_ID_COUNTRIES,
+  DEFAULT_NATIONAL_ID_COUNTRY,
+  OFFERED_NATIONAL_ID_COUNTRIES,
   nationalIdCountry,
   parseNationalId,
 } from "@/core/users/national-id";
@@ -47,7 +48,15 @@ export function DoctorIdentityAndProfile({
   noPhotoHint: string;
   treatmentOptions: readonly DoctorTreatment[];
 }) {
-  const [country, setCountry] = useState(defaultCountry);
+  // Only an offered country can be picked; a clinic in a country not offered yet
+  // starts on Pakistan rather than on a value the list does not have.
+  const [country, setCountry] = useState(
+    OFFERED_NATIONAL_ID_COUNTRIES.some((c) => c.code === defaultCountry)
+      ? defaultCountry
+      : DEFAULT_NATIONAL_ID_COUNTRY,
+  );
+  // One country offered (Pakistan, for now): no dropdown with nothing to choose.
+  const singleCountry = OFFERED_NATIONAL_ID_COUNTRIES.length === 1;
   const [number, setNumber] = useState("");
   const [lookedUp, setLookedUp] = useState("");
   const [offer, setOffer] = useState<ProfileToCopy | null>(null);
@@ -95,25 +104,37 @@ export function DoctorIdentityAndProfile({
             FlexicaAI when one doctor works at several clinics.
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-          <Field label="Country">
-            <SelectField
-              name="nationalIdCountry"
-              value={country}
-              onValueChange={(v: string) => {
-                setCountry(v);
-                setLookedUp("");
-              }}
-              ariaLabel="Country that issued the number"
-              options={NATIONAL_ID_COUNTRIES.map((c) => ({
-                value: c.code,
-                label: `${c.country} — ${c.document}`,
-              }))}
-              className="w-full"
-            />
-          </Field>
+        {/* A CNIC is 15 characters with its dashes: the box is sized for that, not
+            stretched across the card. */}
+        <div
+          className={
+            singleCountry
+              ? "grid gap-3 sm:max-w-xs"
+              : "grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,20rem)] sm:items-start"
+          }
+        >
+          {singleCountry ? (
+            <input type="hidden" name="nationalIdCountry" value={country} />
+          ) : (
+            <Field label="Country">
+              <SelectField
+                name="nationalIdCountry"
+                value={country}
+                onValueChange={(v: string) => {
+                  setCountry(v);
+                  setLookedUp("");
+                }}
+                ariaLabel="Country that issued the number"
+                options={OFFERED_NATIONAL_ID_COUNTRIES.map((c) => ({
+                  value: c.code,
+                  label: `${c.country} — ${c.document}`,
+                }))}
+                className="w-full"
+              />
+            </Field>
+          )}
           <Field
-            label={doc?.document ?? "Number"}
+            label={singleCountry && doc ? `${doc.document} (${doc.country})` : (doc?.document ?? "Number")}
             htmlFor="nationalIdNumber"
             required={!saved}
             error={typedError}

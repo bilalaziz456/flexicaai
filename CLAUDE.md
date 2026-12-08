@@ -405,7 +405,8 @@ are in `.env.example`.
   `core/users/doctor-profile.ts` (pure); degree suggestions from the module's
   `doctorQualifications`. `scripts/test-doctor-profile.ts`.
   **National identity number** (owner, 2026-12-08, PA-CL-11, `0161`): REQUIRED for a
-  doctor on Add and Edit (country + number, length checked per country), stored only
+  doctor on Add and Edit (a Pakistan CNIC only for now — owner, 2026-12-09; the GCC formats stay
+  written in `OFFERED_NATIONAL_ID_CODES`'s module, off, and the save refuses a country not offered), stored only
   as an HMAC hash (`NATIONAL_ID_SECRET`, production-required, never change it) plus a
   masked form; never shown in full again, never to patients, never logged. It links
   one doctor across clinics; the same number twice in one clinic is refused. Typing
