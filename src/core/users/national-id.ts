@@ -25,7 +25,7 @@ export type NationalIdCountry = {
 };
 
 export const NATIONAL_ID_COUNTRIES: readonly NationalIdCountry[] = [
-  { code: "PK", country: "Pakistan", document: "CNIC", lengths: [13], placeholder: "35202-1234567-1" },
+  { code: "PK", country: "Pakistan", document: "CNIC", lengths: [13], placeholder: "3520212345671" },
   {
     code: "AE",
     country: "United Arab Emirates",
