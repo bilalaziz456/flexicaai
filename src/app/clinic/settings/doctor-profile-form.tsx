@@ -21,16 +21,12 @@ import {
 export function MyDoctorProfileForm({
   profile,
   degreeSuggestions,
-  hasPhoto,
-  hasNationalId,
   treatmentOptions,
   specialties,
   specialtyCatalog,
 }: {
   profile: DoctorProfileDefaults;
   degreeSuggestions: string[];
-  hasPhoto: boolean;
-  hasNationalId: boolean;
   treatmentOptions: DoctorTreatment[];
   /** The doctor's saved specialties: Treatments offered suggests theirs. */
   specialties: string[];
@@ -50,10 +46,6 @@ export function MyDoctorProfileForm({
         <DoctorProfileFields
           defaults={profile}
           degreeSuggestions={degreeSuggestions}
-          hasPhoto={hasPhoto}
-          noPhotoHint="Add your picture under Profile picture."
-          hasNationalId={hasNationalId}
-          noNationalIdHint="Your clinic admin adds it on your staff record."
           treatmentOptions={treatmentOptions}
         />
       </DoctorSpecialtiesProvider>

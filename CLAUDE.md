@@ -395,15 +395,22 @@ are in `.env.example`.
   member a doctor also has qualifications (degree + institution, subject and year
   optional, up to 8), practising since (a year, or "10 years" turned into one — the
   experience is worked out, never stored), registration (council + number, optional;
-  "Registration number not added" until it is), About (300), languages and **Show in
-  the patient app**. A degree and practising since are REQUIRED on Add and on Edit
+  "Registration number not added" until it is), About (300) and languages. A degree and practising since are REQUIRED on Add and on Edit
   (like the map pin, a doctor added before cannot be saved until they are filled
   in). The photo is the doctor's ACCOUNT picture — the clinic admin can set it on the
-  staff record (`/api/staff/[id]/avatar` serves it there); "Show in the patient app"
-  needs it. A doctor edits their own profile (not fee, hours, specialties) in
+  staff record (`/api/staff/[id]/avatar` serves it there). A doctor edits their own profile (not fee, hours, specialties) in
   Settings; managers cannot. Team list: "Profile incomplete". Rules in
   `core/users/doctor-profile.ts` (pure); degree suggestions from the module's
   `doctorQualifications`. `scripts/test-doctor-profile.ts`.
+  **Patient app page** (owner, 2026-12-09, `0164`): WHETHER the clinic and each doctor
+  are listed in the patient app is no longer a tick on the profile — it is
+  `/clinic/patient-app`, a clinic switch (`clinics.show_in_patient_app`) and one switch
+  per doctor, each doctor saying what they still need (specialty, degree, practising
+  since, CNIC, photo; a doctor is switched on only when complete). **ACL `patient_app`**
+  (view/edit) — clinic admin by default, grantable per person. The super admin or the
+  clinic's account manager sets the same switches on the clinic's admin page
+  (`clinics:edit` + `managesClinic`). One shared `core/ui/patient-app-manager.tsx`;
+  rules in `core/clinics/patient-app.ts`. A doctor shows only when the clinic does.
   **National identity number** (owner, 2026-12-08, PA-CL-11, `0161`): REQUIRED for a
   doctor on Add and Edit (a Pakistan CNIC only for now — owner, 2026-12-09; the GCC formats stay
   written in `OFFERED_NATIONAL_ID_CODES`'s module, off, and the save refuses a country not offered), stored only

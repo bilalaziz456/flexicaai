@@ -181,7 +181,9 @@ read back through `storedQualifications`, never trusted); `practising_since_year
 experience, which `experienceYears` works out when shown; `registration_body` +
 `registration_number` text (both or neither, optional, shown to patients as typed —
 no FlexicaAI check); `about` text (≤300); `languages` text[] not null default `{}`;
-`show_in_patient_app` bool not null default false — only ever true when specialty,
+`show_in_patient_app` bool not null default false — set ONLY on the Patient app page
+(`core/clinics/patient-app.ts`, 2026-12-09; the profile forms no longer write it), and
+only ever true when specialty, the national id,
 a degree, practising since and a picture (`avatar_key`, the doctor's account picture
 — one picture, not two) are all there (`missingForPatientApp`), and removing the
 picture turns it off. Degree and practising since are required for a doctor on Add
@@ -730,7 +732,7 @@ paid-through date to show a "payment coming up" heads-up, default 5], lifecycle 
 `status` (a `trial` clinic is usable until `trial_ends_at` and is NOT billed —
 `computeClinicBalance` returns `billingStatus: "trial"`; `activated_at` is written ONCE,
 when it first becomes paid, and kept on a resume — ADR-039; `trial_notice_enabled`
-[`0153`, default true] shows or hides the staff's "Free trial · ends …" pill, nothing else), invoice counter `next_invoice_no`/`invoice_prefix`/`invoice_paper`
+[`0153`, default true] shows or hides the staff's "Free trial · ends …" pill, nothing else), `show_in_patient_app` [`0164`, default false — whether patients can find the clinic in the patient app at all; its doctors show only when this is on], invoice counter `next_invoice_no`/`invoice_prefix`/`invoice_paper`
 [the size a print screen OPENS at] + `invoice_papers_enabled` [which sizes it OFFERS]),
 **account-manager** `assigned_to` → users (self-ref FK) + `assigned_at` (when the
 CURRENT assignment began — written ONLY through `accountManagerFields()`, which nulls

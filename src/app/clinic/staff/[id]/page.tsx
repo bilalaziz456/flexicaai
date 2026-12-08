@@ -297,10 +297,8 @@ export default async function StaffDetailPage({
                 languages: member.languages,
                 treatments: member.treatments,
                 treatmentExtras: member.treatmentExtras,
-                showInPatientApp: member.showInPatientApp,
               }}
               degreeSuggestions={degreeSuggestions}
-              hasPhoto={hasPhoto}
               nationalIdCountry={member.nationalIdCountry ?? countryCodeForClinic(clinic?.country)}
               savedNationalId={describeSavedNationalId(member.nationalIdCountry, member.nationalIdMasked)}
               treatmentOptions={doctorTreatmentsFor((clinic?.modulesEnabled ?? []) as ModuleId[])}

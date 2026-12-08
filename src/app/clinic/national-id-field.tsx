@@ -35,8 +35,6 @@ export function DoctorIdentityAndProfile({
   saved,
   profile = EMPTY_DOCTOR_PROFILE,
   degreeSuggestions,
-  hasPhoto,
-  noPhotoHint,
   treatmentOptions,
 }: {
   defaultCountry: string;
@@ -44,8 +42,6 @@ export function DoctorIdentityAndProfile({
   saved: string | null;
   profile?: DoctorProfileDefaults;
   degreeSuggestions: readonly string[];
-  hasPhoto: boolean;
-  noPhotoHint: string;
   treatmentOptions: readonly DoctorTreatment[];
 }) {
   // Only an offered country can be picked; a clinic in a country not offered yet
@@ -88,7 +84,7 @@ export function DoctorIdentityAndProfile({
 
   const copy = () => {
     if (!offer) return;
-    setProfileDefaults({ ...offer, showInPatientApp: false });
+    setProfileDefaults(offer);
     setProfileKey((k) => k + 1);
     setOffer(null);
     setCopied(true);
@@ -186,10 +182,6 @@ export function DoctorIdentityAndProfile({
         key={profileKey}
         defaults={profileDefaults}
         degreeSuggestions={degreeSuggestions}
-        hasPhoto={hasPhoto}
-        noPhotoHint={noPhotoHint}
-        hasNationalId={Boolean(saved) || typedValid}
-        noNationalIdHint="Enter it above."
         treatmentOptions={treatmentOptions}
       />
     </>

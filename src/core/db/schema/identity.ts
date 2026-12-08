@@ -316,6 +316,12 @@ export const clinics = pgTable(
     // 2026-11-17). The super admin / account manager can hide it; the trial still ends
     // on its date either way — this is only the reminder. (src/app/clinic/layout.tsx)
     trialNoticeEnabled: boolean("trial_notice_enabled").notNull().default(true),
+    // Whether the CLINIC is listed in the FlexicaAI patient app (owner, 2026-12-09).
+    // Off until someone turns it on: the clinic admin (`patient_app:edit`) on
+    // /clinic/patient-app, or the super admin / account manager on the clinic's admin
+    // page. A doctor is listed only when this AND their own `show_in_patient_app` are
+    // on. (core/clinics/patient-app.ts)
+    showInPatientApp: boolean("show_in_patient_app").notNull().default(false),
     // Follow-up on an OUTSTANDING balance: when a clinic partly pays and commits to
     // pay the rest by a date, we save it here so the super admin knows when to chase.
     // Cleared automatically once the balance settles. (core/admin/billing.ts)

@@ -49,7 +49,6 @@ export function EditStaffForm({
   specialtyOptions,
   profile,
   degreeSuggestions,
-  hasPhoto,
   nationalIdCountry,
   savedNationalId,
   treatmentOptions,
@@ -68,7 +67,6 @@ export function EditStaffForm({
   specialtyOptions: string[];
   profile: DoctorProfileDefaults;
   degreeSuggestions: string[];
-  hasPhoto: boolean;
   /** The saved number's country, else the clinic's. */
   nationalIdCountry: string;
   /** "Pakistan CNIC 35202-*****67-1", or null when none is saved yet. */
@@ -153,8 +151,6 @@ export function EditStaffForm({
             saved={savedNationalId}
             profile={profile}
             degreeSuggestions={degreeSuggestions}
-            hasPhoto={hasPhoto}
-            noPhotoHint="Upload it in Photo above."
             treatmentOptions={treatmentOptions}
           />
         ) : null}

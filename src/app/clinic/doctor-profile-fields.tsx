@@ -3,13 +3,11 @@
 import { useState, type KeyboardEvent } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/core/ui/button";
-import { Checkbox } from "@/core/ui/checkbox";
 import { Field } from "@/core/ui/field";
 import { Input } from "@/core/ui/input";
 import { SelectField } from "@/core/ui/select-field";
 import { SuggestInput } from "@/core/ui/suggest-input";
 import { Textarea } from "@/core/ui/textarea";
-import { syncChecked } from "@/core/ui/checkbox-sync";
 import {
   findTreatment,
   MAX_TREATMENT_EXTRA_LENGTH,
@@ -51,7 +49,6 @@ export type DoctorProfileDefaults = {
   languages: string[];
   treatments: string[];
   treatmentExtras: string[];
-  showInPatientApp: boolean;
 };
 
 export const EMPTY_DOCTOR_PROFILE: DoctorProfileDefaults = {
@@ -64,7 +61,6 @@ export const EMPTY_DOCTOR_PROFILE: DoctorProfileDefaults = {
   languages: [],
   treatments: [],
   treatmentExtras: [],
-  showInPatientApp: false,
 };
 
 const MONTHS = [
@@ -86,34 +82,20 @@ const toRow = (q?: DoctorQualification): Row => ({
 /**
  * "Profile for patients" (PA-CL-4, owner 2026-12-08) — the part of a doctor's record
  * the patient app will show: qualifications, practising since, registration, About
- * and languages, and whether to list the doctor at all. Lives INSIDE the staff
- * form (Add / Edit team member) and the doctor's own Settings card, so it posts with
- * them; the server re-checks every field (core/users/doctor-profile.ts).
- *
- * The photo is the doctor's account picture, uploaded separately (it cannot ride in
- * this form), so the parent says whether one exists: without it "Show in the patient
- * app" cannot be ticked.
+ * and languages. Lives INSIDE the staff form (Add / Edit team member) and the
+ * doctor's own Settings card, so it posts with them; the server re-checks every field
+ * (core/users/doctor-profile.ts). WHETHER the doctor is listed is not here: it is set
+ * on the Patient app page (owner, 2026-12-09; core/clinics/patient-app.ts).
  */
 export function DoctorProfileFields({
   defaults = EMPTY_DOCTOR_PROFILE,
   degreeSuggestions,
-  hasPhoto,
-  noPhotoHint,
-  hasNationalId,
-  noNationalIdHint,
   treatmentOptions,
 }: {
   defaults?: DoctorProfileDefaults;
   degreeSuggestions: readonly string[];
   /** The clinic's modules' treatments (PA-CL-9), ids already module-prefixed. */
   treatmentOptions: readonly DoctorTreatment[];
-  hasPhoto: boolean;
-  /** Where the photo is added, when there is none yet. */
-  noPhotoHint: string;
-  /** PA-CL-11: the app groups a doctor's clinics by it, so listing needs it too. */
-  hasNationalId: boolean;
-  /** Where the number is added, when there is none yet. */
-  noNationalIdHint: string;
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
     defaults.qualifications.length > 0 ? defaults.qualifications.map(toRow) : [toRow()],
@@ -122,8 +104,6 @@ export function DoctorProfileFields({
   const [month, setMonth] = useState(defaults.practisingSinceMonth ? String(defaults.practisingSinceMonth) : "");
   const [regNumber, setRegNumber] = useState(defaults.registrationNumber ?? "");
   const [about, setAbout] = useState(defaults.about ?? "");
-  const canShow = hasPhoto && hasNationalId;
-  const [show, setShow] = useState(defaults.showInPatientApp && canShow);
 
   const now = new Date();
   const parsedSince = parsePractisingSince(since, month, now);
@@ -297,26 +277,6 @@ export function DoctorProfileFields({
         defaultExtras={defaults.treatmentExtras}
       />
 
-      <Field
-        inline
-        label="Show in the patient app"
-        hint={
-          !hasNationalId
-            ? `Needs the national identity number first. ${noNationalIdHint}`
-            : !hasPhoto
-              ? `Needs a photo first. ${noPhotoHint}`
-              : "Patients can find and book this doctor in the FlexicaAI patient app."
-        }
-      >
-        <input type="hidden" name="showInPatientApp" value={show && canShow ? "on" : ""} />
-        <Checkbox
-          checked={show && canShow}
-          ref={syncChecked(show && canShow)}
-          onCheckedChange={setShow}
-          disabled={!canShow}
-          aria-label="Show in the patient app"
-        />
-      </Field>
     </div>
   );
 }

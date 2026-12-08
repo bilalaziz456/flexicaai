@@ -156,11 +156,8 @@ export default async function ClinicSettingsPage() {
                 languages: u.languages,
                 treatments: u.treatments,
                 treatmentExtras: u.treatmentExtras,
-                showInPatientApp: u.showInPatientApp,
               }}
               degreeSuggestions={degreeSuggestions}
-              hasPhoto={Boolean(u.avatarKey)}
-              hasNationalId={u.hasNationalId}
               treatmentOptions={treatmentOptions}
               specialties={u.specialties ?? []}
               specialtyCatalog={specialtyCatalog}

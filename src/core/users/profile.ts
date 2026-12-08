@@ -147,7 +147,7 @@ export async function setMyAvatarKey(
 export async function updateMyDoctorProfile(
   userId: string,
   clinicId: string,
-  values: DoctorProfileValues & { showInPatientApp: boolean },
+  values: DoctorProfileValues,
 ): Promise<boolean> {
   const rows = await db
     .update(users)

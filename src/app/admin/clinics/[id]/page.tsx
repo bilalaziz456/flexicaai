@@ -54,6 +54,9 @@ import { ClinicLocationForm } from "./clinic-location-form";
 import { StaffActions } from "./staff-actions";
 import { DeleteClinic } from "./delete-clinic";
 import { getCityName, listCities } from "@/core/clinics/cities";
+import { getPatientAppListing } from "@/core/clinics/patient-app";
+import { PatientAppManager } from "@/core/ui/patient-app-manager";
+import { setClinicPatientAppAdmin, setDoctorPatientAppAdmin } from "./patient-app-actions";
 
 /** Super Admin: manage one clinic — toggle specialties, view its staff. */
 export default async function ClinicDetailPage({
@@ -94,6 +97,7 @@ export default async function ClinicDetailPage({
     ? `/api/admin/clinics/${clinic.id}/logo?v=${clinic.updatedAt.getTime()}`
     : null;
   const team = await listAssignableTeam();
+  const patientApp = await getPatientAppListing(clinic.id);
   // The city list feeds the combobox; the name renders whatever this clinic already has.
   const [cityOptions, cityName] = await Promise.all([listCities(), getCityName(clinic.cityId)]);
 
@@ -112,6 +116,7 @@ export default async function ClinicDetailPage({
     { id: "manager", label: "Account manager", group: "Relationship" },
     { id: "contact", label: "Owner & contact", group: "Relationship" },
     { id: "public", label: "Patient-facing", group: "Relationship" },
+    ...(patientApp ? [{ id: "patient-app", label: "Patient app", group: "Relationship" }] : []),
     { id: "capabilities", label: "Capabilities", group: "Access" },
     { id: "log-access", label: "Activity-log access", group: "Access" },
     { id: "staff", label: "Staff", group: "Access" },
@@ -423,6 +428,21 @@ export default async function ClinicDetailPage({
           </div>
         </CardContent>
       </Card>
+
+      {/* Patient app (owner, 2026-12-09): whether patients can find this clinic and
+          each doctor. The clinic admin sets the same switches on /clinic/patient-app. */}
+      {patientApp ? (
+        <div id="patient-app" className="scroll-mt-32">
+          <PatientAppManager
+            clinicName={clinic.name}
+            listing={patientApp}
+            canEdit={canAdmin(admin, "clinics:edit")}
+            doctorHref={null}
+            setClinic={setClinicPatientAppAdmin.bind(null, clinic.id)}
+            setDoctor={setDoctorPatientAppAdmin.bind(null, clinic.id)}
+          />
+        </div>
+      ) : null}
 
       <div className="space-y-4">
         <div>

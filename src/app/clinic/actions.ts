@@ -2,7 +2,6 @@
 
 import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
 import {
-  missingForPatientApp,
   parseDoctorProfile,
   storedQualifications,
   type DoctorProfileValues,
@@ -505,7 +504,6 @@ export async function updateStaffProfile(
         dailyAppointmentLimit: number;
         consultationFee: number;
         specialties: string[];
-        showInPatientApp: boolean;
       } & DoctorProfileValues &
         Partial<StoredNationalId>)
     | null = null;
@@ -529,14 +527,9 @@ export async function updateStaffProfile(
       dailyAppointmentLimit: schedule.dailyLimit,
       consultationFee: schedule.fee,
       specialties: named.specialties,
+      // Not whether the doctor is listed in the patient app: that is the Patient
+      // app page's (core/clinics/patient-app.ts), so saving a profile never changes it.
       ...profile.values,
-      showInPatientApp: showInAppAllowed(formData, {
-        specialties: named.specialties,
-        qualifications: profile.values.qualifications,
-        practisingSinceYear: profile.values.practisingSinceYear,
-        hasPhoto: Boolean(record?.avatarKey),
-        hasNationalId: Boolean(record?.hasNationalId) || id.stored !== null,
-      }),
       ...(id.stored ?? {}),
     };
   }
@@ -937,22 +930,10 @@ export async function loadDoctorActivity(
 }
 
 /**
- * "Show in the patient app" as the form asked, but only ever true for a complete
- * profile — the box is disabled in the form until then, and a stale page or a
- * hand-made POST must not list an incomplete doctor (PA-CL-4).
- */
-function showInAppAllowed(
-  formData: FormData,
-  profile: Parameters<typeof missingForPatientApp>[0],
-): boolean {
-  return formData.get("showInPatientApp") === "on" && missingForPatientApp(profile).length === 0;
-}
-
-/**
  * A DOCTOR editing their own profile for patients, from Settings (owner,
  * 2026-12-08): qualifications, practising since, registration, About, languages and
- * the "Show in the patient app" choice — never fee, hours, specialties or
- * permissions, which stay with the clinic admin. Same rules as the staff form.
+ * treatments — never fee, hours, specialties, permissions or whether they are listed
+ * in the patient app, which stay with the clinic admin. Same rules as the staff form.
  */
 export async function updateMyDoctorProfile(
   _prevState: ClinicActionState,
@@ -967,16 +948,7 @@ export async function updateMyDoctorProfile(
 
   const profile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(user.clinicId));
   if ("error" in profile) return { error: profile.error };
-  const saved = await updateMyDoctorProfileRecord(user.id, user.clinicId, {
-    ...profile.values,
-    showInPatientApp: showInAppAllowed(formData, {
-      specialties: me.specialties,
-      qualifications: profile.values.qualifications,
-      practisingSinceYear: profile.values.practisingSinceYear,
-      hasPhoto: Boolean(me.avatarKey),
-      hasNationalId: me.hasNationalId,
-    }),
-  });
+  const saved = await updateMyDoctorProfileRecord(user.id, user.clinicId, profile.values);
   if (!saved) return { error: "Only a doctor has a profile for patients." };
 
   await logActivity({

@@ -127,15 +127,13 @@ export function AddStaffForm({
         {role === "doctor" ? (
           <DoctorScheduleFields onValidChange={setScheduleValid} />
         ) : null}
-        {/* Profile for patients (PA-CL-4). A new account has no photo yet, so the
-            patient app switch waits for the doctor's page. */}
+        {/* Profile for patients (PA-CL-4). Listing the doctor in the app is done on
+            the Patient app page, once they have a photo. */}
         {role === "doctor" ? (
           <DoctorIdentityAndProfile
             defaultCountry={nationalIdCountry}
             saved={null}
             degreeSuggestions={degreeSuggestions}
-            hasPhoto={false}
-            noPhotoHint="After adding the doctor, upload their photo on their page."
             treatmentOptions={treatmentOptions}
           />
         ) : null}
