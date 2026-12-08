@@ -20,7 +20,6 @@ import {
 import { specialtyIdsFor } from "@/core/users/specialty-catalog";
 import { useSharedSpecialties } from "@/app/clinic/doctor-specialties-context";
 import {
-  EARLIEST_YEAR,
   LANGUAGE_SUGGESTIONS,
   MAX_ABOUT_LENGTH,
   MAX_DEGREE_LENGTH,
@@ -112,22 +111,18 @@ export function DoctorProfileFields({
     "error" in parsedSince
       ? undefined
       : parsedSince.year !== null
-        ? `Practising since ${parsedSince.month ? `${MONTHS[parsedSince.month - 1]} ` : ""}${parsedSince.year} — shows as ${formatExperience(
-            experienceYears(parsedSince.year, parsedSince.month, now),
-          ).toLowerCase()}' experience, and grows by itself.`
-        : "A year (2016) or years of experience (10 years). Stored as the year, so the experience grows by itself.";
+        ? `Shows as ${formatExperience(experienceYears(parsedSince.year, parsedSince.month, now)).toLowerCase()}' experience, growing by itself.`
+        : "A year (2016) or years (10 years).";
 
   const update = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   return (
-    <div className="space-y-5 border-t pt-4">
-      <div>
-        <p className="text-sm font-medium">Profile for patients</p>
-        <p className="text-xs text-muted-foreground">
-          What the FlexicaAI patient app will show about this doctor.
-        </p>
-      </div>
+    <div className="space-y-4 border-t pt-4">
+      <p className="text-sm font-medium">
+        Profile for patients{" "}
+        <span className="font-normal text-muted-foreground">· shown in the FlexicaAI patient app</span>
+      </p>
 
       {/* A fieldset, not a Field: Base UI's Field gives every control inside it ONE
           name (the last registered), so four boxes per row posted as four "qualYear"s
@@ -138,9 +133,9 @@ export function DoctorProfileFields({
           <span className="ml-0.5 text-destructive-text" aria-hidden="true">*</span>
           <span className="sr-only"> (required)</span>
         </legend>
-        <ul className="space-y-3" aria-label="Qualifications">
+        <ul className="space-y-2" aria-label="Qualifications">
           {rows.map((r, i) => (
-            <li key={r.key} className="well grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_1.5fr_6rem_auto]">
+            <li key={r.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_1.5fr_5rem_auto]">
               <SuggestInput
                 name="qualDegree"
                 value={r.degree}
@@ -191,23 +186,26 @@ export function DoctorProfileFields({
           ))}
         </ul>
         {rows.length < MAX_QUALIFICATIONS ? (
-          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setRows((l) => [...l, toRow()])}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="self-start text-primary-text"
+            onClick={() => setRows((l) => [...l, toRow()])}
+          >
             <Plus className="size-4" aria-hidden /> Add qualification
           </Button>
         ) : null}
-        <p className="text-xs text-muted-foreground">
-          At least one degree. Up to {MAX_QUALIFICATIONS}; subject and year are optional.
-        </p>
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+      <div className="grid gap-4 sm:grid-cols-2 desk:grid-cols-[minmax(0,1.3fr)_8rem_8rem_minmax(0,1fr)]">
         <Field label="Practising since" htmlFor="practisingSince" required hint={sinceHint} error={sinceError}>
           <Input
             id="practisingSince"
             name="practisingSince"
             value={since}
             onChange={(e) => setSince(e.target.value)}
-            placeholder={`e.g. 2016 or 10 years (from ${EARLIEST_YEAR})`}
+            placeholder="e.g. 2016 or 10 years"
             required
           />
         </Field>
@@ -221,9 +219,6 @@ export function DoctorProfileFields({
             className="w-full"
           />
         </Field>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
         <Field label="Council">
           <SuggestInput
             name="registrationBody"
@@ -237,11 +232,7 @@ export function DoctorProfileFields({
         <Field
           label="Registration number"
           htmlFor="registrationNumber"
-          hint={
-            regNumber.trim()
-              ? "Shown to patients exactly as typed."
-              : "Registration number not added. Add it when the doctor gets it."
-          }
+          hint={regNumber.trim() ? "Shown as typed." : "Optional."}
         >
           <Input
             id="registrationNumber"
@@ -257,7 +248,7 @@ export function DoctorProfileFields({
       <Field
         label="About"
         htmlFor="about"
-        hint={`${about.length}/${MAX_ABOUT_LENGTH}. A few lines about the doctor's work — no promises of results.`}
+        hint={`${about.length}/${MAX_ABOUT_LENGTH} · no promises of results`}
       >
         <Textarea
           id="about"
@@ -265,17 +256,18 @@ export function DoctorProfileFields({
           value={about}
           onChange={(e) => setAbout(e.target.value.slice(0, MAX_ABOUT_LENGTH))}
           maxLength={MAX_ABOUT_LENGTH}
-          rows={3}
+          rows={2}
         />
       </Field>
 
-      <LanguagesField defaultValue={defaults.languages} />
-
-      <TreatmentsField
-        options={treatmentOptions}
-        defaultIds={defaults.treatments}
-        defaultExtras={defaults.treatmentExtras}
-      />
+      <div className="grid gap-4 desk:grid-cols-2">
+        <LanguagesField defaultValue={defaults.languages} />
+        <TreatmentsField
+          options={treatmentOptions}
+          defaultIds={defaults.treatments}
+          defaultExtras={defaults.treatmentExtras}
+        />
+      </div>
 
     </div>
   );
@@ -346,10 +338,10 @@ function TreatmentsField({
       htmlFor="treatment-input"
       hint={
         options.length === 0
-          ? "What the doctor does. Shown on the profile."
+          ? "Shown on the profile."
           : following
-            ? "Suggested for the doctor's specialties — type to find any other. Pick from the list so patients can find the doctor by it; anything else you type shows on the profile but is not searched."
-            : "Add a specialty above to see its treatments first. Pick from the list so patients can find the doctor by it; anything else you type shows on the profile but is not searched."
+            ? "Suggested for their specialties. Patients search the ones picked from the list."
+            : "Patients search the ones picked from the list."
       }
     >
       {ids.length + extras.length > 0 ? (
@@ -434,7 +426,7 @@ function LanguagesField({ defaultValue }: { defaultValue: readonly string[] }) {
   };
 
   return (
-    <Field label="Languages" htmlFor="language-input" hint="The languages the doctor speaks with patients.">
+    <Field label="Languages" htmlFor="language-input" hint="Spoken with patients.">
       {chosen.length > 0 ? (
         <ul className="mb-3 flex flex-wrap gap-2" aria-label="Chosen languages">
           {chosen.map((s) => (

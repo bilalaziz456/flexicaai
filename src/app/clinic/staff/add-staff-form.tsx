@@ -6,6 +6,7 @@ import { createStaff, type ClinicActionState } from "@/app/clinic/actions";
 import { Button } from "@/core/ui/button";
 import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
+import { FoldSection } from "@/core/ui/fold-section";
 import { SelectField } from "@/core/ui/select-field";
 import { PasswordInput } from "@/core/ui/password-input";
 import { useActionToast } from "@/core/ui/toast";
@@ -124,32 +125,35 @@ export function AddStaffForm({
       {/* Shares the chosen specialties with Treatments offered, which suggests theirs. */}
 <DoctorSpecialtiesProvider initial={[]} catalog={specialtyCatalog}>
   {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} catalog={specialtyCatalog} /> : null}
-        {role === "doctor" ? (
-          <DoctorScheduleFields onValidChange={setScheduleValid} />
-        ) : null}
-        {/* Profile for patients (PA-CL-4). Listing the doctor in the app is done on
-            the Patient app page, once they have a photo. */}
+        {/* CNIC, Hours & fee (folded to one line), then the profile for patients
+            (PA-CL-4). Listing the doctor in the app is the Patient app page's. */}
         {role === "doctor" ? (
           <DoctorIdentityAndProfile
             defaultCountry={nationalIdCountry}
             saved={null}
             degreeSuggestions={degreeSuggestions}
             treatmentOptions={treatmentOptions}
+            between={<DoctorScheduleFields folded onValidChange={setScheduleValid} />}
           />
         ) : null}
 </DoctorSpecialtiesProvider>
 
-      {/* Permissions — prefilled from the role's defaults, adjustable now. */}
-      <div className="space-y-2">
-        <Label>Permissions</Label>
-        <p className="text-xs text-muted-foreground">
-          {/* The database's label, not the raw code — that would read
-              "clinic_admin defaults" on screen. */}
-          Starts from the {roleLabel.toLowerCase()} defaults. Tick View /
-          Create / Edit / Delete to adjust. View is required for the others.
+      {/* Permissions — prefilled from the role's defaults and folded, since most
+          people keep them (owner, 2026-12-09); open to adjust. The database's label,
+          not the raw code, which would read "clinic_admin defaults". */}
+      <FoldSection
+        title="Permissions"
+        summary={
+          sameAsDefaults(granted, role)
+            ? `${roleLabel} defaults`
+            : `${roleLabel} defaults, changed`
+        }
+      >
+        <p className="mb-2 text-xs text-muted-foreground">
+          Tick View / Create / Edit / Delete to adjust. View is required for the others.
         </p>
         <PermissionMatrix resources={resources} granted={granted} onChange={setGranted} />
-      </div>
+      </FoldSection>
 
       <Button
         type="submit"
@@ -159,4 +163,10 @@ export function AddStaffForm({
       </Button>
     </ActionForm>
   );
+}
+
+/** Whether the ticks are still exactly the role's defaults. */
+function sameAsDefaults(granted: ReadonlySet<string>, role: UserRole): boolean {
+  const defaults = defaultPermissionsForRole(role);
+  return defaults.length === granted.size && defaults.every((p) => granted.has(p));
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import {
+  describeWeeklyHours,
   timeToMinutes,
   WEEKDAYS,
   windowKind,
@@ -16,6 +17,7 @@ import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
 import { SelectField } from "@/core/ui/select-field";
 import { TimeSelect } from "@/core/ui/time-select";
+import { FoldSection } from "@/core/ui/fold-section";
 
 type Range = { start: string; end: string; kind: WindowKind };
 type DayState = { weekday: number; on: boolean; ranges: Range[] };
@@ -39,6 +41,7 @@ export function DoctorScheduleFields({
   defaultFee = 0,
   defaultFlexible = false,
   onValidChange,
+  folded = false,
 }: {
   defaultAvailability?: DayAvailability[];
   defaultLimit?: number;
@@ -46,6 +49,8 @@ export function DoctorScheduleFields({
   defaultFlexible?: boolean;
   /** Reports whether the schedule is valid so the parent can gate submit. */
   onValidChange?: (valid: boolean) => void;
+  /** Folded to one summary line until opened (owner, 2026-12-09). */
+  folded?: boolean;
 }) {
   const [days, setDays] = useState<DayState[]>(() =>
     WEEKDAYS.map((d) => {
@@ -118,7 +123,22 @@ export function DoctorScheduleFields({
     onValidChange?.(!hasInvalid);
   }, [hasInvalid, onValidChange]);
 
-  return (
+  // The one-line summary of a folded section: hours, then the cap and the fee.
+  const feeNum = Number(fee) || 0;
+  const limitNum = Number(limit) || 0;
+  const summary = [
+    flexible
+      ? "Flexible hours"
+      : availability.length > 0
+        ? describeWeeklyHours(availability, { showClosed: false }).split("\n").join(" · ")
+        : "No working days set",
+    limitNum > 0 ? `up to ${limitNum} a day` : null,
+    feeNum > 0 ? `fee Rs ${feeNum.toLocaleString("en-PK")}` : "no fee set",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const body = (
     // The panel is the GROUND for this group, so it stays recessed and the boxes ON it
     // are `raised` rather than wells. They were wells, which reads the same
     // `--nested-surface` the panel itself reads: seven weekday rows in exactly the
@@ -134,8 +154,7 @@ export function DoctorScheduleFields({
         <div className="space-y-0.5">
           <div className="text-sm font-medium">Flexible hours</div>
           <p className="text-xs text-muted-foreground">
-            Book at any time. The working hours below are not enforced. Leave off
-            to only allow appointments during the doctor&apos;s visiting hours.
+            Book at any time; the hours below are not enforced.
           </p>
         </div>
       </label>
@@ -143,18 +162,16 @@ export function DoctorScheduleFields({
       <div className={`space-y-2 ${flexible ? "opacity-50" : ""}`}>
         <Label>Working days &amp; hours</Label>
         <p className="text-xs text-muted-foreground">
-          Enable each day the doctor works and set the hours. Mark a window{" "}
-          <strong>Procedure</strong> to allow longer treatments outside consulting
-          hours — a visit with procedures may be booked in either kind of window,
-          a plain consultation only in a Consultation one.
+          Tick each day the doctor works. A <strong>Procedure</strong> window is for
+          visits with procedures; a plain consultation needs a Consultation window.
           {flexible ? " (Not enforced while Flexible hours is on.)" : ""}
         </p>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {WEEKDAYS.map((d) => {
             const day = days.find((x) => x.weekday === d.value)!;
             return (
-              <div key={d.value} className="space-y-2 rounded-md border raised p-2">
-                <label className="flex min-h-6 items-center gap-2 text-sm">
+              <div key={d.value} className="flex flex-col gap-2 rounded-md border raised p-2 sm:flex-row sm:items-start">
+                <label className="flex min-h-8 items-center gap-2 text-sm sm:w-32 sm:shrink-0">
                   <Checkbox
                     checked={day.on}
                     onCheckedChange={(v) => patchDay(d.value, { on: Boolean(v) })}
@@ -163,7 +180,7 @@ export function DoctorScheduleFields({
                 </label>
 
                 {day.on ? (
-                  <div className="space-y-2 sm:pl-6">
+                  <div className="min-w-0 flex-1 space-y-2">
                     {day.ranges.map((r, i) => {
                       const invalid = !flexible && !rangeValid(r);
                       return (
@@ -285,5 +302,12 @@ export function DoctorScheduleFields({
       <input type="hidden" name="availability" value={JSON.stringify(availability)} />
       <input type="hidden" name="flexibleHours" value={flexible ? "true" : "false"} />
     </div>
+  );
+
+  if (!folded) return body;
+  return (
+    <FoldSection title="Hours & fee" summary={summary} defaultOpen={hasInvalid}>
+      {body}
+    </FoldSection>
   );
 }

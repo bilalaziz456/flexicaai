@@ -263,6 +263,11 @@ note above it; obvious logic gets none.
   beside it on touch for free (`share-pdf.tsx`); a hand-rolled download button does not. A record's main actions go in a `StickyActionBar` (bottom bar on touch); a page of
   separate settings sections goes in a `SectionsView`; something else fixed to the bottom
   clears `--bottom-bar-h` + `--action-bar-h`.
+  **A part of a long form most people leave alone folds to one line** — a
+  `FoldSection` (`core/ui/fold-section.tsx`): title + a summary of what is set ("Mon –
+  Fri: 9:00 AM – 5:00 PM · fee Rs 3,000"). It is a native `<details>`, so its fields
+  still post while closed, and it opens itself when a field inside is invalid. Never
+  fold a required field someone must fill in (owner, 2026-12-09: the doctor form).
   **A text field that suggests as you type is a `SuggestInput`** (`core/ui/suggest-input.tsx`,
   Base UI Autocomplete), never a `<datalist>`: the browser draws a datalist in its own
   style, which cannot be themed and looked like part of another program (owner's report,

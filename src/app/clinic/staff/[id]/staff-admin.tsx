@@ -130,19 +130,6 @@ export function EditStaffForm({
         ) : null}
 
         {isDoctor ? (
-          <div className="space-y-3 border-t pt-4">
-            <p className="text-sm font-medium">Schedule &amp; fees</p>
-            <DoctorScheduleFields
-              defaultAvailability={availability}
-              defaultLimit={dailyLimit}
-              defaultFee={fee}
-              defaultFlexible={flexibleHours}
-              onValidChange={setScheduleValid}
-            />
-          </div>
-        ) : null}
-
-        {isDoctor ? (
           // Keyed by the saved number: once a save stores a new one, the box empties
           // and shows the masked form instead of keeping the number on screen.
           <DoctorIdentityAndProfile
@@ -152,6 +139,16 @@ export function EditStaffForm({
             profile={profile}
             degreeSuggestions={degreeSuggestions}
             treatmentOptions={treatmentOptions}
+            between={
+              <DoctorScheduleFields
+                folded
+                defaultAvailability={availability}
+                defaultLimit={dailyLimit}
+                defaultFee={fee}
+                defaultFlexible={flexibleHours}
+                onValidChange={setScheduleValid}
+              />
+            }
           />
         ) : null}
 </DoctorSpecialtiesProvider>

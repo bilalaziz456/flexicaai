@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "@/core/ui/button";
 import { Field } from "@/core/ui/field";
@@ -36,6 +36,7 @@ export function DoctorIdentityAndProfile({
   profile = EMPTY_DOCTOR_PROFILE,
   degreeSuggestions,
   treatmentOptions,
+  between,
 }: {
   defaultCountry: string;
   /** "Pakistan CNIC 35202-*****67-1" when a number is saved; null otherwise. */
@@ -43,6 +44,8 @@ export function DoctorIdentityAndProfile({
   profile?: DoctorProfileDefaults;
   degreeSuggestions: readonly string[];
   treatmentOptions: readonly DoctorTreatment[];
+  /** Rendered between the number and the profile (the form's Hours & fee). */
+  between?: ReactNode;
 }) {
   // Only an offered country can be picked; a clinic in a country not offered yet
   // starts on Pakistan rather than on a value the list does not have.
@@ -93,13 +96,6 @@ export function DoctorIdentityAndProfile({
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div>
-          <p className="text-sm font-medium text-foreground">National identity number</p>
-          <p className="text-xs text-muted-foreground">
-            Never shown to patients, and not shown here again in full once saved. It tells
-            FlexicaAI when one doctor works at several clinics.
-          </p>
-        </div>
         {/* A CNIC is 15 characters with its dashes: the box is sized for that, not
             stretched across the card. */}
         <div
@@ -137,7 +133,7 @@ export function DoctorIdentityAndProfile({
             hint={
               saved
                 ? `Saved: ${saved}. Type a number only to change it.`
-                : "Required for a doctor. Dashes and spaces are fine."
+                : "Never shown to patients. Links one doctor across clinics."
             }
           >
             <Input
@@ -177,6 +173,8 @@ export function DoctorIdentityAndProfile({
         ) : null}
         {lookupError ? <p className="text-sm text-destructive-text">{lookupError}</p> : null}
       </div>
+
+      {between}
 
       <DoctorProfileFields
         key={profileKey}
