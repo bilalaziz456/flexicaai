@@ -150,7 +150,7 @@ export const PERM_RESOURCES: PermResource[] = [
   // listed in the FlexicaAI patient app — /clinic/patient-app. Clinic admin by
   // default; the company side (super admin, account manager) sets the same switches
   // from the clinic's admin page. A doctor no longer switches themselves on.
-  { id: "patient_app", label: "Patient app", actions: ["view", "edit"] },
+  { id: "patient_app", label: "Patient app", actions: ["view", "edit"], feature: "patient_app" },
   // Expenses (Finance feature) — owner-level; clinic admin holds it by default,
   // grantable to a manager. `delete` soft-deletes (recoverable).
   { id: "expenses", label: "Expenses", actions: ["view", "create", "edit", "delete"], feature: "finance" },

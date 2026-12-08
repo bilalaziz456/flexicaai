@@ -116,7 +116,7 @@ export default async function ClinicDetailPage({
     { id: "manager", label: "Account manager", group: "Relationship" },
     { id: "contact", label: "Owner & contact", group: "Relationship" },
     { id: "public", label: "Patient-facing", group: "Relationship" },
-    ...(patientApp ? [{ id: "patient-app", label: "Patient app", group: "Relationship" }] : []),
+    ...(patientApp?.enabled ? [{ id: "patient-app", label: "Patient app", group: "Relationship" }] : []),
     { id: "capabilities", label: "Capabilities", group: "Access" },
     { id: "log-access", label: "Activity-log access", group: "Access" },
     { id: "staff", label: "Staff", group: "Access" },
@@ -430,8 +430,9 @@ export default async function ClinicDetailPage({
       </Card>
 
       {/* Patient app (owner, 2026-12-09): whether patients can find this clinic and
-          each doctor. The clinic admin sets the same switches on /clinic/patient-app. */}
-      {patientApp ? (
+          each doctor. The clinic admin sets the same switches on /clinic/patient-app.
+          Shown only once the clinic has the Patient app feature (Plan & features). */}
+      {patientApp?.enabled ? (
         <div id="patient-app" className="scroll-mt-32">
           <PatientAppManager
             clinicName={clinic.name}

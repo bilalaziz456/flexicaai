@@ -411,6 +411,11 @@ are in `.env.example`.
   clinic's account manager sets the same switches on the clinic's admin page
   (`clinics:edit` + `managesClinic`). One shared `core/ui/patient-app-manager.tsx`;
   rules in `core/clinics/patient-app.ts`. A doctor shows only when the clinic does.
+  **Whether a clinic has the patient app at all** is a clinic FEATURE, `patient_app`
+  (opt-in, off by default), ticked by the super admin or the clinic's account manager
+  under Plan & features. Off: no Patient app page, menu item or permission at the
+  clinic, no card on the admin page, the switches cannot be changed, and nobody at the
+  clinic is listed (the stored switches are kept for when it is turned back on).
   **National identity number** (owner, 2026-12-08, PA-CL-11, `0161`): REQUIRED for a
   doctor on Add and Edit (a Pakistan CNIC only for now — owner, 2026-12-09; the GCC formats stay
   written in `OFFERED_NATIONAL_ID_CODES`'s module, off, and the save refuses a country not offered), stored only

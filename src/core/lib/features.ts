@@ -60,6 +60,16 @@ export const CLINIC_FEATURES = [
       "Doctors record a visit and get an AI-drafted clinical note to review and approve. Off: no recording or AI drafts — the page keeps the doctor's queue and recent notes, and drafts already made wait until it is turned back on. Uses the paid speech-to-text and AI services.",
   },
   {
+    // Whether this clinic takes part in the patient app at all (owner, 2026-12-09) —
+    // the super admin's or the account manager's call, like any feature. Off: the
+    // clinic's Patient app page and permission are hidden and nobody at the clinic is
+    // listed, whatever the switches on that page say. Opt-in.
+    id: "patient_app",
+    name: "Patient app",
+    description:
+      "Patients can find this clinic and its doctors in the FlexicaAI patient app. On: the clinic gets a Patient app page (and permission) to choose which doctors are shown. Off: nobody at this clinic is listed.",
+  },
+  {
     id: "whatsapp_cancel",
     name: "WhatsApp patient cancellation",
     description:

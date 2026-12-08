@@ -32,7 +32,8 @@ export async function setClinicPatientAppAdmin(
   if (!Id.safeParse(clinicId).success || !Shown.safeParse(shown).success) return { error: "Invalid request." };
   const scoped = await clinicYouManage(clinicId);
   if ("error" in scoped) return scoped;
-  await setClinicInPatientApp(clinicId, shown);
+  const r = await setClinicInPatientApp(clinicId, shown);
+  if ("error" in r) return r;
   await logActivity({
     action: "update",
     entity: "clinic",

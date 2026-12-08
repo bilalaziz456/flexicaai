@@ -111,7 +111,7 @@ export const CLINIC_NAV: PanelNav = {
       Icon: Users,
       items: [
         { href: "/clinic/staff", label: "Team", Icon: Users, resource: "staff" },
-        { href: "/clinic/patient-app", label: "Patient app", Icon: Smartphone, resource: "patient_app" },
+        { href: "/clinic/patient-app", label: "Patient app", Icon: Smartphone, resource: "patient_app", feature: "patient_app" },
         { href: "/clinic/settings", label: "Settings", Icon: Settings },
         { href: "/clinic/trash", label: "Trash", Icon: Trash2, resource: "trash" },
         // Only when the super admin granted this clinic log access.

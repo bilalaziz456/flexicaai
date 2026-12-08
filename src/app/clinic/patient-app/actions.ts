@@ -17,7 +17,8 @@ const DoctorId = z.string().uuid();
 export async function setClinicPatientApp(shown: boolean): Promise<{ ok: true } | { error: string }> {
   const user = await requireWorkspace("patient_app", "edit");
   if (!Shown.safeParse(shown).success) return { error: "Invalid request." };
-  if (!(await setClinicInPatientApp(user.clinicId, shown))) return { error: "Clinic not found." };
+  const r = await setClinicInPatientApp(user.clinicId, shown);
+  if ("error" in r) return r;
   const clinic = await getClinic(user.clinicId);
   await logActivity({
     action: "update",

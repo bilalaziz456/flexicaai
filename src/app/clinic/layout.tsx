@@ -222,6 +222,7 @@ export default async function ClinicLayout({
         sales: clinicHasFeature(clinic?.featuresEnabled, "sales"),
         finance: clinicHasFeature(clinic?.featuresEnabled, "finance"),
         voice_scribe: clinicHasFeature(clinic?.featuresEnabled, "voice_scribe"),
+        patient_app: clinicHasFeature(clinic?.featuresEnabled, "patient_app"),
       }}
       gates={{
         notesNav: !(clinicHasFeature(clinic?.featuresEnabled, "voice_scribe") && can(user, "scribe", "create")),

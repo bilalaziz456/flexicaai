@@ -11,12 +11,14 @@ import { setClinicPatientApp, setDoctorPatientApp } from "./actions";
  * Patient app (owner, 2026-12-09): whether this clinic and each of its doctors can be
  * found in the FlexicaAI patient app. `patient_app:view` to see it, `:edit` to change
  * it — the clinic admin by default. The company side sets the same switches from the
- * clinic's admin page.
+ * clinic's admin page, where they also decide whether the clinic has it at all (the
+ * `patient_app` feature).
  */
 export default async function PatientAppPage() {
   const user = await requireWorkspace("patient_app");
   const [clinic, listing] = await Promise.all([getClinic(user.clinicId), getPatientAppListing(user.clinicId)]);
-  if (!clinic || !listing) notFound();
+  // Not offered to this clinic (super admin / account manager, Plan & features).
+  if (!clinic || !listing || !listing.enabled) notFound();
 
   return (
     <div className="space-y-6">

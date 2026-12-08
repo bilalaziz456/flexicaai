@@ -5,6 +5,7 @@ import { db } from "@/core/db";
 import { clinics, users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import { missingForPatientApp, storedQualifications } from "@/core/users/doctor-profile";
+import { clinicHasFeature } from "@/core/lib/features";
 
 /**
  * Who is listed in the FlexicaAI patient app (owner, 2026-12-09) — the clinic, and
@@ -20,6 +21,11 @@ import { missingForPatientApp, storedQualifications } from "@/core/users/doctor-
  * specialty, degree, practising since, national identity number, photo); removing the
  * photo switches them off (`setStaffAvatarKey`). Callers authorise; this module only
  * scopes by clinic.
+ *
+ * Above both sits the clinic's `patient_app` FEATURE, which the super admin or the
+ * account manager turns on (owner, 2026-12-09). Without it nobody is listed — the
+ * stored switches are kept, so turning it back on restores them — and the switches
+ * cannot be changed.
  */
 
 export type PatientAppDoctor = {
@@ -34,6 +40,9 @@ export type PatientAppDoctor = {
 };
 
 export type PatientAppListing = {
+  /** The clinic has the `patient_app` feature (super admin / account manager). */
+  enabled: boolean;
+  /** The clinic's own switch — listed only while `enabled` too. */
   clinicShown: boolean;
   doctors: PatientAppDoctor[];
 };
@@ -41,7 +50,7 @@ export type PatientAppListing = {
 /** The clinic's switch and its active doctors, each with what they still need. */
 export async function getPatientAppListing(clinicId: string): Promise<PatientAppListing | null> {
   const [clinic] = await db
-    .select({ shown: clinics.showInPatientApp })
+    .select({ shown: clinics.showInPatientApp, featuresEnabled: clinics.featuresEnabled })
     .from(clinics)
     .where(and(eq(clinics.id, clinicId), notDeleted(clinics.deletedAt)))
     .limit(1);
@@ -65,6 +74,7 @@ export async function getPatientAppListing(clinicId: string): Promise<PatientApp
     .orderBy(asc(users.fullName));
 
   return {
+    enabled: clinicHasFeature(clinic.featuresEnabled, "patient_app"),
     clinicShown: clinic.shown,
     doctors: rows.map((r) => {
       const specialties = r.specialties ?? [];
@@ -90,14 +100,21 @@ export async function getPatientAppListing(clinicId: string): Promise<PatientApp
   };
 }
 
-/** Turn the clinic on or off in the patient app. False when there is no such clinic. */
-export async function setClinicInPatientApp(clinicId: string, shown: boolean): Promise<boolean> {
-  const rows = await db
+const NOT_ENABLED = "The patient app is not turned on for this clinic.";
+
+/** Turn the clinic on or off in the patient app. Refused while the feature is off. */
+export async function setClinicInPatientApp(
+  clinicId: string,
+  shown: boolean,
+): Promise<{ ok: true } | { error: string }> {
+  const listing = await getPatientAppListing(clinicId);
+  if (!listing) return { error: "Clinic not found." };
+  if (!listing.enabled) return { error: NOT_ENABLED };
+  await db
     .update(clinics)
     .set({ showInPatientApp: shown, updatedAt: new Date() })
-    .where(and(eq(clinics.id, clinicId), notDeleted(clinics.deletedAt)))
-    .returning({ id: clinics.id });
-  return rows.length > 0;
+    .where(and(eq(clinics.id, clinicId), notDeleted(clinics.deletedAt)));
+  return { ok: true };
 }
 
 /**
@@ -112,6 +129,7 @@ export async function setDoctorInPatientApp(
 ): Promise<{ ok: true; name: string } | { error: string }> {
   const listing = await getPatientAppListing(clinicId);
   const doctor = listing?.doctors.find((d) => d.id === doctorId);
+  if (!listing?.enabled) return { error: NOT_ENABLED };
   if (!doctor) return { error: "Doctor not found." };
   if (shown && doctor.missing.length > 0) {
     return { error: `Add ${doctor.missing.join(", ")} on the doctor's page first.` };
