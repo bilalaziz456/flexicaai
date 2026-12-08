@@ -143,11 +143,19 @@ clinic needs no pediatrics module. Likewise optional `doctorQualifications` — 
 its doctors commonly hold ("MDS", "MSc Endodontics"), suggested on the doctor's
 "Profile for patients" before core's general degrees (`core/users/doctor-profile.ts`,
 `config/modules.ts#doctorQualificationsFor`; 2026-12-08, PA-CL-4). And optional
-`doctorTreatments` — `{ id, name, synonyms }` the specialty's doctors offer, which a
-doctor picks on that profile and the patient app searches ("RCT" → Root canal);
-`doctorTreatmentsFor` prefixes each id with the module's, so stored ids can never
-collide between specialties (`core/users/doctor-treatments.ts`; PA-CL-9). Unlike the
-two above these ARE stored and searched, so a module never renames an id.
+`doctorTreatments` — `{ id, name, synonyms, specialties }` the specialty's doctors
+offer, which a doctor picks on that profile and the patient app searches ("RCT" →
+Root canal); `specialties` names the module's own `doctorSpecialties` ids that offer
+it, so the staff form suggests a doctor the treatments of their specialties (owner,
+2026-12-09). Core lists general medicine's treatments the same way
+(`core/users/treatment-catalog.ts`, the pair of `specialty-catalog.ts`), and
+`doctorTreatmentsFor` puts module lists first, then core's, prefixing every id AND
+specialty id ("dental:rct" for "dental:endodontist", "general:ecg" for
+"general:cardiologist") exactly as `specialtyCatalog` prefixes the specialties, so
+stored ids never collide and a treatment's specialties always name catalog entries
+(`core/users/doctor-treatments.ts`; PA-CL-9). Unlike the two above these ARE stored
+and searched, so a module never renames an id. No name or synonym may belong to two
+treatments across ALL the lists (`scripts/test-doctor-treatments.ts`).
 `doctorSpecialties` became entries too (2026-12-08, PA-CL-5): `{ id, name, synonyms,
 problems }`, and with core's general medical list
 (`core/users/specialty-catalog.ts`) they form the FIXED list the patient app searches

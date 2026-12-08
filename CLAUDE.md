@@ -414,10 +414,14 @@ are in `.env.example`.
   only, no clinic name, editable). `core/users/national-id.ts` (pure),
   `scripts/test-national-id.ts`.
   **Treatments offered** (owner, 2026-12-08, PA-CL-9, `0162`): chips on the profile,
-  optional — picked from the module's `doctorTreatments` (name + synonyms, English and
-  Urdu; typing "RCT" or "taar" finds the entry) and stored as module-prefixed ids the
-  patient app will search, or typed extras shown but "not searched". Core names no
-  treatment (`core/users/doctor-treatments.ts`, `scripts/test-doctor-treatments.ts`).
+  optional — picked from the module's `doctorTreatments` and core's general-medicine
+  list (name + synonyms, English and Urdu; typing "RCT" or "taar" finds the entry) and
+  stored as prefixed ids the patient app will search ("dental:rct", "general:ecg"), or
+  typed extras shown but "not searched". **They follow the specialties** (owner,
+  2026-12-09): each treatment names its specialties, and the form suggests those of
+  the doctor's chosen specialties (all of them when none is on the list); typing still
+  finds any. `core/users/treatment-catalog.ts`, `core/users/doctor-treatments.ts`,
+  `app/clinic/doctor-specialties-context.tsx`, `scripts/test-doctor-treatments.ts`.
   **Specialty list for search** (PA-CL-5): core's general medical specialties
   (`core/users/specialty-catalog.ts`) + the module's `doctorSpecialties` (now entries
   with synonyms and problems: "dil", "chest pain" → Cardiologist). A doctor's label is

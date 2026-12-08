@@ -16,8 +16,11 @@ import {
   MAX_TREATMENT_EXTRAS,
   MAX_TREATMENTS,
   normalizeTreatmentText,
+  treatmentsForSpecialties,
   type DoctorTreatment,
 } from "@/core/users/doctor-treatments";
+import { specialtyIdsFor } from "@/core/users/specialty-catalog";
+import { useSharedSpecialties } from "@/app/clinic/doctor-specialties-context";
 import {
   EARLIEST_YEAR,
   LANGUAGE_SUGGESTIONS,
@@ -333,6 +336,15 @@ function TreatmentsField({
   defaultIds: readonly string[];
   defaultExtras: readonly string[];
 }) {
+  // Suggested: the treatments of the specialties chosen above (owner, 2026-12-09).
+  // With none chosen, or only ones not on the list ("Sleep Medicine"), every
+  // treatment — the doctor must still be able to pick. Typing matches the WHOLE list,
+  // so a treatment outside the doctor's specialties can still be added.
+  const shared = useSharedSpecialties();
+  const specialtyIds = shared ? specialtyIdsFor(shared.labels, shared.catalog) : [];
+  const forSpecialties = treatmentsForSpecialties(specialtyIds, options);
+  const suggested = forSpecialties.length > 0 ? forSpecialties : options;
+  const following = forSpecialties.length > 0;
   // An id the clinic's list lacks (copied from another specialty's clinic, or a
   // module turned off) cannot be shown by name, so it is left out here and dropped
   // on save.
@@ -373,9 +385,11 @@ function TreatmentsField({
       label="Treatments offered"
       htmlFor="treatment-input"
       hint={
-        options.length > 0
-          ? "Pick from the list so patients can find the doctor by it (“RCT” finds Root canal treatment). Anything else you type shows on the profile but is not searched."
-          : "What the doctor does. Shown on the profile."
+        options.length === 0
+          ? "What the doctor does. Shown on the profile."
+          : following
+            ? "Suggested for the doctor's specialties — type to find any other. Pick from the list so patients can find the doctor by it; anything else you type shows on the profile but is not searched."
+            : "Add a specialty above to see its treatments first. Pick from the list so patients can find the doctor by it; anything else you type shows on the profile but is not searched."
       }
     >
       {ids.length + extras.length > 0 ? (
@@ -419,7 +433,7 @@ function TreatmentsField({
             id="treatment-input"
             value={draft}
             onChange={onChange}
-            suggestions={options
+            suggestions={suggested
               .filter((o) => !ids.includes(o.id))
               .map((o) => ({ value: o.name, label: o.synonyms.join(", ") }))}
             placeholder="e.g. Root canal, braces, implants"

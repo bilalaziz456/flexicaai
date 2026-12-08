@@ -24,7 +24,7 @@ import { getThemeCookie } from "@/core/theme/server";
 import { ThemeToggle } from "@/core/ui/theme-toggle";
 import { MyDoctorProfileForm } from "./doctor-profile-form";
 import { qualificationSuggestions, storedQualifications } from "@/core/users/doctor-profile";
-import { doctorQualificationsFor, doctorTreatmentsFor } from "@/config/modules";
+import { doctorQualificationsFor, doctorTreatmentsFor, specialtyCatalogFor } from "@/config/modules";
 import type { ModuleId } from "@/core/types/module";
 
 function initialsOf(name: string): string {
@@ -62,6 +62,9 @@ export default async function ClinicSettingsPage() {
   const doctorClinic = isDoctor && current.clinicId ? await getClinic(current.clinicId) : null;
   const treatmentOptions = isDoctor
     ? doctorTreatmentsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[])
+    : [];
+  const specialtyCatalog = isDoctor
+    ? specialtyCatalogFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[])
     : [];
   const degreeSuggestions = isDoctor
     ? qualificationSuggestions(doctorQualificationsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[]))
@@ -159,6 +162,8 @@ export default async function ClinicSettingsPage() {
               hasPhoto={Boolean(u.avatarKey)}
               hasNationalId={u.hasNationalId}
               treatmentOptions={treatmentOptions}
+              specialties={u.specialties ?? []}
+              specialtyCatalog={specialtyCatalog}
             />
           </CardContent>
         </Card>

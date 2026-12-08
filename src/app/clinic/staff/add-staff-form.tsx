@@ -11,6 +11,7 @@ import { PasswordInput } from "@/core/ui/password-input";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
+import { DoctorSpecialtiesProvider } from "@/app/clinic/doctor-specialties-context";
 import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 import type { DoctorSpecialty } from "@/core/users/specialty-catalog";
@@ -120,22 +121,25 @@ export function AddStaffForm({
       </div>
 
       {/* Doctors carry their specialties, a working-hours schedule and a daily cap. */}
-      {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} catalog={specialtyCatalog} /> : null}
-      {role === "doctor" ? (
-        <DoctorScheduleFields onValidChange={setScheduleValid} />
-      ) : null}
-      {/* Profile for patients (PA-CL-4). A new account has no photo yet, so the
-          patient app switch waits for the doctor's page. */}
-      {role === "doctor" ? (
-        <DoctorIdentityAndProfile
-          defaultCountry={nationalIdCountry}
-          saved={null}
-          degreeSuggestions={degreeSuggestions}
-          hasPhoto={false}
-          noPhotoHint="After adding the doctor, upload their photo on their page."
-          treatmentOptions={treatmentOptions}
-        />
-      ) : null}
+      {/* Shares the chosen specialties with Treatments offered, which suggests theirs. */}
+<DoctorSpecialtiesProvider initial={[]} catalog={specialtyCatalog}>
+  {role === "doctor" ? <DoctorSpecialtiesField suggestions={specialtyOptions} catalog={specialtyCatalog} /> : null}
+        {role === "doctor" ? (
+          <DoctorScheduleFields onValidChange={setScheduleValid} />
+        ) : null}
+        {/* Profile for patients (PA-CL-4). A new account has no photo yet, so the
+            patient app switch waits for the doctor's page. */}
+        {role === "doctor" ? (
+          <DoctorIdentityAndProfile
+            defaultCountry={nationalIdCountry}
+            saved={null}
+            degreeSuggestions={degreeSuggestions}
+            hasPhoto={false}
+            noPhotoHint="After adding the doctor, upload their photo on their page."
+            treatmentOptions={treatmentOptions}
+          />
+        ) : null}
+</DoctorSpecialtiesProvider>
 
       {/* Permissions — prefilled from the role's defaults, adjustable now. */}
       <div className="space-y-2">

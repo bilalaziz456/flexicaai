@@ -11,6 +11,7 @@ import {
   cleanSpecialty,
 } from "@/core/users/doctor-specialties";
 import { specialtyForLabel, type DoctorSpecialty } from "@/core/users/specialty-catalog";
+import { useSharedSpecialties } from "@/app/clinic/doctor-specialties-context";
 
 /**
  * A doctor's specialties on the add / edit staff forms (owner, 2026-12-04): type or
@@ -36,7 +37,12 @@ export function DoctorSpecialtiesField({
    */
   catalog: readonly DoctorSpecialty[];
 }) {
-  const [chosen, setChosen] = useState<string[]>([...defaultValue]);
+  // Inside a DoctorSpecialtiesProvider the chips are shared, so Treatments offered
+  // can follow them; on its own the field keeps them itself.
+  const shared = useSharedSpecialties();
+  const [ownChosen, setOwnChosen] = useState<string[]>([...defaultValue]);
+  const chosen = shared ? shared.labels : ownChosen;
+  const setChosen = shared ? shared.setLabels : setOwnChosen;
   const [draft, setDraft] = useState("");
   const full = chosen.length >= MAX_DOCTOR_SPECIALTIES;
   const has = (s: string) => chosen.some((c) => c.toLowerCase() === s.toLowerCase());

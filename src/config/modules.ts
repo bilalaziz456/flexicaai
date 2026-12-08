@@ -10,6 +10,7 @@ import type {
 import { dentalModule } from "@/modules/dental/config";
 import type { VocabularyRow } from "@/core/db/vocabulary-seed";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
+import { GENERAL_DOCTOR_TREATMENTS } from "@/core/users/treatment-catalog";
 import { specialtyCatalog, type DoctorSpecialty } from "@/core/users/specialty-catalog";
 
 /**
@@ -240,12 +241,24 @@ export function doctorQualificationsFor(modulesEnabled: readonly ModuleId[]): st
 }
 
 /**
- * Treatments the clinic's enabled modules list for a doctor's profile (PA-CL-9), with
- * ids prefixed by the module ("dental:rct") so two specialties' lists can never
- * collide in what a doctor has stored.
+ * Treatments a doctor of this clinic may list (PA-CL-9): each enabled module's
+ * ("dental:rct"), then core's general medicine ("general:ecg"). Ids AND specialty
+ * ids take the prefix `specialtyCatalog` gives the specialties ("general:cardiologist",
+ * "dental:endodontist"), so a treatment's specialties name entries of that catalog
+ * and two lists can never collide in what a doctor has stored.
  */
 export function doctorTreatmentsFor(modulesEnabled: readonly ModuleId[]): DoctorTreatment[] {
-  return loadModules(modulesEnabled).flatMap((m) =>
-    (m.doctorTreatments ?? []).map((t) => ({ ...t, id: `${m.id}:${t.id}` })),
-  );
+  const prefixed = (prefix: string, t: DoctorTreatment): DoctorTreatment => ({
+    ...t,
+    id: `${prefix}:${t.id}`,
+    specialties: t.specialties.map((s) => `${prefix}:${s}`),
+  });
+  // The clinic's own specialty first, as in `specialtyCatalog`: with no specialty
+  // chosen yet, a dental clinic's form opens on dental treatments.
+  return [
+    ...loadModules(modulesEnabled).flatMap((m) =>
+      (m.doctorTreatments ?? []).map((t) => prefixed(m.id, t)),
+    ),
+    ...GENERAL_DOCTOR_TREATMENTS.map((t) => prefixed("general", t)),
+  ];
 }

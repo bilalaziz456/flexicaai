@@ -21,6 +21,7 @@ import { Label } from "@/core/ui/label";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
+import { DoctorSpecialtiesProvider } from "@/app/clinic/doctor-specialties-context";
 import { type DoctorProfileDefaults } from "@/app/clinic/doctor-profile-fields";
 import { DoctorIdentityAndProfile } from "@/app/clinic/national-id-field";
 import type { DoctorTreatment } from "@/core/users/doctor-treatments";
@@ -124,37 +125,40 @@ export function EditStaffForm({
         </div>
       </div>
 
-      {isDoctor ? (
-        <DoctorSpecialtiesField defaultValue={specialties} suggestions={specialtyOptions} catalog={specialtyCatalog} />
-      ) : null}
+      {/* Shares the chosen specialties with Treatments offered, which suggests theirs. */}
+<DoctorSpecialtiesProvider initial={specialties} catalog={specialtyCatalog}>
+  {isDoctor ? (
+          <DoctorSpecialtiesField defaultValue={specialties} suggestions={specialtyOptions} catalog={specialtyCatalog} />
+        ) : null}
 
-      {isDoctor ? (
-        <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-medium">Schedule &amp; fees</p>
-          <DoctorScheduleFields
-            defaultAvailability={availability}
-            defaultLimit={dailyLimit}
-            defaultFee={fee}
-            defaultFlexible={flexibleHours}
-            onValidChange={setScheduleValid}
+        {isDoctor ? (
+          <div className="space-y-3 border-t pt-4">
+            <p className="text-sm font-medium">Schedule &amp; fees</p>
+            <DoctorScheduleFields
+              defaultAvailability={availability}
+              defaultLimit={dailyLimit}
+              defaultFee={fee}
+              defaultFlexible={flexibleHours}
+              onValidChange={setScheduleValid}
+            />
+          </div>
+        ) : null}
+
+        {isDoctor ? (
+          // Keyed by the saved number: once a save stores a new one, the box empties
+          // and shows the masked form instead of keeping the number on screen.
+          <DoctorIdentityAndProfile
+            key={savedNationalId ?? "none"}
+            defaultCountry={nationalIdCountry}
+            saved={savedNationalId}
+            profile={profile}
+            degreeSuggestions={degreeSuggestions}
+            hasPhoto={hasPhoto}
+            noPhotoHint="Upload it in Photo above."
+            treatmentOptions={treatmentOptions}
           />
-        </div>
-      ) : null}
-
-      {isDoctor ? (
-        // Keyed by the saved number: once a save stores a new one, the box empties
-        // and shows the masked form instead of keeping the number on screen.
-        <DoctorIdentityAndProfile
-          key={savedNationalId ?? "none"}
-          defaultCountry={nationalIdCountry}
-          saved={savedNationalId}
-          profile={profile}
-          degreeSuggestions={degreeSuggestions}
-          hasPhoto={hasPhoto}
-          noPhotoHint="Upload it in Photo above."
-          treatmentOptions={treatmentOptions}
-        />
-      ) : null}
+        ) : null}
+</DoctorSpecialtiesProvider>
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || (isDoctor && !scheduleValid)}>

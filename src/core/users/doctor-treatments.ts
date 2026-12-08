@@ -2,9 +2,10 @@
  * Treatments a doctor offers (PA-CL-9, Plan §2.11) — chips on the doctor's profile
  * for patients, and what the patient app searches ("RCT" finds Root canal).
  *
- * PURE and specialty-agnostic: the LIST comes from the clinic's modules
- * (`ModuleDefinition.doctorTreatments`, aggregated with module-prefixed ids by
- * `config/modules.ts#doctorTreatmentsFor`) and is handed in. A doctor stores list
+ * PURE and specialty-agnostic: the LIST is core's general medicine
+ * (`treatment-catalog.ts`) plus the clinic's modules' (`ModuleDefinition.doctorTreatments`,
+ * module-prefixed), put together by `config/modules.ts#doctorTreatmentsFor` and
+ * handed in. Each treatment names its specialties, so the form can follow them. A doctor stores list
  * ids, plus free-text extras for what the list lacks — shown on the profile but not
  * searched until someone adds them to the list.
  */
@@ -18,6 +19,13 @@ export type DoctorTreatment = {
   name: string;
   /** Other ways people ask for it, English and Urdu: "RCT", "nerve treatment". */
   synonyms: readonly string[];
+  /**
+   * The specialties that offer it — ids from the specialty catalog
+   * (`specialty-catalog.ts`; a module's unprefixed, the registry prefixes them like
+   * the treatment's own id). The staff form suggests a doctor the treatments of
+   * their specialties; any treatment can still be typed.
+   */
+  specialties: readonly string[];
 };
 
 export const MAX_TREATMENTS = 40;
@@ -33,6 +41,20 @@ export function findTreatment(
   list: readonly DoctorTreatment[],
 ): DoctorTreatment | undefined {
   return findTermEntry(text, list);
+}
+
+/**
+ * The treatments the doctor's specialties offer, in list order — what the staff form
+ * suggests (owner, 2026-12-09). Empty when no specialty id is given or none of them
+ * has treatments; the form then offers the whole list instead.
+ */
+export function treatmentsForSpecialties(
+  specialtyIds: readonly string[],
+  list: readonly DoctorTreatment[],
+): DoctorTreatment[] {
+  if (specialtyIds.length === 0) return [];
+  const want = new Set(specialtyIds);
+  return list.filter((t) => t.specialties.some((s) => want.has(s)));
 }
 
 /** What a patient's search finds (core/lib/term-search.ts). */
