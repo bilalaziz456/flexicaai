@@ -132,8 +132,7 @@ export async function setMyAvatarKey(
     .limit(1);
   await db
     .update(users)
-    // No picture → not listed in the patient app, which needs one (PA-CL-4).
-    .set({ avatarKey: key, ...(key === null ? { showInPatientApp: false } : {}), updatedAt: new Date() })
+    .set({ avatarKey: key, updatedAt: new Date() })
     .where(eq(users.id, userId));
   return prev?.avatarKey ?? null;
 }

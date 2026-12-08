@@ -405,8 +405,9 @@ are in `.env.example`.
   **Patient app page** (owner, 2026-12-09, `0164`): WHETHER the clinic and each doctor
   are listed in the patient app is no longer a tick on the profile — it is
   `/clinic/patient-app`, a clinic switch (`clinics.show_in_patient_app`) and one switch
-  per doctor, each doctor saying what they still need (specialty, degree, practising
-  since, CNIC, photo; a doctor is switched on only when complete). **ACL `patient_app`**
+  per doctor. A doctor can be switched on whatever their profile has — the app shows
+  what is there (owner, 2026-12-09); the row only notes what is missing (specialty,
+  degree, practising since, CNIC, photo). **ACL `patient_app`**
   (view/edit) — clinic admin by default, grantable per person. The super admin or the
   clinic's account manager sets the same switches on the clinic's admin page
   (`clinics:edit` + `managesClinic`). One shared `core/ui/patient-app-manager.tsx`;

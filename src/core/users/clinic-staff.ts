@@ -468,7 +468,7 @@ export async function setClinicStaffAvatarKey(
     if (!prev) return undefined;
     await tx
       .update(users)
-      .set({ avatarKey: key, ...(key === null ? { showInPatientApp: false } : {}), updatedAt: new Date() })
+      .set({ avatarKey: key, updatedAt: new Date() })
       .where(byClinic(users.clinicId, clinicId, eq(users.id, userId)));
     return prev.avatarKey;
   });

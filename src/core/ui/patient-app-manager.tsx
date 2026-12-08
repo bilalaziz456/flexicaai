@@ -12,8 +12,8 @@ type Result = { ok: true } | { error: string };
 
 /**
  * Who this clinic shows in the FlexicaAI patient app (owner, 2026-12-09): the clinic's
- * own switch, then each doctor's, with what a doctor still needs before they can be
- * switched on. One component for both sides — the clinic's Patient app page and the
+ * own switch, then each doctor's, noting what a doctor's profile lacks (shown anyway —
+ * the app displays what is there). One component for both sides — the clinic's Patient app page and the
  * clinic's page in /admin — each handing in its own actions, which re-check who may.
  *
  * A doctor is listed only when the clinic is too; the rows say so rather than hiding
@@ -75,7 +75,7 @@ export function PatientAppManager({
         <CardTitle>Patient app</CardTitle>
         <CardDescription>
           Whether patients can find this clinic and its doctors in the FlexicaAI patient app. A doctor
-          appears only when the clinic does, and needs a complete profile first.
+          appears only when the clinic does, with whatever their profile has.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -105,7 +105,6 @@ export function PatientAppManager({
             <ul className="divide-y rounded-lg border">
               {listing.doctors.map((d) => {
                 const name = displayStaffName(d.prefix, d.fullName, d.username);
-                const ready = d.missing.length === 0;
                 const on = Boolean(shown[d.id]);
                 return (
                   <li key={d.id} className="flex items-start justify-between gap-4 p-3">
@@ -120,19 +119,23 @@ export function PatientAppManager({
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {!ready
-                          ? `Needs ${d.missing.join(", ")} first.`
-                          : on
-                            ? clinicShown
-                              ? `Shown${d.specialties.length > 0 ? ` · ${d.specialties.join(", ")}` : ""}`
-                              : "On — appears once the clinic is shown."
-                            : d.specialties.join(", ") || "Ready to show."}
+                        {on
+                          ? clinicShown
+                            ? "Shown"
+                            : "On — appears once the clinic is shown."
+                          : "Hidden"}
+                        {d.specialties.length > 0 ? ` · ${d.specialties.join(", ")}` : ""}
                       </p>
+                      {/* Not a block (owner, 2026-12-09): the app shows what the
+                          profile has, so this only says what it will be missing. */}
+                      {d.missing.length > 0 ? (
+                        <p className="text-xs text-warning-text">Profile is missing {d.missing.join(", ")}.</p>
+                      ) : null}
                     </div>
                     <Switch
-                      checked={on && ready}
+                      checked={on}
                       onCheckedChange={(next) => toggleDoctor(d.id, name, next)}
-                      disabled={!canEdit || pending || (!ready && !on)}
+                      disabled={!canEdit || pending}
                       aria-label={`Show ${name} in the patient app`}
                       className="mt-0.5"
                     />

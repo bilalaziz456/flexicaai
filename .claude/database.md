@@ -182,11 +182,9 @@ experience, which `experienceYears` works out when shown; `registration_body` +
 `registration_number` text (both or neither, optional, shown to patients as typed —
 no FlexicaAI check); `about` text (≤300); `languages` text[] not null default `{}`;
 `show_in_patient_app` bool not null default false — set ONLY on the Patient app page
-(`core/clinics/patient-app.ts`, 2026-12-09; the profile forms no longer write it), and
-only ever true when specialty, the national id,
-a degree, practising since and a picture (`avatar_key`, the doctor's account picture
-— one picture, not two) are all there (`missingForPatientApp`), and removing the
-picture turns it off. Degree and practising since are required for a doctor on Add
+(`core/clinics/patient-app.ts`, 2026-12-09; the profile forms no longer write it), with
+any profile: the app shows what the profile has, and removing the picture leaves it as
+it is. Degree and practising since are required for a doctor on Add
 AND Edit (form and server); the columns stay nullable / empty because doctors saved
 before `0160` have none ("Profile incomplete" on the team list). **National identity
 number** (`0161`, 2026-12-08, PA-CL-11): `national_id_country` (ISO code: PK, AE, SA,

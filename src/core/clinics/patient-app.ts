@@ -17,10 +17,10 @@ import { clinicHasFeature } from "@/core/lib/features";
  * doctor's tick that used to sit on the staff form is gone — the form no longer
  * writes it, so editing a doctor's profile never lists or unlists them.
  *
- * A doctor is switched on only with a complete profile (`missingForPatientApp`:
- * specialty, degree, practising since, national identity number, photo); removing the
- * photo switches them off (`setStaffAvatarKey`). Callers authorise; this module only
- * scopes by clinic.
+ * A doctor can be switched on with any profile (owner, 2026-12-09: "we will display
+ * the data according to what is mentioned"); `missingForPatientApp` only tells the
+ * clinic what the listing will lack. Callers authorise; this module only scopes by
+ * clinic.
  *
  * Above both sits the clinic's `patient_app` FEATURE, which the super admin or the
  * account manager turns on (owner, 2026-12-09). Without it nobody is listed — the
@@ -91,9 +91,9 @@ export async function getPatientAppListing(clinicId: string): Promise<PatientApp
         fullName: r.fullName,
         username: r.username,
         specialties,
-        // A doctor whose profile has since become incomplete is not listed, whatever
-        // the stored flag says.
-        shown: r.shown && missing.length === 0,
+        // Listed whatever the profile has (owner, 2026-12-09): the app shows what is
+        // there. `missing` only tells the clinic what it will lack.
+        shown: r.shown,
         missing,
       };
     }),
@@ -117,11 +117,7 @@ export async function setClinicInPatientApp(
   return { ok: true };
 }
 
-/**
- * Turn one of the clinic's doctors on or off. Turning ON is refused while the profile
- * lacks anything the app shows, and says what — the page disables the switch, but a
- * stale page must not list an incomplete doctor.
- */
+/** Turn one of the clinic's doctors on or off, complete profile or not. */
 export async function setDoctorInPatientApp(
   clinicId: string,
   doctorId: string,
@@ -131,9 +127,6 @@ export async function setDoctorInPatientApp(
   const doctor = listing?.doctors.find((d) => d.id === doctorId);
   if (!listing?.enabled) return { error: NOT_ENABLED };
   if (!doctor) return { error: "Doctor not found." };
-  if (shown && doctor.missing.length > 0) {
-    return { error: `Add ${doctor.missing.join(", ")} on the doctor's page first.` };
-  }
   await db
     .update(users)
     .set({ showInPatientApp: shown, updatedAt: new Date() })
