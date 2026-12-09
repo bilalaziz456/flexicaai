@@ -5,7 +5,12 @@ import { PageHeader } from "@/core/ui/page-header";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/card";
 import { formatDateTime12h } from "@/core/lib/date-time";
+import { Pagination } from "@/core/ui/pagination";
+import { pageOffset, parsePage, parsePageSize } from "@/core/lib/pagination";
 import { ConfirmDetailsForm } from "./confirm-details-form";
+
+/** Each doctor is a whole card, so fewer per page than a table row list. */
+const SIZE_OPTIONS = [10, 20, 50] as const;
 
 /**
  * Doctor details (PA-CL-11, owner 2026-12-10): one doctor — one national identity
@@ -15,10 +20,34 @@ import { ConfirmDetailsForm } from "./confirm-details-form";
  * `doctors:view`; an account manager sees only doctors at their own clinics, and
  * another manager's clinic is not named to them.
  */
-export default async function DoctorDetailsPage() {
+export default async function DoctorDetailsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; size?: string }>;
+}) {
   const admin = await requireAdminCapability("doctors:view");
-  const mismatches = await listDoctorMismatches({ assignedTo: canManageTeam(admin) ? null : admin.id });
+  const sp = await searchParams;
+  const all = await listDoctorMismatches({ assignedTo: canManageTeam(admin) ? null : admin.id });
   const canEdit = canAdmin(admin, "doctors:edit");
+  // Paged after grouping: the groups are built from every linked doctor in memory
+  // (a doctor is one card however many clinics), so a SQL page would split them.
+  // A page past the end (after a save shortened the list) falls back to the last.
+  const size = parsePageSize(sp.size, SIZE_OPTIONS);
+  const lastPage = Math.max(1, Math.ceil(all.length / size));
+  const page = Math.min(parsePage(sp.page), lastPage);
+  const mismatches = all.slice(pageOffset(page, size), pageOffset(page, size) + size);
+  const pager =
+    all.length > SIZE_OPTIONS[0] ? (
+      <Pagination
+        page={page}
+        pageSize={size}
+        total={all.length}
+        basePath="/admin/doctors"
+        searchParams={sp}
+        unit="doctor"
+        sizeOptions={[...SIZE_OPTIONS]}
+      />
+    ) : null;
 
   return (
     <div className="space-y-6">
@@ -36,7 +65,9 @@ export default async function DoctorDetailsPage() {
           </CardContent>
         </Card>
       ) : (
-        mismatches.map((m) => (
+        <>
+        {pager}
+        {mismatches.map((m) => (
           <Card key={m.groupId}>
             <CardHeader>
               <CardTitle>{m.doctorName}</CardTitle>
@@ -60,7 +91,9 @@ export default async function DoctorDetailsPage() {
               />
             </CardContent>
           </Card>
-        ))
+        ))}
+        {pager}
+        </>
       )}
     </div>
   );
