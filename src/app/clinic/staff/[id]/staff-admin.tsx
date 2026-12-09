@@ -139,6 +139,7 @@ export function EditStaffForm({
             profile={profile}
             degreeSuggestions={degreeSuggestions}
             treatmentOptions={treatmentOptions}
+            conflict={state.profileConflict}
             between={
               <DoctorScheduleFields
                 folded

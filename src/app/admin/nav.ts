@@ -5,6 +5,7 @@ import {
   Megaphone,
   Pill,
   Receipt,
+  Stethoscope,
   ScrollText,
   ShieldCheck,
   Trash2,
@@ -34,6 +35,7 @@ export const ADMIN_NAV: PanelNav = {
     { href: "/admin/logs", label: "Activity log", Icon: ScrollText },
     { href: "/admin/announcements", label: "Announcements", Icon: Megaphone, cap: "announcements:view" },
     { href: "/admin/medicines", label: "Medicines", Icon: Pill, cap: "medicines:view" },
+    { href: "/admin/doctors", label: "Doctor details", Icon: Stethoscope, cap: "doctors:view" },
     { href: "/admin/team", label: "Team", Icon: Users, cap: "team:view" },
     {
       group: "Company finance",

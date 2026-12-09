@@ -1,5 +1,12 @@
 "use server";
 
+import {
+  PROFILE_CONFLICT_MESSAGE,
+  personFactDifferences,
+  theirValuesFor,
+  type PersonFacts,
+  type ProfileConflict,
+} from "@/core/users/doctor-profile-match";
 import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
 import {
   parseDoctorProfile,
@@ -36,6 +43,7 @@ import {
   assertNotLastAdmin,
   createClinicStaff,
   findDoctorProfileElsewhere,
+  getDoctorNationalIdHash,
   findEditableStaff,
   getClinicStaffMember,
   resetClinicStaffPassword,
@@ -62,7 +70,42 @@ import { sanitizePermissions } from "@/core/auth/permissions";
 import { getDoctorActivity, type DoctorActivity } from "@/core/users/doctor-activity";
 import { resolveActivityRange } from "@/core/users/activity-range";
 
-export type ClinicActionState = { error?: string; saved?: boolean };
+export type ClinicActionState = { error?: string; saved?: boolean; profileConflict?: ProfileConflict };
+
+/**
+ * PA-CL-11 (owner, 2026-12-10): a doctor's PERSON facts (practising since,
+ * qualifications, registration, About, languages) should be the same at every clinic
+ * he works at. Before saving, compare with his most recently saved copy elsewhere and,
+ * when they differ, send the differences back instead of saving — unless the form
+ * says "keep mine" (`profileCheck=keep`). Never names the other clinic. Specialties
+ * and treatments are never compared: they may honestly differ per clinic.
+ */
+async function profileConflictFor(
+  clinicId: string,
+  values: DoctorProfileValues,
+  nationalIdHash: string | null,
+  formData: FormData,
+): Promise<ClinicActionState | null> {
+  if (!nationalIdHash || formData.get("profileCheck") === "keep") return null;
+  const other = await findDoctorProfileElsewhere(clinicId, nationalIdHash);
+  if (!other) return null;
+  const theirs: PersonFacts = {
+    fullName: null,
+    qualifications: storedQualifications(other.qualifications),
+    practisingSinceYear: other.practisingSinceYear,
+    practisingSinceMonth: other.practisingSinceMonth,
+    registrationBody: other.registrationBody,
+    registrationNumber: other.registrationNumber,
+    about: other.about,
+    languages: other.languages,
+  };
+  const differences = personFactDifferences({ ...values, fullName: null }, theirs);
+  if (differences.length === 0) return null;
+  return {
+    error: PROFILE_CONFLICT_MESSAGE,
+    profileConflict: { differences, posted: values, useTheirs: theirValuesFor(differences, theirs) },
+  };
+}
 
 /** Drizzle-friendly mutable copy of the manageable-staff role list. */
 
@@ -312,6 +355,8 @@ export async function createStaff(
     const id = nationalIdFromForm(formData, false);
     if ("error" in id) return { error: id.error };
     nationalId = id.stored ?? undefined;
+    const conflict = await profileConflictFor(clinicId, profile, nationalId?.nationalIdHash ?? null, formData);
+    if (conflict) return conflict;
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -521,6 +566,13 @@ export async function updateStaffProfile(
     const id = nationalIdFromForm(formData, Boolean(record?.hasNationalId));
     if ("error" in id) return { error: id.error };
     nationalIdChanged = id.stored !== null;
+    const conflict = await profileConflictFor(
+      clinicId,
+      profile.values,
+      id.stored?.nationalIdHash ?? (await getDoctorNationalIdHash(clinicId, userId)),
+      formData,
+    );
+    if (conflict) return conflict;
     scheduleValues = {
       availability: schedule.availability,
       flexibleHours: schedule.flexibleHours,
@@ -948,6 +1000,13 @@ export async function updateMyDoctorProfile(
 
   const profile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(user.clinicId));
   if ("error" in profile) return { error: profile.error };
+  const conflict = await profileConflictFor(
+    user.clinicId,
+    profile.values,
+    await getDoctorNationalIdHash(user.clinicId, user.id),
+    formData,
+  );
+  if (conflict) return conflict;
   const saved = await updateMyDoctorProfileRecord(user.id, user.clinicId, profile.values);
   if (!saved) return { error: "Only a doctor has a profile for patients." };
 

@@ -134,6 +134,7 @@ export function AddStaffForm({
             degreeSuggestions={degreeSuggestions}
             treatmentOptions={treatmentOptions}
             between={<DoctorScheduleFields folded onValidChange={setScheduleValid} />}
+            conflict={state.profileConflict}
           />
         ) : null}
 </DoctorSpecialtiesProvider>

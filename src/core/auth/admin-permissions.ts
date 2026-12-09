@@ -51,6 +51,10 @@ export const ADMIN_RESOURCES: PermResource[] = [
   // Migration 0132 gave it to every member who held all the rest, or adding it would
   // have quietly demoted each full super admin to "custom" (canManageTeam).
   { id: "medicines", label: "Medicines", actions: ["view", "create", "edit", "delete"] },
+  // Doctors whose clinics' copies of their profile disagree (PA-CL-11, owner
+  // 2026-12-10). An account manager sees only those touching their clinics.
+  // Migration 0165 gave it to everyone holding clinics:edit, full admins included.
+  { id: "doctors", label: "Doctor details", actions: ["view"] },
 ];
 
 export const ADMIN_CAPABILITY_IDS: string[] = ADMIN_RESOURCES.flatMap((r) =>
@@ -82,10 +86,11 @@ export const ADMIN_SUBROLE_PRESETS: Record<AssignableSubRole, string[]> = {
     "impersonate:view", "metrics:view",
     "fees:view", "fees:create",
     "account:view", "account:edit",
+    "doctors:view",
   ],
   // Sales: onboard + manage clinics, see the numbers + which clinics are overdue
   // (read-only billing) — no record payments, impersonate, delete or purge.
-  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit"],
+  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit", "doctors:view"],
   // Billing: full clinic billing (view/record/price/void) + issue/void subscription
   // invoices (the document side of the same bill-a-clinic cycle) + clinics + metrics.
   // NOT the P&L / serving cost / opex (owner-level "what WE earn/spend").

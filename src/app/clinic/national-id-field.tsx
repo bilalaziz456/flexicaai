@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Copy } from "lucide-react";
+import { ProfileConflictCard } from "@/app/clinic/profile-conflict-card";
+import type { ProfileConflict } from "@/core/users/doctor-profile-match";
 import { Button } from "@/core/ui/button";
 import { Field } from "@/core/ui/field";
 import { Input } from "@/core/ui/input";
@@ -37,6 +39,7 @@ export function DoctorIdentityAndProfile({
   degreeSuggestions,
   treatmentOptions,
   between,
+  conflict,
 }: {
   defaultCountry: string;
   /** "Pakistan CNIC 35202-*****67-1" when a number is saved; null otherwise. */
@@ -46,6 +49,8 @@ export function DoctorIdentityAndProfile({
   treatmentOptions: readonly DoctorTreatment[];
   /** Rendered between the number and the profile (the form's Hours & fee). */
   between?: ReactNode;
+  /** The last save was held back: the doctor's profile elsewhere differs (PA-CL-11). */
+  conflict?: ProfileConflict;
 }) {
   // Only an offered country can be picked; a clinic in a country not offered yet
   // starts on Pakistan rather than on a value the list does not have.
@@ -65,6 +70,9 @@ export function DoctorIdentityAndProfile({
   const [profileDefaults, setProfileDefaults] = useState(profile);
   const [profileKey, setProfileKey] = useState(0);
   const [copied, setCopied] = useState(false);
+  // The conflict the person has already answered with "use theirs" — hidden until a
+  // later save brings a new one (a new state object).
+  const [handled, setHandled] = useState<ProfileConflict | null>(null);
 
   const doc = nationalIdCountry(country);
   const parsed = parseNationalId(country, number);
@@ -175,6 +183,17 @@ export function DoctorIdentityAndProfile({
       </div>
 
       {between}
+
+      {conflict && conflict !== handled ? (
+        <ProfileConflictCard
+          conflict={conflict}
+          onUseTheirs={() => {
+            setProfileDefaults({ ...conflict.posted, ...conflict.useTheirs });
+            setProfileKey((k) => k + 1);
+            setHandled(conflict);
+          }}
+        />
+      ) : null}
 
       <DoctorProfileFields
         key={profileKey}

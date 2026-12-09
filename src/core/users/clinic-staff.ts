@@ -383,6 +383,19 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
 }
 
 /**
+ * A doctor's stored national-ID link (the HMAC, never the number) — what finds the
+ * same doctor at another clinic. Server-only; never sent to a browser.
+ */
+export async function getDoctorNationalIdHash(clinicId: string, userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ hash: users.nationalIdHash })
+    .from(users)
+    .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), eq(users.id, userId)))
+    .limit(1);
+  return row?.hash ?? null;
+}
+
+/**
  * The same doctor's profile for patients at ANOTHER clinic, found by national
  * identity number — what "Copy profile" offers a clinic adding a doctor who is
  * already on FlexicaAI (PA-CL-11, owner 2026-12-08).

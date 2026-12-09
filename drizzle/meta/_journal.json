@@ -1156,6 +1156,13 @@
       "when": 1796762679231,
       "tag": "0164_clinic_patient_app",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1796848408270,
+      "tag": "0165_doctor_details_capability",
+      "breakpoints": true
     }
   ]
 }
