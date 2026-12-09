@@ -53,8 +53,10 @@ export const ADMIN_RESOURCES: PermResource[] = [
   { id: "medicines", label: "Medicines", actions: ["view", "create", "edit", "delete"] },
   // Doctors whose clinics' copies of their profile disagree (PA-CL-11, owner
   // 2026-12-10). An account manager sees only those touching their clinics.
-  // Migration 0165 gave it to everyone holding clinics:edit, full admins included.
-  { id: "doctors", label: "Doctor details", actions: ["view"] },
+  // edit = confirm the right value and write it to every clinic's copy. Migrations
+  // 0165 (view) and 0166 (edit) gave both to everyone holding clinics:edit, full
+  // admins included.
+  { id: "doctors", label: "Doctor details", actions: ["view", "edit"] },
 ];
 
 export const ADMIN_CAPABILITY_IDS: string[] = ADMIN_RESOURCES.flatMap((r) =>
@@ -86,11 +88,11 @@ export const ADMIN_SUBROLE_PRESETS: Record<AssignableSubRole, string[]> = {
     "impersonate:view", "metrics:view",
     "fees:view", "fees:create",
     "account:view", "account:edit",
-    "doctors:view",
+    "doctors:view", "doctors:edit",
   ],
   // Sales: onboard + manage clinics, see the numbers + which clinics are overdue
   // (read-only billing) — no record payments, impersonate, delete or purge.
-  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit", "doctors:view"],
+  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit", "doctors:view", "doctors:edit"],
   // Billing: full clinic billing (view/record/price/void) + issue/void subscription
   // invoices (the document side of the same bill-a-clinic cycle) + clinics + metrics.
   // NOT the P&L / serving cost / opex (owner-level "what WE earn/spend").

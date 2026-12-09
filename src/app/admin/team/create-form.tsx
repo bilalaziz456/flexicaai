@@ -1,7 +1,9 @@
 "use client";
 
 import { ActionForm } from "@/core/ui/action-form";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { PermissionMatrix } from "@/core/ui/permission-matrix";
+import { ADMIN_RESOURCES, ADMIN_SUBROLE_PRESETS, type AssignableSubRole } from "@/core/auth/admin-permissions";
 import { createSuperAdminAction, type TeamActionState } from "./actions";
 import { SelectField } from "@/core/ui/select-field";
 import { Button } from "@/core/ui/button";
@@ -18,6 +20,11 @@ export function CreateSuperAdminForm() {
     {},
   );
   const formRef = useRef<HTMLFormElement>(null);
+  // Permissions start from the sub-role's preset and follow it when it changes; they
+  // can be adjusted before the member is added (owner, 2026-12-10) — Doctor details
+  // and every other capability, without a trip to the member's page afterwards.
+  const [subRole, setSubRole] = useState<AssignableSubRole>("support");
+  const [granted, setGranted] = useState<Set<string>>(() => new Set(ADMIN_SUBROLE_PRESETS.support));
   useEffect(() => {
     if (state.saved) formRef.current?.reset();
   }, [state.saved]);
@@ -53,12 +60,24 @@ export function CreateSuperAdminForm() {
           <SelectField
             id="subRole"
             name="subRole"
-            defaultValue="support"
+            value={subRole}
+            onValueChange={(v: AssignableSubRole) => {
+              setSubRole(v);
+              setGranted(new Set(ADMIN_SUBROLE_PRESETS[v]));
+            }}
             options={[{ value: "super_admin", label: "Super admin: full access" }, { value: "support", label: "Support: clinics, impersonate, announcements" }, { value: "sales", label: "Sales: add & manage clinics" }, { value: "billing", label: "Billing: record payments" }]}
             ariaLabel="subRole"
             className="h-8 w-full"
           />
         </div>
+      </div>
+      <div className="space-y-2">
+        <Label>Permissions</Label>
+        <p className="text-xs text-muted-foreground">
+          Starts from the sub-role. Tick or untick to adjust; View is required for the others.
+        </p>
+        <input type="hidden" name="permsFromGrid" value="1" />
+        <PermissionMatrix resources={ADMIN_RESOURCES} granted={granted} onChange={setGranted} />
       </div>
       {state.error ? <p className="text-sm text-destructive" role="alert">{state.error}</p> : null}
       <Button type="submit" disabled={pending}>{pending ? "Adding…" : "Add team member"}</Button>

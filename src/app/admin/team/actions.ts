@@ -106,8 +106,17 @@ export async function createSuperAdminAction(
   });
   if (!parsed.success) return { error: zodErrorMessage(parsed.error) };
 
+  // The grid on the form starts from the sub-role's preset and may be adjusted
+  // before saving (owner, 2026-12-10); a post without it gets the preset.
+  const posted = formData.getAll("perm").map(String);
+  const permissions =
+    formData.get("permsFromGrid") === "1"
+      ? sanitizeAdminCapabilities(posted)
+      : permsForSubRole(parsed.data.subRole);
+  if (permissions.length === 0) return { error: "Give the team member at least one permission." };
+
   // Can't create someone with more access than you have (no escalation).
-  if (!canGrantAdminCapabilities(actor, permsForSubRole(parsed.data.subRole))) {
+  if (!canGrantAdminCapabilities(actor, permissions)) {
     return { error: "You can only create a member with capabilities you have yourself." };
   }
 
@@ -118,7 +127,7 @@ export async function createSuperAdminAction(
       passwordHash,
       fullName: parsed.data.fullName,
       phone: parsed.data.phone,
-      permissions: permsForSubRole(parsed.data.subRole),
+      permissions,
     });
   } catch (e) {
     // Assumed to be a unique-violation, and nearly always is — but a connection or

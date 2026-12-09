@@ -75,7 +75,7 @@ export type ClinicActionState = { error?: string; saved?: boolean; profileConfli
 /**
  * PA-CL-11 (owner, 2026-12-10): a doctor's PERSON facts (practising since,
  * qualifications, registration, About, languages) should be the same at every clinic
- * he works at. Before saving, compare with his most recently saved copy elsewhere and,
+ * they work at. Before saving, compare with their most recently saved copy elsewhere and,
  * when they differ, send the differences back instead of saving — unless the form
  * says "keep mine" (`profileCheck=keep`). Never names the other clinic. Specialties
  * and treatments are never compared: they may honestly differ per clinic.

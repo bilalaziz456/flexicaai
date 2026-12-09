@@ -424,15 +424,17 @@ are in `.env.example`.
   masked form; never shown in full again, never to patients, never logged. It links
   one doctor across clinics; the same number twice in one clinic is refused. Typing
   one an active doctor elsewhere has offers **Copy profile** (public profile fields
-  only, no clinic name, editable). **One doctor, several clinics** (owner, 2026-12-10): his
-  PERSON facts (practising since, qualifications, registration, About, languages)
-  should match everywhere — a save that differs from his newest copy elsewhere is held
-  back with the differences side by side ("Use the other clinic's details" / "Keep
-  these and save", the other clinic never named); the patient app shows the most
-  recently saved; `/admin/doctors` (admin ACL `doctors:view`, `0165`; account managers
-  see their own clinics) lists the doctors whose copies still disagree. Specialties and
-  treatments may differ per clinic: each clinic's row shows its own, the heading and
-  search all of them. Rules: `core/users/doctor-profile-match.ts` (pure),
+  only, no clinic name, editable). **One doctor, several clinics** (owner, 2026-12-10): the
+  doctor's PERSON facts (practising since, qualifications, registration, About,
+  languages) should match everywhere — a save that differs from their newest copy
+  elsewhere is held back with the differences side by side ("Use the other clinic's
+  details" / "Keep these and save", the other clinic never named); the patient app shows
+  the most recently saved; `/admin/doctors` (admin ACL `doctors:view` / `:edit`,
+  `0165`/`0166`; account managers see their own clinics) shows every clinic's value of
+  each differing detail, and the super admin or account manager ticks the right one and
+  **saves it for every clinic**. Specialties and treatments may differ per clinic: each
+  clinic's row shows its own, the heading and search all of them. Rules:
+  `core/users/doctor-profile-match.ts` (pure), `core/admin/doctor-mismatches.ts`,
   `scripts/test-doctor-profile-match.ts`. `core/users/national-id.ts` (pure),
   `scripts/test-national-id.ts`.
   **Treatments offered** (owner, 2026-12-08, PA-CL-9, `0162`): chips on the profile,

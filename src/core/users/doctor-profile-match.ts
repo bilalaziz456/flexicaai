@@ -141,6 +141,55 @@ export function personFactDifferences(
   return out;
 }
 
+export const FACT_FIELDS: readonly FactField[] = [
+  "name", "practisingSince", "qualifications", "registration", "about", "languages",
+];
+
+export const FACT_LABELS: Record<FactField, string> = {
+  name: "Name",
+  practisingSince: "Practising since",
+  qualifications: "Qualifications",
+  registration: "Registration",
+  about: "About",
+  languages: "Languages",
+};
+
+/** One field of one copy as a person reads it; "" when that copy has none. */
+export function personFactText(p: PersonFacts, field: FactField): string {
+  switch (field) {
+    case "name":
+      return squeeze(p.fullName);
+    case "practisingSince":
+      return sinceText(p.practisingSinceYear, p.practisingSinceMonth);
+    case "qualifications":
+      return p.qualifications.map(qualificationText).join(", ");
+    case "registration":
+      return squeeze(p.registrationNumber) ? squeeze(`${p.registrationBody ?? ""} ${p.registrationNumber}`) : "";
+    case "about":
+      return squeeze(p.about);
+    case "languages":
+      return p.languages.join(", ");
+  }
+}
+
+/** The columns one field writes — what "confirm this value for every clinic" copies. */
+export function personFactPatch(p: PersonFacts, field: FactField): Partial<PersonFacts> {
+  switch (field) {
+    case "name":
+      return { fullName: p.fullName };
+    case "practisingSince":
+      return { practisingSinceYear: p.practisingSinceYear, practisingSinceMonth: p.practisingSinceMonth };
+    case "qualifications":
+      return { qualifications: p.qualifications };
+    case "registration":
+      return { registrationBody: p.registrationBody, registrationNumber: p.registrationNumber };
+    case "about":
+      return { about: p.about };
+    case "languages":
+      return { languages: p.languages };
+  }
+}
+
 /**
  * The other copy's values for the fields that differ, ready to drop into the form —
  * "Use the other clinic's details". Name is never in it (see above).
@@ -193,7 +242,7 @@ export type CombinedDoctor = PersonFacts & {
 };
 
 /**
- * One doctor as the patient app shows him, from his clinics' copies: each person
+ * One doctor as the patient app shows them, from their clinics' copies: each person
  * fact from the most recently saved copy that HAS it (so a newer copy left blank
  * does not wipe an older one's registration), and specialties and treatments from
  * all of them. Each clinic's own specialties, fee and hours are still shown on that
