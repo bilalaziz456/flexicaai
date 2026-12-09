@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Button } from "@/core/ui/button";
 import type { ProfileConflict } from "@/core/users/doctor-profile-match";
 
@@ -9,6 +10,10 @@ import type { ProfileConflict } from "@/core/users/doctor-profile-match";
  * side by side, then two ways on — take the other clinic's values into the form (and
  * save again), or keep this clinic's and save as it is. The other clinic is never
  * named: only the doctor's own details cross between clinics.
+ *
+ * Each held-back save scrolls the card into view and moves focus to it (owner,
+ * 2026-12-10): the form is long and the Save button sits below the profile, so
+ * without it the person sees only a toast and has to hunt for what it means.
  *
  * "Keep mine and save" is a SUBMIT button carrying `profileCheck=keep`, so the save
  * goes through with exactly what is in the form.
@@ -20,8 +25,18 @@ export function ProfileConflictCard({
   conflict: ProfileConflict;
   onUseTheirs: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Keyed on the conflict object: every save returns a new one, so a second
+  // held-back save scrolls back to it too.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+  }, [conflict]);
+
   return (
-    <div role="alert" className="space-y-3 rounded-lg border border-warning/40 bg-warning/8 p-3">
+    <div ref={ref} tabIndex={-1} role="alert" className="space-y-3 outline-none rounded-lg border border-warning/40 bg-warning/8 p-3">
       <div>
         <p className="text-sm font-medium">This doctor&apos;s profile at another clinic is different</p>
         <p className="text-xs text-muted-foreground">
