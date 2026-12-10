@@ -8,6 +8,7 @@ import { Checkbox } from "@/core/ui/checkbox";
 import { Button, buttonVariants } from "@/core/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/card";
 import { TableCard } from "@/core/ui/table-card";
+import { StickyActionBar } from "@/core/ui/action-bar";
 import { ConfirmDialog } from "@/core/ui/confirm-dialog";
 import { DataTable } from "@/core/ui/data-table";
 import { cn } from "@/core/lib/utils";
@@ -239,7 +240,7 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
               const val = mapping?.[f.key] ?? "";
               const missingReq = f.required && !val;
               return (
-                <label key={f.key} className="flex items-center justify-between gap-2 text-sm">
+                <label key={f.key} className="flex items-center justify-between gap-2 text-sm touch:flex-col touch:items-stretch touch:gap-1.5">
                   <span className={missingReq ? "font-medium text-destructive" : "text-muted-foreground"}>
                     {f.label}
                     {f.required ? " *" : ""}
@@ -248,8 +249,8 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
                     value={val}
                     onValueChange={(next) => setField(f.key, next)}
                     options={[{ value: "", label: "— none —" }, ...preview.headers.map((h) => ({ value: h, label: h }))]}
-                    ariaLabel="Select"
-                    className="h-8 min-w-[9rem] max-w-[12rem]"
+                    ariaLabel={`Column for ${f.label}`}
+                    className="h-8 min-w-[9rem] max-w-[12rem] touch:h-11 touch:max-w-none"
                   />
                 </label>
               );
@@ -286,24 +287,17 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
 
           {preview.issues.length > 0 ? (
             <div className="mt-4 max-h-64 overflow-y-auto rounded-md border well">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted/50 text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-1.5 font-normal">Row</th>
-                    <th className="px-3 py-1.5 font-normal">Issue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.issues.map((iss, i) => (
-                    <tr key={i} className="border-t">
-                      <td className="px-3 py-1.5 tabular-nums text-muted-foreground">{iss.row}</td>
-                      <td className={cn("px-3 py-1.5", iss.level === "error" ? "text-destructive" : "text-warning-text")}>
-                        {iss.message}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* A list, not a table: it reads the same on a phone (screen rules §6). */}
+              <ul className="divide-y text-sm">
+                {preview.issues.map((iss, i) => (
+                  <li key={i} className="flex gap-3 px-3 py-2">
+                    <span className="w-14 shrink-0 tabular-nums text-muted-foreground">Row {iss.row}</span>
+                    <span className={cn("min-w-0", iss.level === "error" ? "text-destructive" : "text-warning-text")}>
+                      {iss.message}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
@@ -333,7 +327,9 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
             </label>
           ) : null}
 
-          <div className="mt-4 flex items-center gap-3">
+          {/* On a phone or tablet the Import button is a bar fixed to the bottom, in
+              thumb reach (screen rules §7). */}
+          <StickyActionBar className="mt-4 gap-3">
             <Button onClick={runImport} disabled={pending || preview.ready === 0}>
               <Upload className="size-4" aria-hidden="true" />
               {pending ? "Importing…" : `Import ${preview.ready} ${LABELS[entity]}`}
@@ -341,7 +337,7 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
             <span className="text-xs text-muted-foreground">
               {preview.totalRows} row{preview.totalRows === 1 ? "" : "s"} in the file.
             </span>
-          </div>
+          </StickyActionBar>
           </CardContent>
         </Card>
       ) : null}
@@ -364,26 +360,33 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
               <Button type="button" variant="outline" size="sm" onClick={downloadCredentials}>
                 <Download aria-hidden="true" /> Download sign-in details (CSV)
               </Button>
-              <div className="overflow-x-auto rounded-md border bg-card">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">Doctor</th>
-                      <th className="px-3 py-2 font-medium">Username</th>
-                      <th className="px-3 py-2 font-medium">Temporary password</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.credentials.map((c) => (
-                      <tr key={c.username} className="border-t">
-                        <td className="px-3 py-2">{c.name}</td>
-                        <td className="px-3 py-2 font-mono">{c.username}</td>
-                        <td className="px-3 py-2 font-mono">{c.password ?? <span className="font-sans text-muted-foreground">As in your sheet</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {/* A DataTable, so on a phone each doctor is a card (screen rules §6). */}
+              <DataTable
+                rows={result.credentials}
+                getRowKey={(c) => c.username}
+                empty="No doctors"
+                minWidthClassName="min-w-[28rem]"
+                columns={[
+                  { id: "name", header: "Doctor", card: "primary", cell: (c) => c.name },
+                  {
+                    id: "username",
+                    header: "Username",
+                    card: "secondary",
+                    cell: (c) => <span className="font-mono">{c.username}</span>,
+                  },
+                  {
+                    id: "password",
+                    header: "Temporary password",
+                    card: "secondary",
+                    cell: (c) =>
+                      c.password ? (
+                        <span className="font-mono">{c.password}</span>
+                      ) : (
+                        <span className="text-muted-foreground">As in your sheet</span>
+                      ),
+                  },
+                ]}
+              />
             </div>
           ) : null}
         </div>
@@ -470,8 +473,9 @@ function EntityGroup({
             key={id}
             type="button"
             onClick={() => onPick(id)}
+            aria-pressed={entity === id}
             className={cn(
-              "rounded-lg border px-3 py-1.5 text-sm transition-colors",
+              "rounded-lg border px-3 py-1.5 text-sm transition-colors touch:min-h-11 touch:px-4",
               entity === id ? "border-primary bg-primary/10" : "hover:bg-accent",
             )}
           >

@@ -49,6 +49,13 @@ async function main() {
     check("no hours → warned", r.warnings.length, 1);
   }
   check("missing CNIC refused", validateDoctorRow({ ...good, cnic: "" }).kind, "error");
+  const noDash = validateDoctorRow({ ...good, cnic: "3520212345671" });
+  const spaced = validateDoctorRow({ ...good, cnic: "35202 1234567 1" });
+  check(
+    "CNIC without dashes = with dashes",
+    [noDash.kind === "ready" && noDash.data.nationalId.digits, spaced.kind === "ready" && spaced.data.nationalId.digits],
+    ["3520212345671", "3520212345671"],
+  );
   check("bad CNIC refused", validateDoctorRow({ ...good, cnic: "1234" }).kind, "error");
   check("missing specialty refused", validateDoctorRow({ ...good, specialty: "" }).kind, "error");
   check("missing mobile refused", validateDoctorRow({ ...good, phone: "" }).kind, "error");
@@ -66,7 +73,7 @@ async function main() {
       "title,full_name,phone,specialty,cnic,consultation_fee,daily_limit,days,start_time,end_time,username,password\r\n" +
       "Dr,Ayesha Khan,03001234567,Orthodontist,35202-1234567-1,2000,20,Mon-Sat,5:00 PM,10:00 PM,,\r\n" +
       `Dr,Bilal Ahmed,03001112222,General Dentist,35202-7654321-3,1500,,,,,doc.${stamp},Secret1234\r\n` +
-      "Dr,Same Card,03003334444,Endodontist,35202-1234567-1,,,,,,,\r\n" + // same CNIC twice → duplicate
+      "Dr,Same Card,03003334444,Endodontist,3520212345671,,,,,,,\r\n" + // same CNIC typed without dashes → duplicate
       "Dr,No Card,03005556666,Endodontist,,,,,,,,\r\n"; // no CNIC → error
     const p = await previewImport(cid, "doctors", "d.csv", toBuf(csv));
     check("ready 2, duplicate 1, error 1", [p.ready, p.duplicates, p.errored], [2, 1, 1]);
