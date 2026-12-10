@@ -44,8 +44,15 @@ export function InvoicePrintFrame({
   fileName,
   serverPrintPaper = null,
   credit = true,
+  sheetWidthMm,
   children,
 }: {
+  /**
+   * A narrower sheet than the paper's own width — the appointment token is 54 mm
+   * (owner, 2026-12-11: the size of the slip the clinic already used). Drawn, printed
+   * (centred on the roll) and downloaded at that width; the paper is unchanged.
+   */
+  sheetWidthMm?: number;
   /**
    * Print the "Powered by FlexicaAI" credit at the foot. Off for documents FlexicaAI
    * itself issues (subscription invoices): there the company IS the issuer, and its
@@ -88,7 +95,9 @@ export function InvoicePrintFrame({
   // print the server's HTML before React starts.
   const printParam = useSyncExternalStore(noSubscribe, printModePaper, () => serverPrintPaper);
   const printPaper = printParam && offered.includes(printParam as Fmt) ? (printParam as Fmt) : null;
-  const f = FORMATS[printPaper ?? (offered.includes(fmt) ? fmt : offered[0])];
+  const base = FORMATS[printPaper ?? (offered.includes(fmt) ? fmt : offered[0])];
+  const f = sheetWidthMm ? { ...base, width: `${sheetWidthMm}mm` } : base;
+  const pdfPaper = (k: Fmt) => (sheetWidthMm ? { ...PDF_PAPER[k], widthMm: sheetWidthMm } : PDF_PAPER[k]);
   const sheetRef = useRef<HTMLDivElement>(null);
   const paperShown: Fmt = printPaper ?? (offered.includes(fmt) ? fmt : offered[0]);
   // Loaded by a Download link: make this sheet's PDF at the opening paper size and
@@ -96,7 +105,7 @@ export function InvoicePrintFrame({
   const paperKey = offered.includes(fmt) ? fmt : offered[0];
   useEffect(() => {
     if (!inPdfMode()) return;
-    void sendPdfToParent(() => sheetRef.current, { paper: PDF_PAPER[paperKey], includesMargin: true });
+    void sendPdfToParent(() => sheetRef.current, { paper: pdfPaper(paperKey), includesMargin: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the size the page opened at
   }, []);
 
@@ -116,7 +125,7 @@ export function InvoicePrintFrame({
   aside:not(.invoice-sheet *), header:not(.invoice-sheet *) { display: none !important; }
   main { padding: 0 !important; max-width: none !important; }
   .no-print { display: none !important; }
-  .invoice-sheet { width: auto !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .invoice-sheet { width: ${sheetWidthMm ? `${sheetWidthMm}mm` : "auto"} !important; ${sheetWidthMm ? "margin: 0 auto !important; " : ""}border: 0 !important; box-shadow: none !important; padding: 0 !important; }
   /* Filled bars and stamps print as drawn — browsers drop backgrounds by default. */
   .invoice-sheet, .invoice-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -177,7 +186,7 @@ export function InvoicePrintFrame({
         {/* Straight to a file, at the paper size picked above (owner's call). */}
         <DownloadPdfButton
           target={() => sheetRef.current}
-          paper={PDF_PAPER[offered.includes(fmt) ? fmt : offered[0]]}
+          paper={pdfPaper(offered.includes(fmt) ? fmt : offered[0])}
           includesMargin
         />
       </div>

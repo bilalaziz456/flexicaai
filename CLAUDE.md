@@ -475,12 +475,15 @@ are in `.env.example`.
   the next bookings then take 6, 7, 8, 9, 11). A number already given is refused.
   Posted only when changed, so an untouched one is picked again at save time.
   **Print token** (owner, 2026-11-20): an appointment with a number has a thermal token
-  slip — the number very large, the doctor, the patient and the "Powered by" line, nothing
-  else (`/clinic/appointments/[id]/token`, `appointments:view`) — from the appointment
+  slip — the number very large, the doctor, the patient and the "Powered by" line
+  (`/clinic/appointments/[id]/token`, `appointments:view`). Since 2026-12-11 it is 54 mm
+  wide (the clinic's old slip; `InvoicePrintFrame sheetWidthMm`) and also carries the
+  clinic name, the appointment date and time, Referred to (specialty), MR#, phone,
+  gender and invoice number — our big-number look kept — from the appointment
   page and each list row's "⋯" menu. **Save & print token** (owner, 2026-12-11) on New
   appointment books and prints it at once (once a doctor is picked; `?printDoc=token`
-  on the landing page). The slip also shows the **amount** — bill total, then Paid /
-  Paid … · Due … — only where the clinic has `sales` and the person `billing:view`.
+  on the landing page). The slip also shows the **bill** — each charge, Total, Paid and
+  Due — only where the clinic has `sales` and the person `billing:view`.
   **Send on WhatsApp** (owner, 2026-11-20) on an appointment or invoice opens the patient's
   chat in the person's OWN WhatsApp (app or WhatsApp Web, a `wa.me` link) with the
   appointment — date, number, doctor, and the bill for whoever may see it — typed in; they

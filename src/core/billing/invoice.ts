@@ -467,10 +467,12 @@ export async function getAppointmentForDocument(clinicId: string, appointmentId:
       patientMrn: patients.mrn,
       patientMrnLabel: patients.mrnLabel,
       patientCreatedAt: patients.createdAt,
+      patientGender: patients.gender,
       doctorPrefix: users.prefix,
       doctorName: users.fullName,
       doctorUsername: users.username,
       doctorFee: users.consultationFee,
+      doctorSpecialties: users.specialties,
     })
     .from(appointments)
     .innerJoin(patients, eq(patients.id, appointments.patientId))
