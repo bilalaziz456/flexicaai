@@ -1170,6 +1170,13 @@
       "when": 1796849667621,
       "tag": "0166_doctor_details_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1796934969081,
+      "tag": "0167_directory_view",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import {
   Building2,
+  Contact,
   FileText,
   LayoutDashboard,
   Megaphone,
@@ -35,7 +36,8 @@ export const ADMIN_NAV: PanelNav = {
     { href: "/admin/logs", label: "Activity log", Icon: ScrollText },
     { href: "/admin/announcements", label: "Announcements", Icon: Megaphone, cap: "announcements:view" },
     { href: "/admin/medicines", label: "Medicines", Icon: Pill, cap: "medicines:view" },
-    { href: "/admin/doctors", label: "Doctor details", Icon: Stethoscope, cap: "doctors:view" },
+    { href: "/admin/doctors", label: "Doctors", Icon: Stethoscope, cap: "doctors:view" },
+    { href: "/admin/patients", label: "Patients", Icon: Contact, cap: "patients:view" },
     { href: "/admin/team", label: "Team", Icon: Users, cap: "team:view" },
     {
       group: "Company finance",

@@ -48,5 +48,6 @@ export async function confirmDoctorDetailsAction(
     });
   }
   revalidatePath("/admin/doctors");
+  revalidatePath("/admin/doctors/differences");
   return { saved: true };
 }

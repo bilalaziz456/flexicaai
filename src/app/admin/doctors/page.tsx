@@ -1,100 +1,92 @@
+import Link from "next/link";
+import { Download } from "lucide-react";
 import { requireAdminCapability } from "@/core/auth/user";
-import { canAdmin, canManageTeam } from "@/core/auth/admin-permissions";
+import { canManageTeam } from "@/core/auth/admin-permissions";
+import {
+  directoryCityOptions,
+  directoryClinicOptions,
+  directorySpecialtyOptions,
+  listDirectoryDoctors,
+} from "@/core/admin/directory";
+import { DOCTOR_FILTER_KEYS, directoryQueryString, doctorFiltersFrom } from "@/core/admin/directory-params";
+import { doctorRowText } from "@/core/admin/directory-rows";
 import { listDoctorMismatches } from "@/core/admin/doctor-mismatches";
 import { PageHeader } from "@/core/ui/page-header";
-import { EmptyState } from "@/core/ui/empty-state";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/card";
-import { formatDateTime12h } from "@/core/lib/date-time";
+import { TableCard } from "@/core/ui/table-card";
 import { Pagination } from "@/core/ui/pagination";
+import { buttonVariants } from "@/core/ui/button";
 import { pageOffset, parsePage, parsePageSize } from "@/core/lib/pagination";
-import { ConfirmDetailsForm } from "./confirm-details-form";
-
-/** Each doctor is a whole card, so fewer per page than a table row list. */
-const SIZE_OPTIONS = [10, 20, 50] as const;
+import { cn } from "@/core/lib/utils";
+import { DirectoryFilters } from "../directory-filters";
+import { DirectorySummary } from "../directory-summary";
+import { DoctorsTabs } from "./doctors-tabs";
+import { DoctorsTable } from "./doctors-table";
 
 /**
- * Doctor details (PA-CL-11, owner 2026-12-10): one doctor — one national identity
- * number — at several clinics whose copies of their own details disagree. Every
- * clinic's value is shown side by side; with `doctors:edit` the super admin or
- * account manager ticks the right one per detail and saves it to every clinic.
- * `doctors:view`; an account manager sees only doctors at their own clinics, and
- * another manager's clinic is not named to them.
+ * Doctors (owner, 2026-12-11): every doctor at every clinic the reader can see, with
+ * filters and a CSV of exactly what is listed. `doctors:view` — every team role; an
+ * account manager sees their own clinics only. "Details to confirm" is the second tab.
  */
-export default async function DoctorDetailsPage({
+export default async function AdminDoctorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; size?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const admin = await requireAdminCapability("doctors:view");
   const sp = await searchParams;
-  const all = await listDoctorMismatches({ assignedTo: canManageTeam(admin) ? null : admin.id });
-  const canEdit = canAdmin(admin, "doctors:edit");
-  // Paged after grouping: the groups are built from every linked doctor in memory
-  // (a doctor is one card however many clinics), so a SQL page would split them.
-  // A page past the end (after a save shortened the list) falls back to the last.
-  const size = parsePageSize(sp.size, SIZE_OPTIONS);
-  const lastPage = Math.max(1, Math.ceil(all.length / size));
-  const page = Math.min(parsePage(sp.page), lastPage);
-  const mismatches = all.slice(pageOffset(page, size), pageOffset(page, size) + size);
-  const pager =
-    all.length > SIZE_OPTIONS[0] ? (
-      <Pagination
-        page={page}
-        pageSize={size}
-        total={all.length}
-        basePath="/admin/doctors"
-        searchParams={sp}
-        unit="doctor"
-        sizeOptions={[...SIZE_OPTIONS]}
-      />
-    ) : null;
+  const scope = { assignedTo: canManageTeam(admin) ? null : admin.id };
+  const filters = doctorFiltersFrom(sp);
+  const page = parsePage(sp.page);
+  const size = parsePageSize(sp.size);
+
+  const [{ rows, summary }, clinics, cities, specialties, mismatches] = await Promise.all([
+    listDirectoryDoctors(scope, filters, { offset: pageOffset(page, size), limit: size }),
+    directoryClinicOptions(scope),
+    directoryCityOptions(scope),
+    directorySpecialtyOptions(scope),
+    listDoctorMismatches(scope),
+  ]);
+  const now = new Date();
+  const csvHref = `/api/admin/doctors/export${directoryQueryString(sp, DOCTOR_FILTER_KEYS)}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
-        title="Doctor details"
-        description="Doctors who work at more than one clinic, where the clinics have saved different details about them. Until it is sorted out, patients see the newest. Tick the right value of each detail and save it for every clinic. Specialties and treatments may differ per clinic and are not listed here."
+        title="Doctors"
+        description="Every doctor at every clinic. Filter, open a doctor's clinic, or download the list as a CSV."
+        actions={
+          summary.total > 0 ? (
+            <Link href={csvHref} prefetch={false} className={cn(buttonVariants({ variant: "outline" }))}>
+              <Download className="size-4" aria-hidden="true" /> CSV
+            </Link>
+          ) : null
+        }
       />
-      {mismatches.length === 0 ? (
-        <Card>
-          <CardContent>
-            <EmptyState
-              title="No differences"
-              description="Every doctor who works at several clinics has the same details at each of them."
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-        {pager}
-        {mismatches.map((m) => (
-          <Card key={m.groupId}>
-            <CardHeader>
-              <CardTitle>{m.doctorName}</CardTitle>
-              <CardDescription>
-                CNIC {m.maskedId ?? "—"} · at {m.copies.length} clinics
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ConfirmDetailsForm
-                groupId={m.groupId}
-                fields={m.fields}
-                canEdit={canEdit}
-                copies={m.copies.map((c) => ({
-                  userId: c.userId,
-                  clinicId: c.clinicId,
-                  clinicName: c.clinicName,
-                  managed: c.managed,
-                  updatedLabel: formatDateTime12h(c.updatedAt),
-                  values: c.values,
-                }))}
-              />
-            </CardContent>
-          </Card>
-        ))}
-        {pager}
-        </>
-      )}
+      <DoctorsTabs active="all" differences={mismatches.length} />
+      <DirectorySummary
+        items={[
+          { label: "Doctors", value: summary.total },
+          { label: "Active", value: summary.active },
+          { label: "Profile incomplete", value: summary.incomplete, tone: summary.incomplete > 0 ? "warn" : undefined },
+          { label: "In patient app", value: summary.inApp },
+          { label: "Clinics", value: summary.clinics },
+        ]}
+      />
+      <DirectoryFilters
+        searchPlaceholder="Name, username, mobile or registration"
+        selects={[
+          { key: "clinic", label: "Clinic", options: [{ value: "", label: "All clinics" }, ...clinics.map((c) => ({ value: c.id, label: c.name }))] },
+          { key: "city", label: "City", options: [{ value: "", label: "All cities" }, ...cities.map((c) => ({ value: String(c.id), label: c.name }))] },
+          { key: "specialty", label: "Specialty", options: [{ value: "", label: "All specialties" }, ...specialties.map((s) => ({ value: s, label: s }))] },
+          { key: "status", label: "Status", options: [{ value: "", label: "Any status" }, { value: "active", label: "Active" }, { value: "suspended", label: "Suspended" }] },
+          { key: "profile", label: "Profile", options: [{ value: "", label: "Any profile" }, { value: "complete", label: "Complete" }, { value: "incomplete", label: "Incomplete" }] },
+          { key: "app", label: "Patient app", options: [{ value: "", label: "Shown or hidden" }, { value: "shown", label: "Shown" }, { value: "hidden", label: "Hidden" }] },
+        ]}
+      />
+      <Pagination page={page} pageSize={size} total={summary.total} basePath="/admin/doctors" searchParams={sp} unit="doctor" />
+      <TableCard>
+        <DoctorsTable rows={rows.map((r) => doctorRowText(r, now))} />
+      </TableCard>
     </div>
   );
 }

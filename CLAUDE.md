@@ -496,6 +496,14 @@ are in `.env.example`.
   **ACL: `schedule`** — `view` for everyone in the clinic (a doctor sees only their own
   row), `edit` (the daily cap) for clinic admin + manager. The full editor — hours,
   flexible hours, fee — stays on the staff record behind `requireClinicAdmin()`.
+- **Doctors and Patients directories** (owner, 2026-12-11): `/admin/doctors` (all
+  doctors at every clinic; second tab "Details to confirm" = the PA-CL-11 confirm view at
+  `/admin/doctors/differences`) and `/admin/patients` (all patients), each with search,
+  Added period, clinic, city and its own filters, totals over the whole filtered set, and
+  a CSV of exactly the list (same parser `core/admin/directory-params.ts`, same query
+  `core/admin/directory.ts`). Admin ACL `doctors:view` / `patients:view`, given to every
+  team role (`0167`); an account manager sees their own clinics only. Each CSV download
+  is in the activity log with its count. No clinical notes in either.
 - **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
   doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,
   E.164 via `toE164`; members added before cannot be saved until one is typed). Shown

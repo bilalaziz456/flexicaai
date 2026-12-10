@@ -55,8 +55,13 @@ export const ADMIN_RESOURCES: PermResource[] = [
   // 2026-12-10). An account manager sees only those touching their clinics.
   // edit = confirm the right value and write it to every clinic's copy. Migrations
   // 0165 (view) and 0166 (edit) gave both to everyone holding clinics:edit, full
-  // admins included.
-  { id: "doctors", label: "Doctor details", actions: ["view", "edit"] },
+  // admins included. view also opens the all-clinics Doctors list and its CSV
+  // (owner, 2026-12-11); 0167 gave view to every team member.
+  { id: "doctors", label: "Doctors", actions: ["view", "edit"] },
+  // Every patient at every clinic, with filters and a CSV (owner, 2026-12-11) — for
+  // every team role, as the owner asked; an account manager sees their clinics only.
+  // Each CSV download is logged. 0167 gave it to every team member.
+  { id: "patients", label: "Patients", actions: ["view"] },
 ];
 
 export const ADMIN_CAPABILITY_IDS: string[] = ADMIN_RESOURCES.flatMap((r) =>
@@ -88,15 +93,15 @@ export const ADMIN_SUBROLE_PRESETS: Record<AssignableSubRole, string[]> = {
     "impersonate:view", "metrics:view",
     "fees:view", "fees:create",
     "account:view", "account:edit",
-    "doctors:view", "doctors:edit",
+    "doctors:view", "doctors:edit", "patients:view",
   ],
   // Sales: onboard + manage clinics, see the numbers + which clinics are overdue
   // (read-only billing) — no record payments, impersonate, delete or purge.
-  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit", "doctors:view", "doctors:edit"],
+  sales: ["clinics:view", "clinics:create", "clinics:edit", "billing:view", "fees:view", "fees:create", "metrics:view", "account:view", "account:edit", "doctors:view", "doctors:edit", "patients:view"],
   // Billing: full clinic billing (view/record/price/void) + issue/void subscription
   // invoices (the document side of the same bill-a-clinic cycle) + clinics + metrics.
   // NOT the P&L / serving cost / opex (owner-level "what WE earn/spend").
-  billing: ["clinics:view", "billing:view", "billing:create", "billing:edit", "billing:delete", "sub_invoices:view", "sub_invoices:create", "sub_invoices:edit", "sub_invoices:delete", "fees:view", "fees:create", "fees:delete", "metrics:view", "account:view", "account:edit"],
+  billing: ["clinics:view", "billing:view", "billing:create", "billing:edit", "billing:delete", "sub_invoices:view", "sub_invoices:create", "sub_invoices:edit", "sub_invoices:delete", "fees:view", "fees:create", "fees:delete", "metrics:view", "account:view", "account:edit", "doctors:view", "patients:view"],
 };
 
 /** Human labels + one-line descriptions for the sub-roles (UI). */
