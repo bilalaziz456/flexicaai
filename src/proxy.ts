@@ -67,6 +67,10 @@ const COMMON_DIRECTIVES = [
   `connect-src 'self'`,
   `media-src 'self' blob:`,
   `object-src 'none'`,
+  // A PDF the browser built (the 54 mm token, 2026-12-11) is printed from a hidden
+  // frame holding it as a blob: — a PDF keeps its own page size when printed, which a
+  // web page cannot. Frames otherwise stay our own origin, as default-src had them.
+  `frame-src 'self' blob:`,
   `base-uri 'self'`,
   `form-action 'self'`,
   `frame-ancestors 'none'`,

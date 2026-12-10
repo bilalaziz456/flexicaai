@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Printer } from "lucide-react";
 import { toast } from "@/core/ui/toast";
 import { cn } from "@/core/lib/utils";
-import { PRINT_MODE_PARAM, type PrintMessage } from "@/core/ui/download-pdf";
+import { PRINT_MODE_PARAM, printPdfBytes, type PrintMessage } from "@/core/ui/download-pdf";
 import { PRINT_PAPERS as PAPERS } from "@/core/lib/print-papers";
 
 /**
@@ -129,7 +129,16 @@ export function printDocument(
   const onMessage = (e: MessageEvent<PrintMessage>) => {
     if (e.origin !== window.location.origin || e.source !== frame.contentWindow) return;
     if (e.data?.type !== "flexica-print") return;
-    if (e.data.stage === "opened") {
+    if (e.data.stage === "pdf") {
+      // The page made its own PDF (the token): print that here, where the frame holding
+      // it outlives this page's frame. Its dialog's closing cannot be heard, so the
+      // "after print" step runs now, behind the dialog.
+      printPdfBytes(e.data.bytes);
+      opened = true;
+      on.onOpened?.();
+      cleanup();
+      on.onPrinted?.();
+    } else if (e.data.stage === "opened") {
       opened = true;
       on.onOpened?.();
     } else {

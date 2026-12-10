@@ -3,7 +3,7 @@
 import { PrintFileName } from "@/core/ui/print-file-name";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadPdfButton } from "@/core/ui/download-pdf-button";
-import { inPdfMode, PDF_PAPER, printInFrame, printModePaper, sendPdfToParent } from "@/core/ui/download-pdf";
+import { inPdfMode, PDF_PAPER, printInFrame, printModePaper, printPdfFromFrame, sendPdfToParent } from "@/core/ui/download-pdf";
 import { Printer } from "lucide-react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/lib/utils";
@@ -45,8 +45,16 @@ export function InvoicePrintFrame({
   serverPrintPaper = null,
   credit = true,
   sheetWidthMm,
+  printAsPdf = false,
   children,
 }: {
+  /**
+   * Print the sheet's PDF rather than the page (the token, owner 2026-12-11): a PDF
+   * keeps its own page size in the print dialog, so the slip prints exactly as long as
+   * it is instead of on the receipt driver's 210 mm page. The page must not use
+   * `EarlyPrint`, which prints the page itself.
+   */
+  printAsPdf?: boolean;
   /**
    * A narrower sheet than the paper's own width — the appointment token is 54 mm
    * (owner, 2026-12-11: the size of the slip the clinic already used). Drawn, printed
@@ -116,7 +124,12 @@ export function InvoicePrintFrame({
     // `printed` guards React's development double-run: one dialog, not two.
     if (!printPaper || printed.current) return;
     printed.current = true;
-    void printInFrame();
+    if (printAsPdf) {
+      void printPdfFromFrame(() => sheetRef.current, { paper: pdfPaper(printPaper), includesMargin: true });
+    } else {
+      void printInFrame();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the size asked for
   }, [printPaper]);
   const css = `@media print {
   @page { ${f.page ? `size: ${f.page}; ` : ""}margin: ${f.margin}; }
@@ -180,7 +193,16 @@ export function InvoicePrintFrame({
             ))}
           </>
         ) : null}
-        <Button size="sm" onClick={() => window.print()} className="touch:max-md:hidden">
+        <Button
+          size="sm"
+          onClick={() => {
+            if (!printAsPdf) return window.print();
+            // A fresh page each time: the once-per-page guard is for hidden frames.
+            (window as Window & { __flexicaPrintStarted?: boolean }).__flexicaPrintStarted = false;
+            void printPdfFromFrame(() => sheetRef.current, { paper: pdfPaper(paperKey), includesMargin: true });
+          }}
+          className="touch:max-md:hidden"
+        >
           <Printer className="size-4" aria-hidden="true" /> Print
         </Button>
         {/* Straight to a file, at the paper size picked above (owner's call). */}

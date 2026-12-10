@@ -479,7 +479,10 @@ are in `.env.example`.
   (`/clinic/appointments/[id]/token`, `appointments:view`). Since 2026-12-11 it is 54 mm
   wide (the clinic's old slip; `InvoicePrintFrame sheetWidthMm`) and also carries the
   clinic name, the appointment date and time, Referred to (specialty), MR#, phone,
-  gender and invoice number — our big-number look kept — from the appointment
+  gender and invoice number — our big-number look kept. It PRINTS AS ITS OWN PDF
+  (`InvoicePrintFrame printAsPdf`, `printPdfBytes`, CSP `frame-src blob:`): a PDF keeps
+  its page size in the print dialog, so the slip is not laid on the receipt driver's
+  80 × 210 mm page with blank paper below — from the appointment
   page and each list row's "⋯" menu. **Save & print token** (owner, 2026-12-11) on New
   appointment books and prints it at once (once a doctor is picked; `?printDoc=token`
   on the landing page). The slip also shows the **bill** — each charge, Total, Paid and
