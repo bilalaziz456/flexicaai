@@ -603,7 +603,7 @@ export function PanelShell({
             "FlexicaAI"; a print page names itself more precisely (priority 1). */}
         <PrintFileName name={currentLabel ?? identityLabel} priority={0} />
         {/* Moving to another page animates in (page-transition.tsx, screen rules §2). */}
-        <PageTransition drillParams={currentItem?.drillParams}>{children}</PageTransition>
+        <PageTransition drillParams={currentItem?.drillParams} viewParams={currentItem?.viewParams}>{children}</PageTransition>
       </main>
       {/* Bottom-centre pill stack: connectivity sits at the very bottom, any
           `bottomPill` (e.g. payment-due notice) stacks directly above it. When one is

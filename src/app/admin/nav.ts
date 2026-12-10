@@ -35,7 +35,7 @@ export const ADMIN_NAV: PanelNav = {
     { href: "/admin", label: "Clinics", Icon: Building2, exact: true, cap: "clinics:view" },
     { href: "/admin/logs", label: "Activity log", Icon: ScrollText },
     { href: "/admin/announcements", label: "Announcements", Icon: Megaphone, cap: "announcements:view" },
-    { href: "/admin/medicines", label: "Medicines", Icon: Pill, cap: "medicines:view" },
+    { href: "/admin/medicines", label: "Medicines", Icon: Pill, cap: "medicines:view", viewParams: ["view"] },
     { href: "/admin/doctors", label: "Doctors", Icon: Stethoscope, cap: "doctors:view" },
     { href: "/admin/patients", label: "Patients", Icon: Contact, cap: "patients:view" },
     { href: "/admin/team", label: "Team", Icon: Users, cap: "team:view" },

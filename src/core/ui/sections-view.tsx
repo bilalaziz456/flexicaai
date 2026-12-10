@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useBackCloses } from "@/core/ui/back-closes";
 import { useIsDesk } from "@/core/ui/layout-mode";
 import { cn } from "@/core/lib/utils";
+import { animateScreenChange } from "@/core/ui/page-transition";
 
 export type ViewSection = { id: string; title: string; hint?: string };
 
@@ -25,6 +26,9 @@ export function SectionsView({ sections, children }: { sections: readonly ViewSe
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const tablet = !isDesk && !phone;
   const [chosen, setChosen] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // What was shown before, so a change (not the first paint) animates, and which way.
+  const lastShown = useRef<string | null | undefined>(undefined);
   // A tablet always shows one; a phone shows the list until a row is chosen.
   const shown = isDesk ? null : (chosen ?? (tablet ? (sections[0]?.id ?? null) : null));
   useBackCloses(phone && chosen !== null, () => setChosen(null));
@@ -35,6 +39,12 @@ export function SectionsView({ sections, children }: { sections: readonly ViewSe
     for (const id of ids) {
       const el = document.getElementById(id);
       if (el) el.hidden = !isDesk && id !== shown;
+    }
+    // A section opened, or the list come back to: it moves in like a new screen.
+    const before = lastShown.current;
+    lastShown.current = shown;
+    if (!isDesk && before !== undefined && before !== shown) {
+      animateScreenChange([shown ? document.getElementById(shown) : rootRef.current], shown === null);
     }
     return () => {
       for (const id of ids) {
@@ -51,7 +61,7 @@ export function SectionsView({ sections, children }: { sections: readonly ViewSe
   const current = sections.find((s) => s.id === shown);
 
   return (
-    <div className={cn(tablet && "grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-6")}>
+    <div ref={rootRef} className={cn(tablet && "grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-6")}>
       {tablet ? (
         <nav aria-label="Sections" className="sticky top-[calc(var(--top-stack-h,0px)+1rem)] flex flex-col gap-1">
           {sections.map((s) => (

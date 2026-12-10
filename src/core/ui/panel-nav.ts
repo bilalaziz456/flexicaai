@@ -40,6 +40,12 @@ export type NavItem = {
    * arrow, as on a deeper page, and opening or leaving one animates (page-transition).
    */
   drillParams?: readonly string[];
+  /**
+   * Query params that switch the section's page to another VIEW at the same level —
+   * a tab (Medicines `view`). Changing one animates like a new screen, but it is not
+   * deeper, so no Back arrow. Never a filter (owner 2026-12-11).
+   */
+  viewParams?: readonly string[];
 };
 
 /** A collapsible parent tab that groups related items under a ">" disclosure. */

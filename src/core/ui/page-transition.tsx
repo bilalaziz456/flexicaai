@@ -45,9 +45,10 @@ function play(el: HTMLElement | null, back: boolean) {
   if (!el || typeof el.animate !== "function") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
+  // A computer: rises going forward, settles down going back.
   const frames = desk
     ? [
-        { opacity: 0, top: "6px" },
+        { opacity: 0, top: back ? "-6px" : "6px" },
         { opacity: 1, top: "0px" },
       ]
     : [
@@ -60,10 +61,13 @@ function play(el: HTMLElement | null, back: boolean) {
 export function PageTransition({
   children,
   drillParams,
+  viewParams,
 }: {
   children: React.ReactNode;
   /** Query params that open a sub-screen of the current section (its nav item's). */
   drillParams?: readonly string[];
+  /** Query params that switch to another view at the same level (a tab). */
+  viewParams?: readonly string[];
 }) {
   const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
@@ -87,10 +91,10 @@ export function PageTransition({
 
   return (
     <div ref={ref} className="relative">
-      {drillParams?.length ? (
+      {drillParams?.length || viewParams?.length ? (
         // Suspense: reading the query string must not hold up the page.
         <Suspense fallback={null}>
-          <DrillWatcher pathname={pathname} params={drillParams} target={ref} />
+          <DrillWatcher pathname={pathname} params={drillParams ?? []} views={viewParams ?? []} target={ref} />
         </Suspense>
       ) : null}
       {children}
@@ -102,23 +106,50 @@ export function PageTransition({
 function DrillWatcher({
   pathname,
   params,
+  views,
   target,
 }: {
   pathname: string;
   params: readonly string[];
+  views: readonly string[];
   target: React.RefObject<HTMLDivElement | null>;
 }) {
   const search = useSearchParams();
   const key = params.map((p) => search.get(p) ?? "").join("|");
-  const previous = useRef({ pathname, key });
+  const view = views.map((p) => search.get(p) ?? "").join("|");
+  const previous = useRef({ pathname, key, view });
   useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = { pathname, key };
+    previous.current = { pathname, key, view };
     // A new page is the page effect's to animate, not this one's.
-    if (before.pathname !== pathname || before.key === key) return;
-    const back = wentBack || key.replace(/\|/g, "") === "";
+    if (before.pathname !== pathname || (before.key === key && before.view === view)) return;
+    // Leaving a sub-screen is going back; a view switch at the same level goes forward.
+    const back = wentBack || (before.key !== key && key.replace(/\|/g, "") === "");
     wentBack = false;
     play(target.current, back);
-  }, [pathname, key, target]);
+  }, [pathname, key, view, target]);
   return null;
+}
+
+/**
+ * The same movement for a screen change INSIDE a page that does not touch the address
+ * — a phone's record tabs (SectionRail), a settings section opening as its own screen
+ * (SectionsView). The elements are cards, never the page, so a transform is safe here
+ * (none holds a fixed bar) and needs no `position` of its own.
+ */
+export function animateScreenChange(els: readonly (HTMLElement | null)[], back: boolean) {
+  if (typeof window === "undefined") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
+  const from = desk ? `translateY(${back ? -6 : 6}px)` : `translateX(${back ? -24 : 24}px)`;
+  for (const el of els) {
+    if (!el || el.hidden || typeof el.animate !== "function") continue;
+    el.animate(
+      [
+        { opacity: 0, transform: from },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: desk ? 180 : 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    );
+  }
 }

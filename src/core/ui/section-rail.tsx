@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/core/lib/utils";
+import { animateScreenChange } from "@/core/ui/page-transition";
 
 export type RailSection = {
   /** Must match the `id` on the section element it points at. */
@@ -168,7 +169,14 @@ function SectionTabs({ sections, tabOrder = [] }: { sections: readonly RailSecti
   for (const s of sections) if (!tabs.includes(tabOf(s))) tabs.push(tabOf(s));
   const rank = (t: string) => (tabOrder.includes(t) ? tabOrder.indexOf(t) : tabOrder.length + tabs.indexOf(t));
   tabs.sort((a, b) => rank(a) - rank(b));
+  // Read in the effect below; kept current without making the effect depend on it.
+  const rankRef = useRef(rank);
+  useEffect(() => {
+    rankRef.current = rank;
+  });
   const [tab, setTab] = useState(tabs[0] ?? "");
+  // The tab being left, so the change animates once its cards are shown (and which way).
+  const leaving = useRef<string | null>(null);
   const scrolls = useRef<Record<string, number>>({});
   const stripRef = useRef<HTMLDivElement>(null);
   const key = sections.map((s) => `${s.id}:${tabOf(s)}`).join("|");
@@ -193,6 +201,14 @@ function SectionTabs({ sections, tabOrder = [] }: { sections: readonly RailSecti
       const el = document.getElementById(id);
       if (el) el.hidden = narrow && t !== tab;
     }
+    // A tab chosen (not the first paint): its cards move in like a new screen —
+    // from the right for a tab further along, from the left for one before.
+    const from = leaving.current;
+    leaving.current = null;
+    if (narrow && from !== null && from !== tab) {
+      const back = rankRef.current(tab) < rankRef.current(from);
+      animateScreenChange(pairs.filter(([, t]) => t === tab).map(([id]) => document.getElementById(id)), back);
+    }
     return () => {
       for (const [id] of pairs) {
         const el = document.getElementById(id);
@@ -205,6 +221,7 @@ function SectionTabs({ sections, tabOrder = [] }: { sections: readonly RailSecti
 
   const choose = (next: string) => {
     if (next === tab) return;
+    leaving.current = tab;
     scrolls.current[tab] = window.scrollY;
     setTab(next);
     // After the new cards are shown: back where this tab was left, else the top of

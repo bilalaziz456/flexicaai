@@ -71,6 +71,21 @@
    note on Clinical notes) animates when the param is named in the nav item's
    `drillParams` — the same list that gives it the top bar's Back. A new sub-screen of
    that kind adds its param there; a filter param never goes there.
+   A param that switches to another view at the SAME level (a tab, like admin
+   Medicines' `view`) goes in `viewParams` instead: it animates, with no Back arrow.
+   **Every screen change animates, and every Back too** (owner, 2026-12-11):
+   - a new page or sub-screen — forward; the phone's Back, the top bar's ←, a "← All
+     …" link or a link to a page above — back (phone/tablet: from the left; computer:
+     the page settles down 6 px instead of rising);
+   - a record's tabs on a phone or tablet (`SectionRail`'s tab strip — the patient
+     record, the admin clinic page): the chosen tab's cards slide in, from the right
+     for a tab further along, from the left for one before;
+   - a settings section opening as its own screen on a phone (`SectionsView`), and
+     "All sections" going back to the list; on a tablet, choosing another section.
+   These all share `animateScreenChange` / `PageTransition` in
+   `core/ui/page-transition.tsx` — a new kind of screen switch calls it rather than
+   inventing its own motion. A filter, period, search, dialog or sheet is not a screen
+   change and does not animate this way.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,
