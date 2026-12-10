@@ -1,4 +1,5 @@
 import { BackLink } from "@/core/ui/back-link";
+import { PageTransition } from "@/core/ui/page-transition";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/core/auth/user";
 import { getMyProfile } from "@/core/users/profile";
@@ -37,6 +38,8 @@ export default async function AccountPage() {
   if (!u) return null;
 
   return (
+    // Outside the panels' shell, so it wraps itself in the shared page animation.
+    <PageTransition>
     <div className="app-root mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <div>
         <BackLink href={ROLE_HOME_ROUTE[u.role]}>
@@ -136,5 +139,6 @@ export default async function AccountPage() {
         </CardContent>
       </Card>
     </div>
+    </PageTransition>
   );
 }

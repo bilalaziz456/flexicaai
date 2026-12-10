@@ -65,6 +65,8 @@
    filter, period or search on the same page does not, and nothing on the first load.
    It moves the page with `left` / `top`, never a transform, so the fixed Save bar and
    + button stay put. Do not add a per-section `template.tsx` animation on top of it.
+   A page OUTSIDE the panels' shell (Account settings, `/account`) wraps itself in
+   `PageTransition`; moving between such a page and a panel animates too.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,

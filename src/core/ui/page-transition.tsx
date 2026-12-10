@@ -24,6 +24,10 @@ import { usePathname } from "next/navigation";
  * and freeze the screen while they take their snapshot.
  */
 let wentBack = false;
+// True once the app has been on screen: a PageTransition that MOUNTS after that was
+// reached by moving there from another frame (a panel to Account settings and back),
+// so it animates too; one mounting on the first load does not.
+let appShown = false;
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
     wentBack = true;
@@ -39,16 +43,21 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
   const previous = useRef(pathname);
+  const mounted = useRef(false);
 
   // Layout effect: the new page is in the DOM but not yet painted, so it starts from
   // the animation's first frame instead of flashing in place first.
   useLayoutEffect(() => {
     const before = previous.current;
+    const firstRun = !mounted.current;
+    mounted.current = true;
     previous.current = pathname;
     const back = wentBack || isAncestor(pathname, before);
     wentBack = false;
+    const arrivedFromElsewhere = firstRun && appShown;
+    appShown = true;
     const el = ref.current;
-    if (before === pathname || !el || typeof el.animate !== "function") return;
+    if ((!arrivedFromElsewhere && before === pathname) || !el || typeof el.animate !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
     const frames = desk
