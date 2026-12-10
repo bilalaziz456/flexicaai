@@ -133,6 +133,7 @@ export function EditStaffForm({
             Mobile number <span className="text-destructive-text">*</span>
           </Label>
           <PhoneInput
+            placeholder=""
             key={`phone-${phone ?? ""}`}
             id="phone"
             name="phone"

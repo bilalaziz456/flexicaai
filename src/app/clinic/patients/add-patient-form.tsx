@@ -46,6 +46,7 @@ export function AddPatientForm({
         <div className="space-y-2">
           <Label htmlFor="phone">WhatsApp / phone</Label>
           <PhoneInput
+            placeholder=""
             id="phone"
             name="phone"
             required

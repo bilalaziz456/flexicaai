@@ -107,7 +107,8 @@ export function AddStaffForm({
           <Label htmlFor="phone">
             Mobile number <span className="text-destructive-text">*</span>
           </Label>
-          <PhoneInput id="phone" name="phone" autoComplete="tel" required />
+          <PhoneInput
+            placeholder="" id="phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="space-y-2">
           <Label htmlFor="username">Username</Label>

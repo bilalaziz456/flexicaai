@@ -60,6 +60,7 @@ export function EditPatientForm({ patient }: { patient: PatientData }) {
         <div className="space-y-2">
           <Label htmlFor="phone">WhatsApp / phone</Label>
           <PhoneInput
+            placeholder=""
             key={`p-${patient.phone ?? ""}`}
             id="phone"
             name="phone"
