@@ -79,3 +79,87 @@ export function PayoutsTable({ rows, singleDoctor, isAdmin }: { rows: PayoutRow[
   ];
   return <DataTable rows={rows} columns={columns} getRowKey={(p) => p.id} minWidthClassName="min-w-[26rem]" initialSort={{ id: "date", dir: "desc" }} empty="No payments recorded yet." />;
 }
+
+export type ShareVisitListRow = {
+  appointmentId: string;
+  occurredAt: Date;
+  patientName: string;
+  patientMrn: string | null;
+  doctorNames: string;
+  gross: number;
+  discount: number;
+  net: number;
+  share: number;
+  discountBorne: number;
+  doctorEarned: number;
+  clinicKept: number;
+};
+
+const signed = (n: number) => (n < 0 ? `−${money.format(-n)}` : money.format(n));
+
+/**
+ * Revenue shares visit by visit (owner, 2026-12-11): the patient, the bill before
+ * discount, the discount, what was received, the doctor's share, the doctor's part of
+ * the discount, what the doctor earned and what the clinic kept. "Clinic kept" is left
+ * off a doctor's own view. On a phone each visit is a card.
+ */
+export function ShareVisitsTable({
+  rows,
+  showDoctor,
+  showClinic,
+}: {
+  rows: ShareVisitListRow[];
+  showDoctor: boolean;
+  showClinic: boolean;
+}) {
+  const num = (v: number, opts: { strong?: boolean; neg?: boolean } = {}) => (
+    <span className={`whitespace-nowrap tabular-nums ${opts.strong ? "font-semibold" : ""} ${opts.neg && v < 0 ? "text-destructive" : ""}`}>
+      {v === 0 ? <span className="text-muted-foreground">—</span> : signed(v)}
+    </span>
+  );
+  const columns: Column<ShareVisitListRow>[] = [
+    {
+      id: "patient",
+      header: "Patient",
+      card: "primary",
+      sortValue: (r) => r.patientName.toLowerCase(),
+      cell: (r) => (
+        <Link href={`/clinic/appointments/${r.appointmentId}`} className="block min-w-36 hover:underline">
+          <span className="font-medium">{r.patientName}</span>
+          <span className="block text-xs text-muted-foreground">
+            {[r.patientMrn, dayFmt(r.occurredAt)].filter(Boolean).join(" · ")}
+          </span>
+        </Link>
+      ),
+    },
+    ...(showDoctor
+      ? [{ id: "doctor", header: "Doctor", card: "secondary" as const, sortValue: (r: ShareVisitListRow) => r.doctorNames, cell: (r: ShareVisitListRow) => <span className="whitespace-nowrap">{r.doctorNames || "—"}</span> }]
+      : []),
+    { id: "gross", header: "Bill", align: "right", card: "hidden", sortValue: (r) => r.gross, cell: (r) => num(r.gross) },
+    { id: "discount", header: "Discount", align: "right", card: "hidden", sortValue: (r) => r.discount, cell: (r) => num(r.discount === 0 ? 0 : -r.discount, { neg: true }) },
+    { id: "net", header: "Received", align: "right", card: "secondary", sortValue: (r) => r.net, cell: (r) => num(r.net) },
+    { id: "share", header: "Doctor share", align: "right", card: "hidden", sortValue: (r) => r.share, cell: (r) => num(r.share) },
+    { id: "borne", header: "Discount cut", align: "right", card: "hidden", sortValue: (r) => r.discountBorne, cell: (r) => num(r.discountBorne, { neg: true }) },
+    { id: "earned", header: "Doctor earned", align: "right", card: "amount", sortValue: (r) => r.doctorEarned, cell: (r) => num(r.doctorEarned, { strong: true, neg: true }) },
+    ...(showClinic
+      ? [{ id: "clinic", header: "Clinic kept", align: "right" as const, card: "hidden" as const, sortValue: (r: ShareVisitListRow) => r.clinicKept, cell: (r: ShareVisitListRow) => num(r.clinicKept, { strong: true, neg: true }) }]
+      : []),
+  ];
+  // Space between the columns: the shared table has none, and seven money columns
+  // side by side ran together.
+  const spaced = columns.map((c, i) => {
+    const pad = i === 0 ? "pr-4" : i === columns.length - 1 ? "pl-4" : "px-3";
+    return { ...c, headerClassName: pad, cellClassName: pad };
+  });
+  return (
+    <DataTable
+      rows={rows}
+      columns={spaced}
+      getRowKey={(r) => r.appointmentId}
+      minWidthClassName={showClinic ? "min-w-[60rem]" : "min-w-[52rem]"}
+      // Newest first, as the server orders them.
+      paginate={{ sizes: [20, 50, 100] }}
+      empty="No visits with money in this period."
+    />
+  );
+}

@@ -709,6 +709,14 @@ are in `.env.example`.
   manager clears the date, which is what keeps an UNASSIGNED clinic silent rather than
   told it has nobody.
 
+- **Revenue shares by visit** (owner, 2026-12-11): `/clinic/shares` has a "By visit"
+  card for the period — each patient (MRN, date), the bill before discount, the
+  discount, what was received, the doctor's share, the doctor's discount cut, what the
+  doctor earned and what the clinic kept (not on a doctor's own view), with totals and a
+  CSV (`type=share-visits`). One query, `core/sales/share-visits.ts`, read from the same
+  ledgers as the page; `scripts/test-share-visits.ts` holds its totals to the page's.
+  A doctor's CSV is always their own (the balances CSV too, fixed the same day).
+
 - **Services & other charges, deposits** (`0125`, ADR-036) — a Services price list
   beside Procedures (room, X-ray, medicines: no doctor share, price editable on the bill,
   and — since 2026-10-18 — a clinic offer like a procedure's; **ACL: `services`**, clinic admin by default, scoped per clinic by the super

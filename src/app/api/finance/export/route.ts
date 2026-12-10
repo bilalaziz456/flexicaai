@@ -3,6 +3,7 @@ import { asInvoiceState } from "@/core/billing/invoice";
 import { asVisitPaymentStatus, visitPaymentStatus, VISIT_PAYMENT_STATUS_LABEL } from "@/core/billing/payment-status";
 import { getClinic } from "@/core/clinics/get-clinic";
 import { apiRequireWorkspace } from "@/core/auth/user";
+import { listShareVisits } from "@/core/sales/share-visits";
 import { can } from "@/core/auth/permissions";
 import { clinicHasFeature } from "@/core/lib/features";
 import { toCsv } from "@/core/lib/csv";
@@ -196,11 +197,32 @@ export async function GET(req: Request) {
     if (!hasSales || !can(user, "shares", "view")) return new Response("Forbidden", { status: 403 });
     // Balances are lifetime (amount-based), so this export isn't range-bound — it
     // mirrors the page's per-doctor "By doctor" table. A doctorId narrows to one.
-    const balances = await getDoctorBalances(clinicId, url.searchParams.get("doctorId") || undefined);
+    // A doctor gets their own balance only, whatever the link says (as the page does).
+    const balances = await getDoctorBalances(
+      clinicId,
+      user.role === "doctor" ? user.id : url.searchParams.get("doctorId") || undefined,
+    );
     name = "revenue-shares";
     csv = toCsv(
       ["Doctor", "Earned", "Discount adjustment", "Paid", "Outstanding"],
       balances.map((b) => [b.name, b.earned, b.borne + b.adjustments, b.paid, b.outstanding]),
+    );
+  } else if (type === "share-visits") {
+    // Revenue shares visit by visit (owner, 2026-12-11) — the page's "By visit" table.
+    if (!hasSales || !can(user, "shares", "view")) return new Response("Forbidden", { status: 403 });
+    const range = resolveSalesRange(url.searchParams.get("period") ?? undefined, url.searchParams.get("from") ?? undefined, url.searchParams.get("to") ?? undefined);
+    const self = user.role === "doctor";
+    const { rows, totals } = await listShareVisits(clinicId, range, self ? user.id : url.searchParams.get("doctorId") || null);
+    name = `revenue-shares-by-visit-${range.from}_to_${range.to}`;
+    const head = ["Date", "Patient", "MRN", "Doctor", "Bill (before discount)", "Discount", "Received", "Doctor share", "Discount borne by doctor", "Doctor earned"];
+    const line = (r: { gross: number; discount: number; net: number; share: number; discountBorne: number; doctorEarned: number; clinicKept: number }) =>
+      [r.gross, r.discount, r.net, r.share, r.discountBorne, r.doctorEarned, ...(self ? [] : [r.clinicKept])];
+    csv = toCsv(
+      self ? head : [...head, "Clinic kept"],
+      [
+        ...rows.map((r) => [ymd(r.occurredAt), r.patientName, r.patientMrn ?? "", r.doctorNames, ...line(r)]),
+        [`Total (${totals.visits} visits)`, "", "", "", ...line(totals)],
+      ],
     );
   } else if (type === "pl") {
     if (!hasFinance || !can(user, "finance", "view")) return new Response("Forbidden", { status: 403 });

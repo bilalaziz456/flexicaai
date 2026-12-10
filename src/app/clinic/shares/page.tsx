@@ -7,6 +7,7 @@ import { can } from "@/core/auth/permissions";
 import { getClinic } from "@/core/clinics/get-clinic";
 import { getSalesDoctors, resolveSalesRange } from "@/core/sales/report";
 import { getSharesReport } from "@/core/sales/share-report";
+import { listShareVisits } from "@/core/sales/share-visits";
 import { getDoctorBalances, listPayouts } from "@/core/sales/payouts";
 import { listSettlementActions } from "@/core/sales/settlement-actions";
 import {
@@ -24,7 +25,7 @@ import { PrintFileName } from "@/core/ui/print-file-name";
 import { ReportPeriod, formatReportRange } from "@/core/ui/report-period";
 import { RecordPayoutForm } from "./payout-ui";
 import { SettlementForm, VoidSettlementButton } from "./settlement-ui";
-import { BalancesTable, PayoutsTable } from "./shares-tables";
+import { BalancesTable, PayoutsTable, ShareVisitsTable } from "./shares-tables";
 import { vocabularyLabel } from "@/core/db/vocabulary-cache";
 import { DownloadLink } from "@/core/ui/download-link";
 import { PrintLinks } from "@/core/ui/print-links";
@@ -58,13 +59,17 @@ export default async function ClinicSharesPage({
   const singleDoctor = selfOnly || Boolean(doctorId);
 
   const canWaive = can(user, "share_waive", "view");
-  const [balances, report, payouts, doctors, settlementActions] = await Promise.all([
+  const [balances, report, payouts, doctors, settlementActions, visits] = await Promise.all([
     getDoctorBalances(clinicId, doctorId),
     getSharesReport(clinicId, range, doctorId),
     listPayouts(clinicId, doctorId),
     selfOnly ? Promise.resolve([]) : getSalesDoctors(clinicId),
     singleDoctor && doctorId ? listSettlementActions(clinicId, doctorId) : Promise.resolve([]),
+    listShareVisits(clinicId, range, doctorId),
   ]);
+  // The "By visit" CSV: the same period and doctor as the page.
+  const visitsExport = new URLSearchParams({ type: "share-visits", period: range.period, from: range.from, to: range.to });
+  if (doctorId && !selfOnly) visitsExport.set("doctorId", doctorId);
 
   // Balance figures: one doctor when scoped, else clinic-wide totals.
   const scoped = singleDoctor
@@ -334,6 +339,55 @@ export default async function ClinicSharesPage({
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Visit by visit (owner, 2026-12-11): each patient, the bill, the discount, what
+          came in, the doctor's share and discount cut, and what the clinic kept. */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">By visit</CardTitle>
+              <CardDescription>
+                {`${visits.totals.visits} visit${visits.totals.visits === 1 ? "" : "s"} in the selected period — `}
+                each patient&apos;s bill, discount, what was received
+                {selfOnly ? ", your share, and your part of any discount." : ", the doctor's share and discount cut, and what the clinic kept."}
+              </CardDescription>
+            </div>
+            {visits.totals.visits > 0 ? (
+              <a
+                href={`/api/finance/export?${visitsExport.toString()}`}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "no-print")}
+              >
+                <Download className="size-4" aria-hidden="true" /> CSV
+              </a>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {visits.totals.visits > 0 ? (
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 desk:grid-cols-6">
+              {[
+                { label: "Bill", value: visits.totals.gross },
+                { label: "Discount", value: visits.totals.discount === 0 ? 0 : -visits.totals.discount },
+                { label: "Received", value: visits.totals.net },
+                { label: selfOnly ? "Your share" : "Doctor share", value: visits.totals.share },
+                { label: "Discount cut", value: visits.totals.discountBorne },
+                selfOnly
+                  ? { label: "You earned", value: visits.totals.doctorEarned, strong: true }
+                  : { label: "Clinic kept", value: visits.totals.clinicKept, strong: true },
+              ].map((t) => (
+                <div key={t.label} className="rounded-lg border well px-3 py-2">
+                  <dt className="text-xs text-muted-foreground">{t.label}</dt>
+                  <dd className={cn("tabular-nums", t.strong ? "font-semibold" : "font-medium", t.value < 0 && "text-destructive")}>
+                    {t.value < 0 ? `−${money.format(-t.value)}` : money.format(t.value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          <ShareVisitsTable rows={visits.rows} showDoctor={!singleDoctor} showClinic={!selfOnly} />
         </CardContent>
       </Card>
 
