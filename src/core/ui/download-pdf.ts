@@ -195,7 +195,9 @@ export async function buildElementPdf(el: HTMLElement, opts: PdfOpts): Promise<{
       backgroundColor: "#ffffff",
       filter: keep,
       cacheBust: true,
-      style: { border: "none", borderRadius: "0", boxShadow: "none" },
+      // `margin: 0`: a centred sheet's auto margins are copied as pixels, which pushed a
+      // narrow sheet (the 54 mm token) off the right edge of its own picture.
+      style: { border: "none", borderRadius: "0", boxShadow: "none", margin: "0" },
     });
   } finally {
     restoreScroll();
