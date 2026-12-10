@@ -33,6 +33,12 @@ export type NavItem = {
   short?: string;
   /** One letter: Alt + it opens this page (`nav-shortcuts.tsx`). Unique per panel. */
   shortcut?: string;
+  /**
+   * Query params that make the section's own page an INNER view — one doctor on
+   * Revenue shares (`doctorId`, owner 2026-12-11). With any of them in the address the
+   * top bar shows its Back arrow, as on a deeper page.
+   */
+  drillParams?: readonly string[];
 };
 
 /** A collapsible parent tab that groups related items under a ">" disclosure. */

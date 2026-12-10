@@ -82,7 +82,8 @@ export const CLINIC_NAV: PanelNav = {
         { href: "/clinic/receivables", label: "Receivables", Icon: HandCoins, resource: "receivables", feature: "sales" },
         { href: "/clinic/discounts", label: "Discounts", Icon: TicketPercent, resource: "discounts", feature: "sales" },
         // NOT feature-gated: shares accrue from consultation fees even without Sales.
-        { href: "/clinic/shares", label: "Revenue shares", Icon: PieChart, resource: "shares" },
+        // One doctor (from By doctor) is an inner view: the top bar shows Back.
+        { href: "/clinic/shares", label: "Revenue shares", Icon: PieChart, resource: "shares", drillParams: ["doctorId"] },
         { href: "/clinic/expenses", label: "Expenses", Icon: Receipt, resource: "expenses", feature: "finance" },
         // Next to Expenses: both are money leaving the clinic, and the drawer reads
         // the cash half of that ledger.

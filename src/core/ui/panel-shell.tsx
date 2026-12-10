@@ -3,7 +3,7 @@
 import { PrintFileName } from "@/core/ui/print-file-name";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   getNavGroups,
   getNavGroupsServer,
@@ -514,17 +514,11 @@ export function PanelShell({
             answered the second question and left the first to the sidebar, which meant
             the header carried no information about the page at all. */}
         <div className="flex min-w-0 shrink items-baseline gap-2">
-          {isSubPage ? (
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label="Back"
-              title="Back"
-              className="-ml-1.5 self-center rounded-md p-1 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-            </button>
-          ) : null}
+          {/* Suspense: an inner view named by a query param (drillParams) needs the query
+              string, which must not block the shell; until it is read, the path decides. */}
+          <Suspense fallback={isSubPage ? <TopBarBack variant="desk" onBack={goBack} /> : null}>
+            <TopBarBackIfInner isSubPage={isSubPage} drillParams={currentItem?.drillParams} variant="desk" onBack={goBack} />
+          </Suspense>
           {currentItem ? (
             <Link
               href={currentItem.href}
@@ -559,16 +553,9 @@ export function PanelShell({
       <header className="flex items-center justify-between border-b border-border/70 px-4 py-2.5 md:hidden">
         {/* Menu and (on an inner screen) Back sit together on the left. */}
         <div className="flex items-center gap-1">
-        {isSubPage ? (
-          <button
-            type="button"
-            onClick={goBack}
-            aria-label="Back"
-            className="rounded-md p-1.5 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent"
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </button>
-        ) : null}
+        <Suspense fallback={isSubPage ? <TopBarBack variant="touch" onBack={goBack} /> : null}>
+          <TopBarBackIfInner isSubPage={isSubPage} drillParams={currentItem?.drillParams} variant="touch" onBack={goBack} />
+        </Suspense>
         </div>
         <Link
           href={brand}
@@ -629,4 +616,46 @@ export function PanelShell({
       </div>
     </div>
   );
+}
+
+/** The top bar's Back arrow — the computer's small one or the phone's larger one. */
+function TopBarBack({ variant, onBack }: { variant: "desk" | "touch"; onBack: () => void }) {
+  return variant === "desk" ? (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="Back"
+      title="Back"
+      className="-ml-1.5 self-center rounded-md p-1 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="Back"
+      className="rounded-md p-1.5 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-accent"
+    >
+      <ArrowLeft className="size-5" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Back on an inner screen: a deeper path, or the section page with one of its
+ *  `drillParams` in the address (one doctor on Revenue shares). */
+function TopBarBackIfInner({
+  isSubPage,
+  drillParams,
+  variant,
+  onBack,
+}: {
+  isSubPage: boolean;
+  drillParams: readonly string[] | undefined;
+  variant: "desk" | "touch";
+  onBack: () => void;
+}) {
+  const params = useSearchParams();
+  const inner = isSubPage || Boolean(drillParams?.some((p) => params.get(p)));
+  return inner ? <TopBarBack variant={variant} onBack={onBack} /> : null;
 }
