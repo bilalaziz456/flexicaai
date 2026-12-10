@@ -716,6 +716,11 @@ are in `.env.example`.
   CSV (`type=share-visits`). One query, `core/sales/share-visits.ts`, read from the same
   ledgers as the page; `scripts/test-share-visits.ts` holds its totals to the page's.
   A doctor's CSV is always their own (the balances CSV too, fixed the same day).
+  Each section of the page — Earned vs paid, By visit, Payments — has its OWN period
+  and doctor (owner, same day), in the URL under a prefix (`c` / `v` / `p`:
+  `vperiod`, `vdoctorId`…; `SalesFilters prefix`, which rewrites only its own params);
+  a section without its own doctor follows the page's (`doctorId`, from By doctor).
+  By visit and Payments page 20/50/100; Payments opens on All, has no dates.
 
 - **Services & other charges, deposits** (`0125`, ADR-036) — a Services price list
   beside Procedures (room, X-ray, medicines: no doctor share, price editable on the bill,

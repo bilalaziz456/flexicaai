@@ -45,7 +45,7 @@ const money = new Intl.NumberFormat("en-PK", {
 export default async function ClinicSharesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; from?: string; to?: string; doctorId?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await requireWorkspace("shares");
   const { clinicId } = user;
@@ -53,23 +53,45 @@ export default async function ClinicSharesPage({
   const isAdmin = user.role === "clinic_admin";
 
   const sp = await searchParams;
-  // Opens on Today (owner's call, 2026-11-06: every finance page does).
-  const range = resolveSalesRange(sp.period || "today", sp.from, sp.to, (await getClinic(clinicId))?.createdAt);
+  const clinicCreatedAt = (await getClinic(clinicId))?.createdAt;
+  // The page's doctor (from "By doctor"): scopes the balances, payment and settle cards.
   const doctorId = selfOnly ? user.id : sp.doctorId?.trim() || null;
   const singleDoctor = selfOnly || Boolean(doctorId);
+
+  // Each section has its OWN period and doctor (owner, 2026-12-11), carried in the URL
+  // under its prefix — c (Earned vs paid), v (By visit), p (Payments) — so changing one
+  // leaves the others alone. A section with no doctor of its own follows the page's;
+  // "all" is All doctors. A doctor always sees only themself.
+  const section = (prefix: string, defaultPeriod: string) => {
+    const own = sp[`${prefix}doctorId`]?.trim();
+    const doctor = selfOnly ? user.id : own === "all" ? null : own || doctorId;
+    const range = resolveSalesRange(sp[`${prefix}period`] || defaultPeriod, sp[`${prefix}from`], sp[`${prefix}to`], clinicCreatedAt);
+    return { doctor, range };
+  };
+  // Opens on Today (owner's call, 2026-11-06: every finance page does); Payments on
+  // All, the whole history it always showed.
+  const chart = section("c", "today");
+  const visitsSec = section("v", "today");
+  const paySec = section("p", "all");
+  const range = chart.range;
 
   const canWaive = can(user, "share_waive", "view");
   const [balances, report, payouts, doctors, settlementActions, visits] = await Promise.all([
     getDoctorBalances(clinicId, doctorId),
-    getSharesReport(clinicId, range, doctorId),
-    listPayouts(clinicId, doctorId),
+    getSharesReport(clinicId, chart.range, chart.doctor),
+    listPayouts(clinicId, paySec.doctor, 2000, paySec.range.period === "all" ? null : paySec.range),
     selfOnly ? Promise.resolve([]) : getSalesDoctors(clinicId),
     singleDoctor && doctorId ? listSettlementActions(clinicId, doctorId) : Promise.resolve([]),
-    listShareVisits(clinicId, range, doctorId),
+    listShareVisits(clinicId, visitsSec.range, visitsSec.doctor),
   ]);
-  // The "By visit" CSV: the same period and doctor as the page.
-  const visitsExport = new URLSearchParams({ type: "share-visits", period: range.period, from: range.from, to: range.to });
-  if (doctorId && !selfOnly) visitsExport.set("doctorId", doctorId);
+  // The "By visit" CSV: the section's own period and doctor.
+  const visitsExport = new URLSearchParams({
+    type: "share-visits",
+    period: visitsSec.range.period,
+    from: visitsSec.range.from,
+    to: visitsSec.range.to,
+  });
+  if (visitsSec.doctor && !selfOnly) visitsExport.set("doctorId", visitsSec.doctor);
 
   // Balance figures: one doctor when scoped, else clinic-wide totals.
   const scoped = singleDoctor
@@ -275,14 +297,7 @@ export default async function ClinicSharesPage({
               <CardDescription>
                 {money.format(report.shareTotal)} earned · {money.format(report.paidTotal)} paid
                 in the selected period.
-                {doctorId ? (
-                  <>
-                    {" "}
-                    <Link href="/clinic/shares" className="underline underline-offset-4">
-                      Show all doctors
-                    </Link>
-                  </>
-                ) : null}
+
               </CardDescription>
             </div>
           </div>
@@ -290,10 +305,11 @@ export default async function ClinicSharesPage({
         <CardContent className="space-y-4">
           <div className="no-print">
             <SalesFilters
-              period={range.period}
-              from={range.from}
-              to={range.to}
-              doctorId={selfOnly ? "" : (doctorId ?? "")}
+              prefix="c"
+              period={chart.range.period}
+              from={chart.range.from}
+              to={chart.range.to}
+              doctorId={selfOnly ? "" : (chart.doctor ?? "")}
               doctors={doctors}
               showDoctor={!selfOnly}
             />
@@ -366,6 +382,17 @@ export default async function ClinicSharesPage({
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="no-print">
+            <SalesFilters
+              prefix="v"
+              period={visitsSec.range.period}
+              from={visitsSec.range.from}
+              to={visitsSec.range.to}
+              doctorId={selfOnly ? "" : (visitsSec.doctor ?? "")}
+              doctors={doctors}
+              showDoctor={!selfOnly}
+            />
+          </div>
           {visits.totals.visits > 0 ? (
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 desk:grid-cols-6">
               {[
@@ -387,7 +414,7 @@ export default async function ClinicSharesPage({
               ))}
             </dl>
           ) : null}
-          <ShareVisitsTable rows={visits.rows} showDoctor={!singleDoctor} showClinic={!selfOnly} />
+          <ShareVisitsTable rows={visits.rows} showDoctor={!selfOnly && !visitsSec.doctor} showClinic={!selfOnly} />
         </CardContent>
       </Card>
 
@@ -396,11 +423,25 @@ export default async function ClinicSharesPage({
         <CardHeader>
           <CardTitle className="text-base">Payments</CardTitle>
           <CardDescription>
-            {singleDoctor ? "Recorded payments." : "Recent payments across doctors."}
+            {payouts.length} payment{payouts.length === 1 ? "" : "s"}
+            {paySec.range.period === "all" ? "" : " in the selected period"}
+            {payouts.length > 0 ? `, ${money.format(payouts.reduce((t, p) => t + p.amount, 0))} in all.` : "."}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <PayoutsTable rows={payouts} singleDoctor={singleDoctor} isAdmin={isAdmin} />
+        <CardContent className="space-y-4">
+          <div className="no-print">
+            <SalesFilters
+              prefix="p"
+              period={paySec.range.period}
+              from={paySec.range.from}
+              to={paySec.range.to}
+              doctorId={selfOnly ? "" : (paySec.doctor ?? "")}
+              doctors={doctors}
+              showDoctor={!selfOnly}
+              showDates={false}
+            />
+          </div>
+          <PayoutsTable rows={payouts} singleDoctor={selfOnly || Boolean(paySec.doctor)} isAdmin={isAdmin} />
         </CardContent>
       </Card>
     </div>

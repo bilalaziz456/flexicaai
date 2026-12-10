@@ -258,6 +258,8 @@ export async function listPayouts(
   clinicId: string,
   doctorId?: string | null,
   limit = 100,
+  /** Only payments made in this window (Revenue shares' Payments filter, 2026-12-11). */
+  range?: { start: Date; end: Date } | null,
 ): Promise<PayoutRow[]> {
   return db
     .select({
@@ -278,7 +280,11 @@ export async function listPayouts(
       byClinic(
         doctorPayouts.clinicId,
         clinicId,
-        doctorId ? eq(doctorPayouts.doctorId, doctorId) : undefined,
+        and(
+          doctorId ? eq(doctorPayouts.doctorId, doctorId) : undefined,
+          range ? gte(doctorPayouts.createdAt, range.start) : undefined,
+          range ? lt(doctorPayouts.createdAt, range.end) : undefined,
+        ),
       ),
     )
     .orderBy(desc(doctorPayouts.createdAt))

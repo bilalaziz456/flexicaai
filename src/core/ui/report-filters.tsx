@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectField } from "@/core/ui/select-field";
 import { Label } from "@/core/ui/label";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
@@ -131,7 +131,22 @@ export function SalesFilters({
   doctors,
   showDoctor = true,
   selects = [],
+  prefix,
+  showDates = true,
+  presets,
 }: {
+  /**
+   * For a page with SEVERAL filtered sections (Revenue shares, owner 2026-12-11): each
+   * section's params carry this prefix (`vperiod`, `vfrom`, `vto`, `vdoctorId`), and a
+   * change rewrites only those — every other param on the page is kept. Its "All
+   * doctors" is written `all`, because an absent doctor falls back to the page's own.
+   * Without a prefix the bar owns the whole address, as before.
+   */
+  prefix?: string;
+  /** Show the From / To dates (custom range). Default on. */
+  showDates?: boolean;
+  /** Period chips other than the default set. */
+  presets?: { value: string; label: string; title: string }[];
   period: string;
   from: string;
   to: string;
@@ -147,6 +162,7 @@ export function SalesFilters({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const current = useSearchParams();
   const [periodV, setPeriodV] = useState(period);
   const [fromD, setFromD] = useState(from);
   const [toD, setToD] = useState(to);
@@ -166,6 +182,23 @@ export function SalesFilters({
     const f = next.from ?? fromD;
     const t = next.to ?? toD;
     const doc = next.doctorId ?? doctorV;
+    if (prefix !== undefined) {
+      // Only this section's params change; the rest of the page keeps its filters.
+      const params = new URLSearchParams(current.toString());
+      for (const k of ["period", "from", "to", "doctorId", "page"]) params.delete(prefix + k);
+      params.set(prefix + "period", pr);
+      if (pr === "custom") {
+        if (f) params.set(prefix + "from", f);
+        if (t) params.set(prefix + "to", t);
+      }
+      params.set(prefix + "doctorId", doc || "all");
+      for (const [k, v] of Object.entries(next.extra ?? extra)) {
+        if (v) params.set(prefix + k, v);
+        else params.delete(prefix + k);
+      }
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      return;
+    }
     const params = new URLSearchParams();
     params.set("period", pr);
     if (pr === "custom") {
@@ -185,6 +218,7 @@ export function SalesFilters({
   const periodTabs = (
     <PeriodTabs
       value={periodV}
+      presets={presets}
       onChange={(v) => {
         setPeriodV(v);
         push({ period: v });
@@ -231,7 +265,7 @@ export function SalesFilters({
           />
         );
       })}
-      <DateRangeFields
+      {showDates ? <DateRangeFields
         from={fromD}
         to={toD}
         onFrom={(v) => {
@@ -244,7 +278,7 @@ export function SalesFilters({
           setPeriodV("custom");
           push({ period: "custom", to: v });
         }}
-      />
+      /> : null}
     </>
   );
   // How many filters beyond the period are set — shown on the touch Filters button so
