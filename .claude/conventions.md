@@ -250,6 +250,10 @@ note above it; obvious logic gets none.
   done for you) · `Dialog` · `Tooltip` · `Tabs` · `DataTable` · `EmptyState` ·
   `Card` · the `charts/` set. Reach for the primitive; if it does not fit, change the
   primitive.
+  **Every UI / UX change matches the owner's two design artifacts** (2026-12-11) —
+  Screen Rules (https://claude.ai/artifact/X2YCXgoJynz9CojnVatrNr) and Screens
+  (https://claude.ai/artifact/RePhtzYP1kTXikQieWAX1M), with `docs/responsive-ui-rules.md`:
+  check phone, tablet and computer before calling it done.
   **On a phone or tablet the pop-ups are bottom sheets** (2026-12-03): `Dialog` becomes a
   Base UI Drawer and the anchored pop-ups take `core/ui/sheet-classes.tsx` — so a new
   pop-up built from these primitives is a sheet for free, and one hand-rolled is not.

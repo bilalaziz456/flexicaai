@@ -10,8 +10,15 @@
 > built and reviewed against from now on. The audit at the end (§12) records where the
 > app stands today, measured page by page.
 >
-> Companion pages: the illustrated rules and the screen-by-screen screenshots (links in
-> the PR / chat that introduced this file).
+> Companion pages (owner's Claude artifacts, the design source of truth with this file):
+> **FlexicaAI Screen Rules** — https://claude.ai/artifact/X2YCXgoJynz9CojnVatrNr — and
+> **FlexicaAI Screens**, every clinic screen drawn for phone and tablet —
+> https://claude.ai/artifact/RePhtzYP1kTXikQieWAX1M.
+>
+> **Every UI / UX change is made to match them** (owner, 2026-12-11): before finishing
+> one, check it at phone, tablet and computer against these rules and that screen's
+> design (bottom sheets, fixed Save / action bar, 44 px targets, 16 px inputs, cards on a
+> phone, one Back), and say in the report what was checked.
 
 ---
 
