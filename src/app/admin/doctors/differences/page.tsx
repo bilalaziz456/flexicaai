@@ -1,14 +1,12 @@
 import { requireAdminCapability } from "@/core/auth/user";
 import { canAdmin, canManageTeam } from "@/core/auth/admin-permissions";
 import { listDoctorMismatches } from "@/core/admin/doctor-mismatches";
-import { PageHeader } from "@/core/ui/page-header";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/card";
 import { formatDateTime12h } from "@/core/lib/date-time";
 import { Pagination } from "@/core/ui/pagination";
 import { pageOffset, parsePage, parsePageSize } from "@/core/lib/pagination";
 import { ConfirmDetailsForm } from "../confirm-details-form";
-import { DoctorsTabs } from "../doctors-tabs";
 
 /** Each doctor is a whole card, so fewer per page than a table row list. */
 const SIZE_OPTIONS = [10, 20, 50] as const;
@@ -52,16 +50,6 @@ export default async function DoctorDifferencesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Doctors"
-      />
-      <DoctorsTabs active="differences" differences={all.length} />
-      <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-        Doctors who work at more than one clinic, where the clinics have saved different
-        details about them. Until it is sorted out, patients see the newest. Tick the right
-        value of each detail and save it for every clinic. Specialties and treatments may
-        differ per clinic and are not listed here.
-      </p>
       {mismatches.length === 0 ? (
         <Card>
           <CardContent>

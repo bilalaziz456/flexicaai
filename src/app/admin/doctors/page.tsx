@@ -10,8 +10,6 @@ import {
 } from "@/core/admin/directory";
 import { DOCTOR_FILTER_KEYS, directoryQueryString, doctorFiltersFrom } from "@/core/admin/directory-params";
 import { doctorRowText } from "@/core/admin/directory-rows";
-import { listDoctorMismatches } from "@/core/admin/doctor-mismatches";
-import { PageHeader } from "@/core/ui/page-header";
 import { TableCard } from "@/core/ui/table-card";
 import { Pagination } from "@/core/ui/pagination";
 import { buttonVariants } from "@/core/ui/button";
@@ -19,7 +17,6 @@ import { pageOffset, parsePage, parsePageSize } from "@/core/lib/pagination";
 import { cn } from "@/core/lib/utils";
 import { DirectoryFilters } from "../directory-filters";
 import { DirectorySummary } from "../directory-summary";
-import { DoctorsTabs } from "./doctors-tabs";
 import { DoctorsTable } from "./doctors-table";
 
 /**
@@ -39,31 +36,19 @@ export default async function AdminDoctorsPage({
   const page = parsePage(sp.page);
   const size = parsePageSize(sp.size);
 
-  const [{ rows, summary }, clinics, cities, specialties, mismatches] = await Promise.all([
+  const [{ rows, summary }, clinics, cities, specialties] = await Promise.all([
     listDirectoryDoctors(scope, filters, { offset: pageOffset(page, size), limit: size }),
     directoryClinicOptions(scope),
     directoryCityOptions(scope),
     directorySpecialtyOptions(scope),
-    listDoctorMismatches(scope),
   ]);
   const now = new Date();
   const csvHref = `/api/admin/doctors/export${directoryQueryString(sp, DOCTOR_FILTER_KEYS)}`;
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Doctors"
-        description="Every doctor at every clinic. Filter, open a doctor's clinic, or download the list as a CSV."
-        actions={
-          summary.total > 0 ? (
-            <Link href={csvHref} prefetch={false} className={cn(buttonVariants({ variant: "outline" }))}>
-              <Download className="size-4" aria-hidden="true" /> CSV
-            </Link>
-          ) : null
-        }
-      />
-      <DoctorsTabs active="all" differences={mismatches.length} />
-      <DirectorySummary
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <DirectorySummary
         items={[
           { label: "Doctors", value: summary.total },
           { label: "Active", value: summary.active },
@@ -71,7 +56,13 @@ export default async function AdminDoctorsPage({
           { label: "In patient app", value: summary.inApp },
           { label: "Clinics", value: summary.clinics },
         ]}
-      />
+        />
+        {summary.total > 0 ? (
+          <Link href={csvHref} prefetch={false} className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}>
+            <Download className="size-4" aria-hidden="true" /> CSV
+          </Link>
+        ) : null}
+      </div>
       <DirectoryFilters
         searchPlaceholder="Name, username, mobile or registration"
         selects={[
