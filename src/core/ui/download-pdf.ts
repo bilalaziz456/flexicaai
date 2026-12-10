@@ -195,9 +195,7 @@ export async function buildElementPdf(el: HTMLElement, opts: PdfOpts): Promise<{
       backgroundColor: "#ffffff",
       filter: keep,
       cacheBust: true,
-      // `margin: 0`: a centred sheet's auto margins are copied as pixels, which pushed a
-      // narrow sheet (the 54 mm token) off the right edge of its own picture.
-      style: { border: "none", borderRadius: "0", boxShadow: "none", margin: "0" },
+      style: { border: "none", borderRadius: "0", boxShadow: "none" },
     });
   } finally {
     restoreScroll();
@@ -321,11 +319,8 @@ export function printModePaper(): string | null {
   return new URLSearchParams(window.location.search).get(PRINT_MODE_PARAM);
 }
 
-/** What the hidden page tells the page holding the Print button. `pdf`: the page made
- *  its own PDF for the holder to print (`printPdfFromFrame`). */
-export type PrintMessage =
-  | { type: "flexica-print"; stage: "opened" | "done" }
-  | { type: "flexica-print"; stage: "pdf"; bytes: Uint8Array };
+/** What the hidden page tells the page holding the Print button. */
+export type PrintMessage = { type: "flexica-print"; stage: "opened" | "done" };
 
 /**
  * In the hidden frame: open the print dialog for this page once it has painted, and
@@ -338,7 +333,7 @@ export async function printInFrame(): Promise<void> {
   const w = window as Window & { __flexicaPrintStarted?: boolean };
   if (w.__flexicaPrintStarted) return;
   w.__flexicaPrintStarted = true;
-  const tell = (stage: "opened" | "done") => {
+  const tell = (stage: PrintMessage["stage"]) => {
     const msg: PrintMessage = { type: "flexica-print", stage };
     window.parent.postMessage(msg, window.location.origin);
   };
@@ -351,77 +346,4 @@ export async function printInFrame(): Promise<void> {
   window.addEventListener("afterprint", () => tell("done"), { once: true });
   tell("opened");
   window.print();
-}
-
-// ─── Print a PDF, at the PDF's own page size ────────────────────────────────────
-
-/**
- * Print PDF bytes through the browser's PDF viewer, in a hidden frame.
- *
- * WHY (owner, 2026-12-11): a printed WEB page is laid on the paper picked in the print
- * dialog — a POS-80 driver offers 80 x 210 mm, so a 7 cm token came out with 14 cm of
- * blank below it — and a page that names its own size is centred on that paper
- * instead (684a44bd). A PDF carries its own page size, and the print dialog keeps it:
- * the token prints exactly as long as it is, like the slip of the clinic's old system.
- * The frame is a blob: URL (CSP `frame-src blob:`, src/proxy.ts). The viewer does not
- * say when its dialog closes, so the frame simply stays a while before it goes.
- */
-export function printPdfBytes(bytes: Uint8Array): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-  const frame = document.createElement("iframe");
-  // Inside the viewport and invisible: Chrome pauses a frame it treats as out of view.
-  Object.assign(frame.style, {
-    position: "fixed",
-    left: "0",
-    top: "0",
-    width: "400px",
-    height: "600px",
-    border: "0",
-    opacity: "0",
-    pointerEvents: "none",
-    zIndex: "-1",
-  });
-  frame.setAttribute("aria-hidden", "true");
-  frame.tabIndex = -1;
-  frame.onload = () => {
-    // A beat for the viewer to take the document, then its own print.
-    setTimeout(() => {
-      try {
-        frame.contentWindow?.focus();
-        frame.contentWindow?.print();
-      } catch (e) {
-        console.error("PDF print failed", e);
-      }
-    }, 300);
-  };
-  frame.src = url;
-  document.body.appendChild(frame);
-  // Long enough for anyone to finish with the dialog; removing it earlier cancels it.
-  setTimeout(() => {
-    frame.remove();
-    URL.revokeObjectURL(url);
-  }, 10 * 60_000);
-}
-
-/**
- * The print page's side of a PDF print: make this sheet's PDF and print it. In the
- * hidden frame of a Print link the bytes go to the page holding the link, which prints
- * them (this frame is thrown away as soon as it answers); opened on its own, it prints
- * here. Once per page, like `printInFrame`.
- */
-export async function printPdfFromFrame(target: () => HTMLElement | null, opts: PdfOpts): Promise<void> {
-  const w = window as Window & { __flexicaPrintStarted?: boolean };
-  if (w.__flexicaPrintStarted) return;
-  w.__flexicaPrintStarted = true;
-  await document.fonts?.ready;
-  await new Promise((r) => setTimeout(r, 50));
-  const el = target();
-  if (!el) return;
-  const { bytes } = await buildElementPdf(el, opts);
-  if (window.self !== window.top) {
-    const msg: PrintMessage = { type: "flexica-print", stage: "pdf", bytes };
-    window.parent.postMessage(msg, window.location.origin);
-  } else {
-    printPdfBytes(bytes);
-  }
 }

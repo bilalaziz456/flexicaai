@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/core/auth/user";
 import { getAppointmentForDocument, getInvoiceForAppointment } from "@/core/billing/invoice";
@@ -18,6 +19,7 @@ import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { formatPhoneForDisplay } from "@/core/lib/phone";
 import { formatDateTime12h } from "@/core/lib/date-time";
 import { InvoicePrintFrame } from "@/core/ui/invoice-print";
+import { EarlyPrint } from "@/core/ui/early-print";
 import { BackLink } from "@/core/ui/back-link";
 import { BRAND_POWERED_BY } from "@/core/lib/brand";
 
@@ -104,9 +106,6 @@ export default async function AppointmentTokenPage({
         allowed={["thermal"]}
         serverPrintPaper={print ?? null}
         sheetWidthMm={TOKEN_WIDTH_MM}
-        // Printed as its own PDF, so the paper is only as long as the slip (owner,
-        // 2026-12-11) — not the receipt driver's 210 mm page. No EarlyPrint for that reason.
-        printAsPdf
         // The slip carries its own, tighter credit line: the frame's (a heavy rule and
         // a gap above it) was a third of the slip's length (owner, 2026-11-20).
         credit={false}
@@ -150,6 +149,7 @@ export default async function AppointmentTokenPage({
           <div className="mt-1.5 border-t border-black pt-0.5 text-center text-[0.68em] font-semibold">{BRAND_POWERED_BY}</div>
         </div>
       </InvoicePrintFrame>
+      {print ? <EarlyPrint nonce={(await headers()).get("x-nonce")} /> : null}
     </div>
   );
 }
