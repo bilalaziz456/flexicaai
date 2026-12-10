@@ -61,7 +61,7 @@ export function AddStaffForm({
     <ActionForm action={formAction} state={state} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="fullName">Full name</Label>
+          <Label htmlFor="fullName">Full name <span className="text-destructive-text">*</span></Label>
           <div className="flex gap-2">
             <SelectField
               name="prefix"
@@ -111,7 +111,7 @@ export function AddStaffForm({
             placeholder="" id="phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="username">Username <span className="text-destructive-text">*</span></Label>
           <Input
             id="username"
             name="username"
@@ -121,7 +121,7 @@ export function AddStaffForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Temporary password</Label>
+          <Label htmlFor="password">Temporary password <span className="text-destructive-text">*</span></Label>
           <PasswordInput
             id="password"
             name="password"
