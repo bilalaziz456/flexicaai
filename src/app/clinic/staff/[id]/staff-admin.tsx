@@ -90,6 +90,7 @@ export function EditStaffForm({
   useActionToast(state, { saved: "Team member updated.", error: true });
   const isDoctor = role === "doctor";
   const [scheduleValid, setScheduleValid] = useState(true);
+  const [phoneTyped, setPhoneTyped] = useState(false);
 
   return (
     <ActionForm action={formAction} state={state} className="space-y-5">
@@ -128,7 +129,12 @@ export function EditStaffForm({
         </div>
         {/* Required for every role (owner, 2026-12-11); a member added before has
             none and cannot be saved until one is typed. */}
-        <div className="space-y-2">
+        {/* The note speaks about the SAVED record, so it goes the moment a number is
+            typed rather than staying until the save (owner's report, 2026-12-11). */}
+        <div className="space-y-2" onInput={(e) => {
+          const t = e.target as HTMLInputElement;
+          if (t.name === "phone") setPhoneTyped(t.value.trim() !== "");
+        }}>
           <Label htmlFor="phone">
             Mobile number <span className="text-destructive-text">*</span>
           </Label>
@@ -141,7 +147,7 @@ export function EditStaffForm({
             autoComplete="tel"
             required
           />
-          {phone ? null : (
+          {phone || phoneTyped ? null : (
             <p className="text-xs text-warning-text">No mobile number yet. Add one to save.</p>
           )}
         </div>
