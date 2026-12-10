@@ -212,12 +212,13 @@ export const clinics = pgTable(
       .default("clinic")
       .references(() => discountBearers.id),
     /**
-     * Whether a NEW appointment or invoice opens with the doctor's consultation fee
-     * ticked (owner, 2026-12-11). Off by default — what every clinic had: the desk ticks
-     * it when the visit is a consultation. Clinic admin's switch in Settings; only a
-     * starting choice, and an existing visit keeps what was saved on it.
+     * Whether a NEW appointment, and separately a NEW invoice, opens with the doctor's
+     * consultation fee ticked (owner, 2026-12-11). Off by default — what every clinic
+     * had: the desk ticks it when the visit is a consultation. The clinic admin's two
+     * switches in Settings; only a starting choice, a saved visit keeps its own.
      */
-    chargeConsultationByDefault: boolean("charge_consultation_by_default").notNull().default(false),
+    consultationTickedOnAppointment: boolean("consultation_ticked_on_appointment").notNull().default(false),
+    consultationTickedOnInvoice: boolean("consultation_ticked_on_invoice").notNull().default(false),
     invoicePrefix: text("invoice_prefix").notNull().default("INV-"),
     nextInvoiceNo: integer("next_invoice_no").notNull().default(100001),
     // Informational since migration 0121: numbers are ONE running series per clinic

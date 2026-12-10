@@ -96,7 +96,8 @@ export async function setClinicPublicContact(
  * which the doctor bears their own share % (owner, 2026-11-11). Clinic-admin only, like the rest of the
  * clinic-wide settings. Discounts already given are not touched.
  */
-/** Consultation fee ticked on a new appointment / invoice, or not (owner, 2026-12-11). */
+/** Consultation fee ticked on a new appointment, and on a new invoice — each its own
+ *  switch (owner, 2026-12-11). */
 export async function setClinicConsultationDefault(
   _prev: SettingsActionState,
   formData: FormData,
@@ -105,15 +106,14 @@ export async function setClinicConsultationDefault(
   if (user.role !== "clinic_admin" || !user.clinicId) {
     return { error: "Only the clinic admin can change this." };
   }
-  const on = formData.get("on") === "1";
-  await setConsultationDefault(user.clinicId, on);
+  const ticked = { appointment: formData.get("appointment") === "1", invoice: formData.get("invoice") === "1" };
+  await setConsultationDefault(user.clinicId, ticked);
+  const word = (on: boolean) => (on ? "ticked" : "unticked");
   await logActivity({
     action: "update",
     entity: "settings",
     clinicId: user.clinicId,
-    summary: on
-      ? "New appointments and invoices open with the consultation fee ticked"
-      : "New appointments and invoices open with the consultation fee unticked",
+    summary: `Consultation fee on new appointments: ${word(ticked.appointment)}; on new invoices: ${word(ticked.invoice)}`,
   });
   // The layout hands the default to the booking and invoice forms.
   revalidatePath("/clinic", "layout");

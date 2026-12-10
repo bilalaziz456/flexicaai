@@ -264,12 +264,13 @@ export function NewAppointmentForm({
   // once the bill is known, and dropped the moment someone types a part.
   const [splitAuto, setSplitAuto] = useState(!hasSavedDiscount && discountDefault.borneBy === "split");
   const shareRates = discountDefault.shareRates;
-  // Whether the doctor's consultation fee is charged. A NEW booking or invoice starts
-  // as the clinic's Settings say (owner, 2026-12-11; unticked until then — owner's
+  // Whether the doctor's consultation fee is charged. A NEW booking, and a new invoice,
+  // each start as its own switch in the clinic's Settings says (owner, 2026-12-11; unticked until then — owner's
   // calls 2026-10-12 / 2026-11-12); staff can still change it. An existing visit
   // keeps what was saved.
   const [chargeConsultation, setChargeConsultation] = useState(
-    initial?.chargeConsultation ?? (isEdit ? false : discountDefault.chargeConsultation),
+    initial?.chargeConsultation ??
+      (isEdit ? false : invoiceMode ? discountDefault.consultationTicked.invoice : discountDefault.consultationTicked.appointment),
   );
   // A new invoice bills a visit that is happening now — the doctor's visiting hours
   // are not a reason to refuse it, so it starts with the time free.

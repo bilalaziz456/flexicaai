@@ -86,7 +86,7 @@ export default async function ClinicSettingsPage() {
     ? [
         { id: "clinic-details", title: "Clinic details", hint: "Name and contact on paper" },
         { id: "mrn", title: "Patient numbers (MRN)", hint: "How patient numbers look" },
-        { id: "consultation-fee", title: "Consultation fee", hint: "Ticked on new visits or not" },
+        { id: "consultation-fee", title: "Consultation fee", hint: "Ticked on new appointments / invoices" },
         { id: "discounts", title: "Discounts", hint: "Who bears a new discount" },
         { id: "printing", title: "Printing", hint: "Paper sizes" },
       ]
@@ -266,11 +266,13 @@ export default async function ClinicSettingsPage() {
           <CardHeader>
             <CardTitle>Consultation fee</CardTitle>
             <CardDescription>
-              Whether a new appointment or invoice starts with the doctor&apos;s consultation fee ticked.
+              Whether a new appointment, and a new invoice, start with the doctor&apos;s consultation fee ticked.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ConsultationDefaultForm value={clinic.chargeConsultationByDefault} />
+            <ConsultationDefaultForm
+              value={{ appointment: clinic.consultationTickedOnAppointment, invoice: clinic.consultationTickedOnInvoice }}
+            />
           </CardContent>
         </Card>
       ) : null}

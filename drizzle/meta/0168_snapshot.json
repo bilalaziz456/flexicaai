@@ -1,5 +1,5 @@
 {
-  "id": "464b9369-a00d-4729-8798-4880a547fab1",
+  "id": "1a365cb5-b9ab-4c35-81ab-b90bdd3f7810",
   "prevId": "30cb657e-2e50-43d6-a121-4d1d02580432",
   "version": "7",
   "dialect": "postgresql",
@@ -5333,8 +5333,15 @@
           "notNull": true,
           "default": "'clinic'"
         },
-        "charge_consultation_by_default": {
-          "name": "charge_consultation_by_default",
+        "consultation_ticked_on_appointment": {
+          "name": "consultation_ticked_on_appointment",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "consultation_ticked_on_invoice": {
+          "name": "consultation_ticked_on_invoice",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

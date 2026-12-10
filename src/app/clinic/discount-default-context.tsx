@@ -16,12 +16,17 @@ import type { DiscountDefaultBearer, ShareRatesByDoctor } from "@/core/clinics/d
 export type DiscountDefaultValue = {
   borneBy: DiscountDefaultBearer;
   shareRates: ShareRatesByDoctor | null;
-  /** A new appointment / invoice opens with the consultation fee ticked (Settings,
-   *  owner 2026-12-11). Carried here, beside the other "how a new bill starts" default. */
-  chargeConsultation: boolean;
+  /** A new appointment, and a new invoice, open with the consultation fee ticked —
+   *  separate switches in Settings (owner 2026-12-11). Carried here, beside the other
+   *  "how a new bill starts" default. */
+  consultationTicked: { appointment: boolean; invoice: boolean };
 };
 
-const DiscountDefaultContext = createContext<DiscountDefaultValue>({ borneBy: "clinic", shareRates: null, chargeConsultation: false });
+const DiscountDefaultContext = createContext<DiscountDefaultValue>({
+  borneBy: "clinic",
+  shareRates: null,
+  consultationTicked: { appointment: false, invoice: false },
+});
 
 export function DiscountDefaultProvider({ value, children }: { value: DiscountDefaultValue; children: ReactNode }) {
   return <DiscountDefaultContext.Provider value={value}>{children}</DiscountDefaultContext.Provider>;

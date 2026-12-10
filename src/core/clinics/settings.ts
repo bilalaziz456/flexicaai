@@ -95,11 +95,18 @@ export async function setPublicContact(
     .where(eq(clinics.id, clinicId));
 }
 
-/** Whether a new appointment / invoice opens with the consultation fee ticked. */
-export async function setConsultationDefault(clinicId: string, on: boolean): Promise<void> {
+/** Whether a new appointment, and a new invoice, open with the consultation fee ticked. */
+export async function setConsultationDefault(
+  clinicId: string,
+  ticked: { appointment: boolean; invoice: boolean },
+): Promise<void> {
   await db
     .update(clinics)
-    .set({ chargeConsultationByDefault: on, updatedAt: new Date() })
+    .set({
+      consultationTickedOnAppointment: ticked.appointment,
+      consultationTickedOnInvoice: ticked.invoice,
+      updatedAt: new Date(),
+    })
     .where(eq(clinics.id, clinicId));
 }
 
