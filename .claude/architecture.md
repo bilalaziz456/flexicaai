@@ -670,6 +670,12 @@ unmatched case consistent rather than exceptional.
   works-in-dev-breaks-in-prod gap to fall into.
 - To reach one strict policy everywhere, prerendering has to go — that is the trigger,
   and it is a `CLAUDE.md` §7 decision, not a CSP one.
+- **`frame-src 'self' blob:`** (added 2026-12-11). Frames were `'self'` through
+  `default-src`; `blob:` lets a page print a PDF it built in the browser (the 54 mm
+  appointment token) through Chrome's PDF viewer in a hidden frame, because a PDF keeps
+  its own page size where a printed web page takes the receipt driver's 80 × 210 mm.
+  A blob is made by our own script from our own page, so this widens nothing to
+  another origin; `frame-ancestors` is untouched.
 
 **ADR-027 — Money-path vocabularies are reference tables with integer foreign keys,
 and the application still sees the code** · *2026-09-02* · `Accepted`
