@@ -18,6 +18,7 @@ import { AppTabs } from "@/core/ui/app-tabs";
 // (ADR-019) — this list shrinking from 33 to 5 is the clearest measure of how much
 // application knowledge was living in shared UI.
 import { ArrowLeft, ChevronRight, LogOut, UserRound } from "lucide-react";
+import { PageTransition } from "@/core/ui/page-transition";
 import { BottomTabBar, MoreSheet, NavRail, pickTabs } from "@/core/ui/touch-nav";
 import { signOut } from "@/core/auth/actions";
 import { Logo } from "@/core/ui/logo";
@@ -601,7 +602,8 @@ export function PanelShell({
         {/* A page printed with Ctrl+P is saved under its section's name, not
             "FlexicaAI"; a print page names itself more precisely (priority 1). */}
         <PrintFileName name={currentLabel ?? identityLabel} priority={0} />
-        {children}
+        {/* Moving to another page animates in (page-transition.tsx, screen rules §2). */}
+        <PageTransition>{children}</PageTransition>
       </main>
       {/* Bottom-centre pill stack: connectivity sits at the very bottom, any
           `bottomPill` (e.g. payment-due notice) stacks directly above it. When one is

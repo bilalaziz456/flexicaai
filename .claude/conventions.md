@@ -254,6 +254,8 @@ note above it; obvious logic gets none.
   Screen Rules (https://claude.ai/artifact/X2YCXgoJynz9CojnVatrNr) and Screens
   (https://claude.ai/artifact/RePhtzYP1kTXikQieWAX1M), with `docs/responsive-ui-rules.md`:
   check phone, tablet and computer before calling it done.
+  **Moving to another page animates** (2026-12-11) — `PageTransition` in `PanelShell`,
+  for every page; see `docs/responsive-ui-rules.md` §2 rule 6. Don't add another.
   **On a phone or tablet the pop-ups are bottom sheets** (2026-12-03): `Dialog` becomes a
   Base UI Drawer and the anchored pop-ups take `core/ui/sheet-classes.tsx` — so a new
   pop-up built from these primitives is a sheet for free, and one hand-rolled is not.

@@ -1,0 +1,71 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+
+/**
+ * The arriving screen moves in when you go to another page (owner, 2026-12-11; screen
+ * rules §2 "It should feel like an app"). One place, the panel shell, so every page of
+ * every panel gets it without being edited.
+ *
+ * - A computer: a short fade as the page rises 6 px — quick enough for a desk that
+ *   moves between screens all day.
+ * - A phone or tablet: going deeper slides the screen in from the right; going back
+ *   (the Back button or gesture, the top bar's ←, or a link to a page above this one)
+ *   slides it in from the left.
+ * - Only a change of PAGE animates; a filter, a period or a search (the same page with
+ *   other query params) does not. Nothing on the first load. Off under reduced motion.
+ *
+ * Why the Web Animations API on `left` / `top` and not a CSS transform: a transform
+ * makes the page the containing block of everything `position: fixed` inside it, so
+ * for the length of the animation the bottom Save bar and the + button would jump to
+ * the foot of the page. Relative offsets do not, and they last a fifth of a second.
+ * Why not Next's experimental view transitions: they also animate every filter click,
+ * and freeze the screen while they take their snapshot.
+ */
+let wentBack = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    wentBack = true;
+  });
+}
+
+/** `/clinic/patients` is above `/clinic/patients/123`, so arriving at it is going back. */
+function isAncestor(path: string, of: string): boolean {
+  return path !== of && of.startsWith(path.endsWith("/") ? path : `${path}/`);
+}
+
+export function PageTransition({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef(pathname);
+
+  // Layout effect: the new page is in the DOM but not yet painted, so it starts from
+  // the animation's first frame instead of flashing in place first.
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = pathname;
+    const back = wentBack || isAncestor(pathname, before);
+    wentBack = false;
+    const el = ref.current;
+    if (before === pathname || !el || typeof el.animate !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
+    const frames = desk
+      ? [
+          { opacity: 0, top: "6px" },
+          { opacity: 1, top: "0px" },
+        ]
+      : [
+          { opacity: 0, left: back ? "-24px" : "24px" },
+          { opacity: 1, left: "0px" },
+        ];
+    el.animate(frames, { duration: desk ? 180 : 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  }, [pathname]);
+
+  return (
+    <div ref={ref} className="relative">
+      {children}
+    </div>
+  );
+}

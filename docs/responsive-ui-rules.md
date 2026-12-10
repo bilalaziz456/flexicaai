@@ -57,6 +57,14 @@
 6. **Screens slide, sheets rise.** Moving deeper (list → record) slides in from the
    right and Back slides it out; a sheet rises from the bottom. 200–250 ms, eased, and
    off under `prefers-reduced-motion`.
+   **Built 2026-12-11, app-wide** (`core/ui/page-transition.tsx`, wrapped round every
+   page by `PanelShell`, so a new page gets it without being edited): phone and tablet —
+   the arriving screen slides 24 px in from the right going deeper, from the left going
+   back (the phone's Back, the top bar's ←, or a link to a page above), 220 ms; a
+   computer — a 180 ms fade as the page rises 6 px. Only a change of PAGE animates: a
+   filter, period or search on the same page does not, and nothing on the first load.
+   It moves the page with `left` / `top`, never a transform, so the fixed Save bar and
+   + button stay put. Do not add a per-section `template.tsx` animation on top of it.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,
