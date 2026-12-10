@@ -22,6 +22,11 @@ export const IMPORT_TEMPLATES: Record<ImportEntity, { columns: string[]; sample:
     sample: ["OLD-1001", "Ayesha Khan", "03001234567", "2024-03-15", "Dr Bilal", "Caries 26", "Composite filling on 26", "Advised soft diet, review in 2 weeks"],
     note: "Identify the patient by external_ref (old number), phone, OR exact name. visit_date is optional (defaults to today). doctor is matched to staff by name if it exists. The note text is diagnosis + treatment + note combined, and at least one is required.",
   },
+  doctors: {
+    columns: ["title", "full_name", "phone", "specialty", "cnic", "consultation_fee", "daily_limit", "days", "start_time", "end_time", "username", "password"],
+    sample: ["Dr", "Ayesha Khan", "03001234567", "Orthodontist; General Dentist", "35202-1234567-1", "2000", "20", "Mon-Sat", "5:00 PM", "10:00 PM", "", ""],
+    note: "One row per doctor. full_name, phone (mobile), specialty and cnic are required, as on Add team member; several specialties are separated by ; . days (Mon-Sat, Mon,Wed,Fri, daily) + start_time + end_time set visiting hours — leave them blank to set hours later. Blank username → made from the name; blank password → a temporary one, shown once after the import. Every doctor sets their own password at first sign-in.",
+  },
   // ── Financial-history archive ──
   fin_invoice: {
     columns: ["invoice_no", "invoice_date", "external_ref", "patient_name", "phone", "amount", "gross", "discount", "doctor", "description"],

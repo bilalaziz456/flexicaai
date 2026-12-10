@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/core/ui/confirm-dialog";
 import { DataTable } from "@/core/ui/data-table";
 import { cn } from "@/core/lib/utils";
 import { IMPORT_TEMPLATES, templateCsv } from "@/core/admin/import/templates";
+import { csvLine } from "@/core/lib/csv";
 import { FIELDS } from "@/core/admin/import/fields";
 import type { ImportEntity, ImportPreview, ImportResult } from "@/core/admin/import/types";
 import { commitImportAction, previewImportAction, undoImportAction } from "./actions";
@@ -30,6 +31,7 @@ type BatchView = {
 
 const LABELS: Record<ImportEntity, string> = {
   patients: "Patients",
+  doctors: "Doctors",
   procedures: "Procedures",
   visits: "Clinical notes",
   fin_invoice: "Invoices",
@@ -37,7 +39,7 @@ const LABELS: Record<ImportEntity, string> = {
   fin_expense: "Expenses",
   fin_payout: "Doctor payouts",
 };
-const RECORD_ENTITIES: ImportEntity[] = ["patients", "procedures", "visits"];
+const RECORD_ENTITIES: ImportEntity[] = ["patients", "doctors", "procedures", "visits"];
 const FINANCE_ENTITIES: ImportEntity[] = ["fin_invoice", "fin_payment", "fin_expense", "fin_payout"];
 
 /** The step's number, sized to sit on the title's baseline rather than above it. */
@@ -71,14 +73,22 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
     setError(null);
   };
 
-  const downloadTemplate = () => {
-    const blob = new Blob([templateCsv(entity)], { type: "text/csv;charset=utf-8" });
+  const saveCsv = (text: string, name: string) => {
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${entity}-template.csv`;
+    a.download = name;
     a.click();
     URL.revokeObjectURL(url);
+  };
+  const downloadTemplate = () => saveCsv(templateCsv(entity), `${entity}-template.csv`);
+  // Imported doctors' sign-in details, made here from the result — never stored.
+  const downloadCredentials = () => {
+    const rows = result?.credentials ?? [];
+    const lines = [csvLine(["Doctor", "Username", "Temporary password"]), ...rows.map((c) => csvLine([c.name, c.username, c.password ?? "(as in your sheet)"]))];
+    const text = `\ufeff${lines.join("\r\n")}\r\n`;
+    saveCsv(text, "doctor-sign-in-details.csv");
   };
 
   const formData = () => {
@@ -345,6 +355,37 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
           <p className="mt-1 text-muted-foreground">
             {result.skipped} skipped (duplicates) · {result.errored} excluded (errors) · {result.warnings} imported with warnings.
           </p>
+          {result.credentials?.length ? (
+            <div className="mt-3 space-y-2">
+              <p className="font-medium text-foreground">
+                Sign-in details — shown only now. Download them before leaving this page; each
+                doctor is asked to set their own password the first time they sign in.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={downloadCredentials}>
+                <Download aria-hidden="true" /> Download sign-in details (CSV)
+              </Button>
+              <div className="overflow-x-auto rounded-md border bg-card">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">Doctor</th>
+                      <th className="px-3 py-2 font-medium">Username</th>
+                      <th className="px-3 py-2 font-medium">Temporary password</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.credentials.map((c) => (
+                      <tr key={c.username} className="border-t">
+                        <td className="px-3 py-2">{c.name}</td>
+                        <td className="px-3 py-2 font-mono">{c.username}</td>
+                        <td className="px-3 py-2 font-mono">{c.password ?? <span className="font-sans text-muted-foreground">As in your sheet</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

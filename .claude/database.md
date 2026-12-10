@@ -206,7 +206,9 @@ shown on the profile, not searched. Both through `parseDoctorTreatments` (unknow
 dropped, an extra naming a list entry becomes its id; at most 40 + 10). Optional. **`permissions`** text[] (nullable) —
 per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
-access = clinic capability ∩ this). Timestamps.
+access = clinic capability ∩ this). **`import_batch_id`** uuid (`0169`, 2026-12-11, no
+FK) — the bulk doctor import that created the account (NULL = added in the app);
+"Undo" trashes the batch's accounts and ends their sessions. Timestamps.
 Indexes: unique `username`, unique `email`, `clinic_id`.
 
 ### `sessions` — server-side sessions

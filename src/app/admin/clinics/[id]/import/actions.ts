@@ -11,7 +11,7 @@ import type { ImportEntity, ImportPreview, ImportResult } from "@/core/admin/imp
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
 const ENTITIES: ImportEntity[] = [
-  "patients", "procedures", "visits",
+  "patients", "procedures", "visits", "doctors",
   "fin_invoice", "fin_payment", "fin_expense", "fin_payout",
 ];
 function entityOf(v: FormDataEntryValue | null): ImportEntity {

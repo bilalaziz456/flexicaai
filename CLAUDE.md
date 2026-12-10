@@ -510,6 +510,13 @@ are in `.env.example`.
   `core/admin/directory.ts`). Admin ACL `doctors:view` / `patients:view`, given to every
   team role (`0167`); an account manager sees their own clinics only. Each CSV download
   is in the activity log with its count. No clinical notes in either.
+- **Doctors in bulk** (owner, 2026-12-11): the clinic's Import data page
+  (`/admin/clinics/[id]/import`, super admin / full admin / the clinic's account
+  manager, on a new or existing clinic) has a **Doctors** pass — one row per doctor,
+  Add team member's rules (name, mobile, specialty, CNIC required; hours optional),
+  usernames and temporary passwords made when blank and shown once with a CSV, each
+  doctor sets their own at first sign-in; undoable (`users.import_batch_id`, `0169`).
+  `core/admin/import/doctor-rows.ts` (pure) + `doctors.ts`; docs/import-plan.md §9.
 - **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
   doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,
   E.164 via `toE164`; members added before cannot be saved until one is typed). Shown

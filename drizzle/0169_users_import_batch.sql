@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "import_batch_id" uuid;

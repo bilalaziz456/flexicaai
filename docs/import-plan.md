@@ -153,3 +153,22 @@ external_ref/phone) — sets `patients.opening_balance`.
 - **`xlsx` dependency** — pin a current version; parse read-only; never trust the sheet
   (validate every cell through zod like CSV).
 - Timezone: `created_at`/dates use the server-local convention already documented for the app.
+
+## 9. Doctors in bulk (owner, 2026-12-11)
+
+A fourth record pass, **Doctors**, on the same page (`/admin/clinics/[id]/import`,
+`import:create`, `managesClinic` — super admin, full admins and the clinic's account
+manager). One row per doctor, held to Add team member's rules
+(`core/admin/import/doctor-rows.ts`, pure): name, mobile, at least one specialty
+(`;`-separated) and the CNIC are required; title defaults to Dr; fee, daily limit and
+visiting hours (`days` "Mon-Sat" + `start_time` + `end_time`) optional — a doctor
+without hours is imported with a warning and cannot be booked until they are set.
+Duplicates: a CNIC already at the clinic or twice in the file. A blank username is
+made from the name ("dr.ayesha.khan", then "…2"); a blank password becomes a
+temporary 10-character one, shown ONCE on the result with a CSV the admin downloads
+(built in the browser, never stored or logged); every imported doctor must set their
+own password at first sign-in. Accounts get the doctor's default permissions and are
+not listed in the patient app. `users.import_batch_id` (`0169`) makes Undo trash the
+batch and end its sessions. Not imported: the patient-facing profile (degree,
+practising since…), treatments, photo — added on each staff record.
+`scripts/test-doctor-import.ts` (in `npm run test:import`).

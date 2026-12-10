@@ -3,6 +3,7 @@ import "server-only";
 import { commitPatients, previewPatients } from "./patients";
 import { commitProcedures, previewProcedures } from "./procedures";
 import { commitVisits, previewVisits } from "./visits";
+import { commitDoctors, previewDoctors } from "./doctors";
 import { commitFinancial, previewFinancial } from "./financial";
 import { isFinancialEntity, type ImportEntity, type ImportPreview, type ImportResult } from "./types";
 
@@ -25,6 +26,7 @@ export function previewImport(
   if (isFinancialEntity(entity)) return previewFinancial(clinicId, entity, filename, buf, mapping);
   if (entity === "procedures") return previewProcedures(clinicId, filename, buf, mapping);
   if (entity === "visits") return previewVisits(clinicId, filename, buf, mapping);
+  if (entity === "doctors") return previewDoctors(clinicId, filename, buf, mapping);
   return previewPatients(clinicId, filename, buf, mapping);
 }
 
@@ -41,5 +43,6 @@ export function commitImport(
   if (isFinancialEntity(entity)) return commitFinancial(clinicId, entity, filename, buf, actor, mapping, opts);
   if (entity === "procedures") return commitProcedures(clinicId, filename, buf, actor, mapping);
   if (entity === "visits") return commitVisits(clinicId, filename, buf, actor, mapping);
+  if (entity === "doctors") return commitDoctors(clinicId, filename, buf, actor, mapping);
   return commitPatients(clinicId, filename, buf, actor, mapping);
 }

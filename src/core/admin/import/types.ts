@@ -8,6 +8,8 @@ export type ImportEntity =
   | "patients"
   | "procedures"
   | "visits"
+  // A clinic's doctors, each a sign-in account (owner, 2026-12-11).
+  | "doctors"
   // Financial-history archive (read-only, per-transaction). See
   // docs/financial-archive-plan.md. One generic `imported_transactions` table; the
   // entity picks the transaction TYPE + column catalog for that upload pass.
@@ -46,6 +48,11 @@ export type ImportResult = {
   skipped: number;
   errored: number;
   warnings: number;
+  /**
+   * Doctors only: each account made, with the temporary password generated for it
+   * (null where the sheet gave one). Returned once, to the admin who ran the import.
+   */
+  credentials?: { name: string; username: string; password: string | null }[];
 };
 
 /** Per-row validation outcome (internal to the entity modules). */

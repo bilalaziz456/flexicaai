@@ -542,6 +542,10 @@ export const users = pgTable(
     totpSecret: text("totp_secret"),
     totpEnabled: boolean("totp_enabled").notNull().default(false),
     totpBackup: text("totp_backup").array(),
+    // The import batch that created this account (bulk doctor import, owner
+    // 2026-12-11); NULL = added in the app. Lets "Undo" trash the whole batch, as for
+    // imported patients. No FK — batches are a company-side record.
+    importBatchId: uuid("import_batch_id"),
     ...softDeleteColumns(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

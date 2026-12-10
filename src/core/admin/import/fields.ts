@@ -44,6 +44,22 @@ export const FIELDS: Record<ImportEntity, ImportField[]> = {
     { key: "treatment", label: "Treatment", aliases: ["treatment", "procedure", "treatment_done", "work_done", "treatment_performed"] },
     { key: "note", label: "Note", aliases: ["note", "notes", "summary", "clinical_note", "details", "remarks", "comments"] },
   ],
+  // A clinic's doctors (owner, 2026-12-11) — Add team member's rules: name, mobile,
+  // specialty and CNIC required; the rest optional (doctor-rows.ts).
+  doctors: [
+    { key: "title", label: "Title (Dr if blank)", aliases: ["title", "prefix", "salutation"] },
+    { key: "full_name", label: "Full name", required: true, aliases: ["full_name", "name", "doctor_name", "doctor"] },
+    { key: "phone", label: "Mobile", required: true, aliases: ["phone", "mobile", "contact", "phone_number", "whatsapp", "cell"] },
+    { key: "specialty", label: "Specialty", required: true, aliases: ["specialty", "specialties", "speciality", "specialization", "department"] },
+    { key: "cnic", label: "CNIC", required: true, aliases: ["cnic", "national_id", "nic", "id_card", "cnic_no"] },
+    { key: "consultation_fee", label: "Consultation fee", aliases: ["consultation_fee", "fee", "fees", "charges"] },
+    { key: "daily_limit", label: "Daily appointment limit", aliases: ["daily_limit", "daily_appointment_limit", "limit", "max_patients"] },
+    { key: "days", label: "Working days", aliases: ["days", "working_days", "weekdays"] },
+    { key: "start_time", label: "From (time)", aliases: ["start_time", "from", "start", "time_from", "opens"] },
+    { key: "end_time", label: "To (time)", aliases: ["end_time", "to", "end", "time_to", "closes"] },
+    { key: "username", label: "Username", aliases: ["username", "user_name", "login"] },
+    { key: "password", label: "Password", aliases: ["password", "pass"] },
+  ],
   // ── Financial-history archive (docs/financial-archive-plan.md) ──
   // Old BILLS. Identify the patient by old no. / phone / name. `amount` is the NET
   // billed; if only gross+discount are given, net = gross − discount.

@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/core/db";
-import { importBatches, importedTransactions, patients, procedures, visits } from "@/core/db/schema";
+import { importBatches, importedTransactions, patients, procedures, sessions, users, visits } from "@/core/db/schema";
 import { newDeleteGroup, softDeleteValues } from "@/core/db/soft-delete";
 import type { ImportEntity } from "./types";
 
@@ -39,6 +39,7 @@ const TABLE = {
   patients,
   procedures,
   visits,
+  doctors: users,
   fin_invoice: importedTransactions,
   fin_payment: importedTransactions,
   fin_expense: importedTransactions,
@@ -67,6 +68,17 @@ export async function undoBatch(
   if (!table) return false;
 
   const sd = softDeleteValues(actor.id, newDeleteGroup(), false);
+  // Imported doctors are accounts: one who has already signed in is signed out, as
+  // Delete does (core/users/clinic-staff.ts#softDeleteClinicStaff).
+  if (batch.entity === "doctors") {
+    const ids = (
+      await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.clinicId, clinicId), eq(users.importBatchId, batchId), isNull(users.deletedAt)))
+    ).map((r) => r.id);
+    if (ids.length) await db.delete(sessions).where(inArray(sessions.userId, ids));
+  }
   await db
     .update(table)
     .set(sd)
