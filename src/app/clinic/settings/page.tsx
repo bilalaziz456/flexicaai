@@ -19,6 +19,7 @@ import {
 import { PrintingForm } from "./printing-form";
 import { PublicContactForm } from "./public-contact-form";
 import { DiscountDefaultForm } from "./discount-default-form";
+import { ConsultationDefaultForm } from "./consultation-default-form";
 import { discountDefaultOf } from "@/core/clinics/discount-default";
 import { getThemeCookie } from "@/core/theme/server";
 import { ThemeToggle } from "@/core/ui/theme-toggle";
@@ -85,6 +86,7 @@ export default async function ClinicSettingsPage() {
     ? [
         { id: "clinic-details", title: "Clinic details", hint: "Name and contact on paper" },
         { id: "mrn", title: "Patient numbers (MRN)", hint: "How patient numbers look" },
+        { id: "consultation-fee", title: "Consultation fee", hint: "Ticked on new visits or not" },
         { id: "discounts", title: "Discounts", hint: "Who bears a new discount" },
         { id: "printing", title: "Printing", hint: "Paper sizes" },
       ]
@@ -255,6 +257,20 @@ export default async function ClinicSettingsPage() {
               address={clinic.publicAddress}
               hours={clinic.openingHours ?? null}
             />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {clinic ? (
+        <Card id="consultation-fee">
+          <CardHeader>
+            <CardTitle>Consultation fee</CardTitle>
+            <CardDescription>
+              Whether a new appointment or invoice starts with the doctor&apos;s consultation fee ticked.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ConsultationDefaultForm value={clinic.chargeConsultationByDefault} />
           </CardContent>
         </Card>
       ) : null}

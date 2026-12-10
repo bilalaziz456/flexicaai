@@ -764,6 +764,11 @@ are in `.env.example`.
   (`DiscountDefaultProvider` in the clinic layout); staff can still change it, a
   doctor-borne part still needs that doctor's approval, and discounts already given
   are untouched. Offers keep their own default.
+  **Consultation fee ticked by default** (`0168`, owner 2026-12-11): a clinic admin
+  switch in `/clinic/settings` (`clinics.charge_consultation_by_default`, off by
+  default as before) — on, a new appointment and a new invoice open with the doctor's
+  consultation fee ticked (handed down with the discount default,
+  `DiscountDefaultProvider`); staff can still untick it, and saved visits keep theirs.
   **A split's doctor part is the doctor's own share %** (owner, 2026-11-11): 20% share
   → bears 20%, 0% → none; per procedure (overrides included), the consultation share
   for the consultation, and the share of the bill for the whole visit

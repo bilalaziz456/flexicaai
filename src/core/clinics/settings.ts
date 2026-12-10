@@ -95,6 +95,14 @@ export async function setPublicContact(
     .where(eq(clinics.id, clinicId));
 }
 
+/** Whether a new appointment / invoice opens with the consultation fee ticked. */
+export async function setConsultationDefault(clinicId: string, on: boolean): Promise<void> {
+  await db
+    .update(clinics)
+    .set({ chargeConsultationByDefault: on, updatedAt: new Date() })
+    .where(eq(clinics.id, clinicId));
+}
+
 /** Who bears a new patient discount by default (`core/clinics/discount-default.ts`). */
 export async function setDiscountDefault(
   clinicId: string,

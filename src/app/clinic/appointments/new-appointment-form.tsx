@@ -265,10 +265,12 @@ export function NewAppointmentForm({
   const [splitAuto, setSplitAuto] = useState(!hasSavedDiscount && discountDefault.borneBy === "split");
   const shareRates = discountDefault.shareRates;
   // Whether the doctor's consultation fee is charged. A NEW booking or invoice starts
-  // WITHOUT it — picking a doctor no longer ticks it (owner's calls: invoices
-  // 2026-10-12, bookings 2026-11-12); staff tick it when the visit is a consultation.
-  // An existing visit keeps what was saved.
-  const [chargeConsultation, setChargeConsultation] = useState(initial?.chargeConsultation ?? false);
+  // as the clinic's Settings say (owner, 2026-12-11; unticked until then — owner's
+  // calls 2026-10-12 / 2026-11-12); staff can still change it. An existing visit
+  // keeps what was saved.
+  const [chargeConsultation, setChargeConsultation] = useState(
+    initial?.chargeConsultation ?? (isEdit ? false : discountDefault.chargeConsultation),
+  );
   // A new invoice bills a visit that is happening now — the doctor's visiting hours
   // are not a reason to refuse it, so it starts with the time free.
   const [customTime, setCustomTime] = useState(initial?.customTime ?? newInvoice);
@@ -1006,7 +1008,7 @@ export function NewAppointmentForm({
 
         {/* Consultation fee — its OWN section, separate from procedures. It comes
             from the doctor's set fee (staff → doctor), so it appears the moment a
-            doctor is selected, UNTICKED on a new visit; tick it to charge it. The
+            doctor is selected, ticked or not on a new visit as Settings say. The
             hidden field always submits the decision (unchecked boxes don't post). */}
         <input
           type="hidden"

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { setDiscountDefault, setInvoicePapers, setPublicContact } from "@/core/clinics/settings";
+import { setConsultationDefault, setDiscountDefault, setInvoicePapers, setPublicContact } from "@/core/clinics/settings";
 import { discountDefaultSchema } from "@/core/clinics/discount-default";
 import { zodErrorMessage } from "@/core/lib/zod-error";
 import { parsePublicContact } from "@/core/clinics/public-contact";
@@ -96,6 +96,30 @@ export async function setClinicPublicContact(
  * which the doctor bears their own share % (owner, 2026-11-11). Clinic-admin only, like the rest of the
  * clinic-wide settings. Discounts already given are not touched.
  */
+/** Consultation fee ticked on a new appointment / invoice, or not (owner, 2026-12-11). */
+export async function setClinicConsultationDefault(
+  _prev: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requireWorkspace();
+  if (user.role !== "clinic_admin" || !user.clinicId) {
+    return { error: "Only the clinic admin can change this." };
+  }
+  const on = formData.get("on") === "1";
+  await setConsultationDefault(user.clinicId, on);
+  await logActivity({
+    action: "update",
+    entity: "settings",
+    clinicId: user.clinicId,
+    summary: on
+      ? "New appointments and invoices open with the consultation fee ticked"
+      : "New appointments and invoices open with the consultation fee unticked",
+  });
+  // The layout hands the default to the booking and invoice forms.
+  revalidatePath("/clinic", "layout");
+  return { saved: true };
+}
+
 export async function setClinicDiscountDefault(
   _prev: SettingsActionState,
   formData: FormData,

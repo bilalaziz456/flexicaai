@@ -241,7 +241,9 @@ export default async function ClinicLayout({
       bottomPill={paymentPill}
       bottomTabs={user.role === "doctor" ? DOCTOR_TABS : undefined}
     >
-      <DiscountDefaultProvider value={{ borneBy: discountBorneBy, shareRates }}>{children}</DiscountDefaultProvider>
+      <DiscountDefaultProvider
+        value={{ borneBy: discountBorneBy, shareRates, chargeConsultation: clinic?.chargeConsultationByDefault ?? false }}
+      >{children}</DiscountDefaultProvider>
     </ClinicShell>
   );
 }

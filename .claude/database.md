@@ -143,7 +143,9 @@ empty = no log access — see `core/audit/access.ts`), `avg_visit_value` int
 (default 30; §1 soft-delete). `default_discount_borne_by_id` (→ `discount_bearers`,
 default clinic, never proportional) — who bears a NEW patient discount until someone
 picks otherwise; a split's doctor part is the doctor's own share %, so no percentage
-is stored (`0147`, `core/clinics/discount-default.ts`). **Per-clinic WhatsApp sender (Meta Cloud API — see
+is stored (`0147`, `core/clinics/discount-default.ts`). `charge_consultation_by_default` bool
+(default false, `0168`) — a NEW appointment / invoice opens with the consultation fee
+ticked; a starting choice only, each visit keeps its own `charge_consultation`. **Per-clinic WhatsApp sender (Meta Cloud API — see
 `docs/whatsapp-cloud-plan.md`):** `whatsapp_phone_number_id` (selects the sending
 number; **unique when set** — the inbound routing key), `whatsapp_display_number`
 (E.164), `whatsapp_sender_name`, `whatsapp_signature` (clinic-customisable footer
