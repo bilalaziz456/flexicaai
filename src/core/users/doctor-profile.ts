@@ -270,9 +270,11 @@ export type ProfileFormSource = {
 };
 
 /**
- * The whole profile from one form post. Required (owner, 2026-12-08, on Add AND on
- * Edit): at least one degree and practising since. Registration, About and languages
- * are optional.
+ * The whole profile from one form post. Every part is OPTIONAL (owner, 2026-12-11 —
+ * degree and practising since were required from 2026-12-08): a doctor without them
+ * is saved, and the Team list says "Profile incomplete" (and the Patient app page
+ * names what is missing) until they are filled in. A part that IS typed is still
+ * checked — a degree needs its institution, a year must be a real one.
  */
 export function parseDoctorProfile(
   form: ProfileFormSource,
@@ -290,11 +292,9 @@ export function parseDoctorProfile(
     now,
   );
   if ("error" in quals) return quals;
-  if (quals.qualifications.length === 0) return { error: QUALIFICATION_REQUIRED };
 
   const since = parsePractisingSince(form.get("practisingSince"), form.get("practisingSinceMonth"), now);
   if ("error" in since) return since;
-  if (since.year === null) return { error: PRACTISING_SINCE_REQUIRED };
 
   const reg = parseRegistration(form.get("registrationBody"), form.get("registrationNumber"));
   if ("error" in reg) return reg;

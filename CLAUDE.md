@@ -395,9 +395,9 @@ are in `.env.example`.
   member a doctor also has qualifications (degree + institution, subject and year
   optional, up to 8), practising since (a year, or "10 years" turned into one — the
   experience is worked out, never stored), registration (council + number, optional;
-  "Registration number not added" until it is), About (300) and languages. A degree and practising since are REQUIRED on Add and on Edit
-  (like the map pin, a doctor added before cannot be saved until they are filled
-  in). The photo is the doctor's ACCOUNT picture — the clinic admin can set it on the
+  "Registration number not added" until it is), About (300) and languages. A degree and practising since are OPTIONAL (owner, 2026-12-11;
+  required 12-08 to 12-11): a doctor without them is saved and the Team list says
+  "Profile incomplete". The CNIC stays REQUIRED (red * on Add and Edit). The photo is the doctor's ACCOUNT picture — the clinic admin can set it on the
   staff record (`/api/staff/[id]/avatar` serves it there). A doctor edits their own profile (not fee, hours, specialties) in
   Settings; managers cannot. Team list: "Profile incomplete". Rules in
   `core/users/doctor-profile.ts` (pure); degree suggestions from the module's

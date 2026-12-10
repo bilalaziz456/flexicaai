@@ -364,7 +364,9 @@ export async function createStaff(
     const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
     if ("error" in named) return { error: named.error };
     specialties = named.specialties;
-    // Profile for patients (PA-CL-4): a degree and practising since are required.
+    // Profile for patients (PA-CL-4): every part optional since 2026-12-11; what is
+    // typed is still checked. A missing degree / practising since shows as
+    // "Profile incomplete" on the Team list.
     const parsedProfile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(clinicId));
     if ("error" in parsedProfile) return { error: parsedProfile.error };
     profile = parsedProfile.values;
@@ -578,8 +580,7 @@ export async function updateStaffProfile(
     if ("error" in schedule) return { error: schedule.error };
     const named = parseDoctorSpecialties(formData.getAll("specialty"), { required: true });
     if ("error" in named) return { error: named.error };
-    // Required on Edit too (owner, 2026-12-08), like the clinic's map pin: a doctor
-    // added before the profile existed cannot be saved until it is filled in.
+    // The same optional profile as Add (owner, 2026-12-11); what is typed is checked.
     const profile = parseDoctorProfile(formData, new Date(), await clinicTreatmentList(clinicId));
     if ("error" in profile) return { error: profile.error };
     const record = await getClinicStaffMember(clinicId, userId);

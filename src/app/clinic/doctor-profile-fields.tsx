@@ -130,8 +130,6 @@ export function DoctorProfileFields({
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-medium text-foreground">
           Qualifications
-          <span className="ml-0.5 text-destructive-text" aria-hidden="true">*</span>
-          <span className="sr-only"> (required)</span>
         </legend>
         <ul className="space-y-2" aria-label="Qualifications">
           {rows.map((r, i) => (
@@ -144,8 +142,6 @@ export function DoctorProfileFields({
                 placeholder="Degree, e.g. BDS"
                 ariaLabel={`Degree ${i + 1}`}
                 maxLength={MAX_DEGREE_LENGTH}
-                // The first row's degree is the one the save requires.
-                required={i === 0}
               />
               <Input
                 name="qualSubject"
@@ -162,7 +158,8 @@ export function DoctorProfileFields({
                 placeholder="Institution"
                 aria-label={`Institution ${i + 1}`}
                 maxLength={MAX_INSTITUTION_LENGTH}
-                required={i === 0 || Boolean(r.degree.trim())}
+                // Optional (owner, 2026-12-11), but a degree typed needs where from.
+                required={Boolean(r.degree.trim())}
               />
               <Input
                 name="qualYear"
@@ -199,14 +196,13 @@ export function DoctorProfileFields({
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2 desk:grid-cols-[minmax(0,1.3fr)_8rem_8rem_minmax(0,1fr)]">
-        <Field label="Practising since" htmlFor="practisingSince" required hint={sinceHint} error={sinceError}>
+        <Field label="Practising since" htmlFor="practisingSince" hint={sinceHint} error={sinceError}>
           <Input
             id="practisingSince"
             name="practisingSince"
             value={since}
             onChange={(e) => setSince(e.target.value)}
             placeholder="e.g. 2016 or 10 years"
-            required
           />
         </Field>
         <Field label="Month">

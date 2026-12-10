@@ -146,8 +146,15 @@ check("a complete form", parseDoctorProfile(form(full), NOW), {
     treatmentExtras: [],
   },
 });
-check("a degree is required", "error" in parseDoctorProfile(form({ ...full, qualDegree: [""], qualInstitution: [""] }), NOW), true);
-check("practising since is required", "error" in parseDoctorProfile(form({ ...full, practisingSince: "" }), NOW), true);
+// Optional since 2026-12-11 (owner): saved, and the Team list says "Profile incomplete".
+const noDegree = parseDoctorProfile(
+  form({ ...full, qualDegree: [""], qualSubject: [""], qualInstitution: [""], qualYear: [""] }),
+  NOW,
+);
+check("no degree is allowed", "values" in noDegree && noDegree.values.qualifications.length, 0);
+const noSince = parseDoctorProfile(form({ ...full, practisingSince: "", practisingSinceMonth: "" }), NOW);
+check("no practising since is allowed", "values" in noSince && noSince.values.practisingSinceYear, null);
+check("a degree typed still needs its institution", "error" in parseDoctorProfile(form({ ...full, qualInstitution: [""] }), NOW), true);
 
 console.log("missingForPatientApp");
 check(

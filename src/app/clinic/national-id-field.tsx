@@ -136,7 +136,9 @@ export function DoctorIdentityAndProfile({
           <Field
             label={singleCountry && doc ? `${doc.document} (${doc.country})` : (doc?.document ?? "Number")}
             htmlFor="nationalIdNumber"
-            required={!saved}
+            // Always marked: every doctor must have one. Once saved, the box itself
+            // may stay empty (the saved number is kept), so only the input relaxes.
+            required
             error={typedError}
             hint={
               saved
