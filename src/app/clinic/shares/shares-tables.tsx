@@ -77,7 +77,7 @@ export function PayoutsTable({ rows, singleDoctor, isAdmin }: { rows: PayoutRow[
       ? [{ id: "actions", header: "", align: "right", cell: (p: PayoutRow) => <VoidPayoutButton payoutId={p.id} /> } as Column<PayoutRow>]
       : []),
   ];
-  return <DataTable rows={rows} columns={columns} getRowKey={(p) => p.id} minWidthClassName="min-w-[26rem]" initialSort={{ id: "date", dir: "desc" }} paginate={{ sizes: [20, 50, 100] }} empty="No payments in this period." />;
+  return <DataTable rows={rows} columns={columns} getRowKey={(p) => p.id} minWidthClassName="min-w-[26rem]" initialSort={{ id: "date", dir: "desc" }} paginate={{ sizes: [20, 50, 100], always: true }} empty="No payments in this period." />;
 }
 
 export type ShareVisitListRow = {
@@ -158,7 +158,7 @@ export function ShareVisitsTable({
       getRowKey={(r) => r.appointmentId}
       minWidthClassName={showClinic ? "min-w-[60rem]" : "min-w-[52rem]"}
       // Newest first, as the server orders them.
-      paginate={{ sizes: [20, 50, 100] }}
+      paginate={{ sizes: [20, 50, 100], always: true }}
       empty="No visits with money in this period."
     />
   );

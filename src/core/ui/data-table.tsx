@@ -100,7 +100,12 @@ export function DataTable<T>({
    * every row first, so page 1 sorted by date is the newest of ALL rows. A list too
    * big to send whole pages on the server instead (`Pagination`).
    */
-  paginate?: { sizes: readonly number[] };
+  /**
+   * `always`: show the pager (count, size, arrows) whenever there are rows, not only
+   * once they pass one page — for a list whose filters often leave a short page, where a
+   * missing pager read as "this list has no pagination" (owner, 2026-12-11).
+   */
+  paginate?: { sizes: readonly number[]; always?: boolean };
   className?: string;
 }) {
   const [sort, setSort] = useState<SortState | undefined>(initialSort);
@@ -173,7 +178,7 @@ export function DataTable<T>({
     <div className={className}>
       {/* The pager sits ABOVE the table (owner, 2026-11-17), where the size choice
           and the page arrows are seen before scrolling through the rows. */}
-      {paginate && sorted.length > paginate.sizes[0] ? (
+      {paginate && (sorted.length > paginate.sizes[0] || (paginate.always && sorted.length > 0)) ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground max-md:hidden" data-no-pdf>
           <span className="tabular-nums">
             {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, sorted.length)} of {sorted.length}
