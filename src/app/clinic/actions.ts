@@ -289,6 +289,21 @@ export async function updateWhatsappSettings(
   return { saved: true };
 }
 
+/**
+ * Every clinic team member's mobile — doctor, receptionist, manager, clinic admin —
+ * REQUIRED on Add and Edit (owner, 2026-12-11), shown on the Team list. The column
+ * stays nullable (members added before have none); like the doctor profile, an older
+ * member cannot be saved until a number is typed. One rule for every phone box:
+ * `toE164(...).valid`, stored E.164.
+ */
+const staffPhoneField = z
+  .string()
+  .trim()
+  .min(1, "A mobile number is required.")
+  .transform((raw) => toE164(raw))
+  .refine((r) => r.valid && r.phone, { message: PHONE_ERROR })
+  .transform((r) => r.phone as string);
+
 const createStaffSchema = z.object({
   fullName: z.string().trim().min(2, "Name is required."),
   // Optional title/prefix; an unrecognised value is dropped, not rejected.
@@ -306,6 +321,7 @@ const createStaffSchema = z.object({
   // who runs it, and the alternative was a shared login, which destroys the audit
   // trail. The floor of one active admin is enforced on suspend/delete, not here.
   role: z.enum(CLINIC_STAFF_ROLES),
+  phone: staffPhoneField,
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
 
@@ -321,6 +337,7 @@ export async function createStaff(
     prefix: formData.get("prefix") || undefined,
     username: formData.get("username"),
     role: formData.get("role"),
+    phone: formData.get("phone") ?? "",
     password: formData.get("password"),
   });
   if (!parsed.success) {
@@ -368,6 +385,7 @@ export async function createStaff(
       role: parsed.data.role,
       prefix: parsed.data.prefix ?? null,
       fullName: parsed.data.fullName,
+      phone: parsed.data.phone,
       // Permissions chosen on the create form (prefilled from role defaults).
       permissions: sanitizePermissions(formData.getAll("perm").map(String)),
       availability,
@@ -510,6 +528,7 @@ const updateStaffSchema = z.object({
     .refine((s) => USERNAME_REGEX.test(s), {
       message: "Username may use lowercase letters, digits, and . _ - only.",
     }),
+  phone: staffPhoneField,
 });
 
 /**
@@ -530,6 +549,7 @@ export async function updateStaffProfile(
     fullName: formData.get("fullName"),
     prefix: formData.get("prefix") || undefined,
     username: formData.get("username"),
+    phone: formData.get("phone") ?? "",
   });
   if (!parsed.success) {
     return { error: zodErrorMessage(parsed.error) };
@@ -591,6 +611,7 @@ export async function updateStaffProfile(
       fullName: parsed.data.fullName,
       prefix: parsed.data.prefix ?? null,
       username: parsed.data.username,
+      phone: parsed.data.phone,
       ...(scheduleValues ?? {}),
     });
     if (!saved) return { error: "Team member not found." };

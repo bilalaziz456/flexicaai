@@ -141,6 +141,8 @@ export type NewStaffInput = {
   role: (typeof CLINIC_STAFF_ROLES)[number];
   prefix: string | null;
   fullName: string;
+  /** E.164, required at the form for every role (owner, 2026-12-11). */
+  phone: string;
   permissions: string[];
   availability: DayAvailability[];
   flexibleHours: boolean;
@@ -349,6 +351,7 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       prefix: users.prefix,
       fullName: users.fullName,
       username: users.username,
+      phone: users.phone,
       role: users.role,
       isActive: users.isActive,
       availability: users.availability,

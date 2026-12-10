@@ -5,6 +5,7 @@ import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import { CLINIC_STAFF_ROLES } from "@/core/types/auth";
+import { phoneMatchSql } from "@/core/patients/search-sql";
 
 /**
  * The clinic's staff list — CORE per ADR-014, shared by the list page and the CSV
@@ -13,12 +14,17 @@ import { CLINIC_STAFF_ROLES } from "@/core/types/auth";
  * visible would report, so the two now come from one place.
  */
 
-/** Clinic staff roles only, narrowed by an optional name/username search. */
+/** Clinic staff roles only, narrowed by an optional name / username / phone search. */
 export function staffSearchWhere(clinicId: string, q = ""): SQL | undefined {
   const query = q.trim();
   const roleFilter = inArray(users.role, [...CLINIC_STAFF_ROLES]);
   const search = query
-    ? or(ilike(users.fullName, `%${query}%`), ilike(users.username, `%${query}%`))
+    ? or(
+        ilike(users.fullName, `%${query}%`),
+        ilike(users.username, `%${query}%`),
+        // "0345…" finds the stored "+92345…", as on every other phone search.
+        phoneMatchSql(users.phone, query),
+      )
     : undefined;
   return byClinic(
     users.clinicId,
@@ -33,6 +39,7 @@ const STAFF_COLUMNS = {
   username: users.username,
   prefix: users.prefix,
   fullName: users.fullName,
+  phone: users.phone,
   role: users.role,
   specialties: users.specialties,
   email: users.email,

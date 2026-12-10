@@ -2,7 +2,8 @@ import Link from "next/link";
 import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { TableCard } from "@/core/ui/table-card";
 import { EmptyState } from "@/core/ui/empty-state";
-import { ChevronRight, Download, Plus, UserPlus } from "lucide-react";
+import { ChevronRight, Download, Phone, Plus, UserPlus } from "lucide-react";
+import { formatPhoneForDisplay } from "@/core/lib/phone";
 import { requireWorkspace } from "@/core/auth/user";
 import { listClinicStaff } from "@/core/users/staff-list";
 import { Badge } from "@/core/ui/badge";
@@ -105,7 +106,7 @@ export default async function ClinicStaffPage({
           title={query ? "No matching team members" : "No team members yet"}
           description={
             query
-              ? `Nothing matches “${query}”. Try a name or a username.`
+              ? `Nothing matches “${query}”. Try a name, username or mobile number.`
               : "Add your first doctor or receptionist to start booking against them."
           }
         />
@@ -117,6 +118,7 @@ export default async function ClinicStaffPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead>Mobile number</TableHead>
                   <TableHead>Username</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
@@ -134,6 +136,9 @@ export default async function ClinicStaffPage({
                         </span>
                       ) : null}
                       {u.role === "doctor" ? <DoctorProfileMarks u={u} /> : null}
+                    </TableCell>
+                    <TableCell>
+                      <StaffPhone phone={u.phone} />
                     </TableCell>
                     <TableCell>{u.username}</TableCell>
                     <TableCell>
@@ -185,6 +190,7 @@ export default async function ClinicStaffPage({
                 <div className="text-sm text-muted-foreground">
                   @{u.username} · {u.isActive ? "Active" : "Suspended"}
                 </div>
+                <StaffPhone phone={u.phone} />
                 {u.role === "doctor" ? (
                   <div className="text-xs text-muted-foreground">
                     {describeAvailability(u.availability)} ·{" "}
@@ -259,5 +265,23 @@ function DoctorProfileMarks({
         <span className="text-muted-foreground">Registration number not added</span>
       )}
     </span>
+  );
+}
+
+/**
+ * A team member's mobile on the Team list (owner, 2026-12-11): tap to call, as the
+ * desk writes it ("0345 0186120"). Members added before the number was required say
+ * so, so the clinic knows whose record to open and complete.
+ */
+function StaffPhone({ phone }: { phone: string | null }) {
+  if (!phone) return <span className="text-sm text-warning-text">No number yet</span>;
+  return (
+    <a
+      href={`tel:${phone}`}
+      className="inline-flex min-h-6 items-center gap-1.5 text-sm tabular-nums hover:underline"
+    >
+      <Phone className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      {formatPhoneForDisplay(phone)}
+    </a>
   );
 }

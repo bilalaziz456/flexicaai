@@ -270,8 +270,8 @@ export default async function StaffDetailPage({
             </CardTitle>
             <CardDescription>
               {member.role === "doctor"
-                ? "Name, login, working hours, daily cap, fee and profile for patients. Saved together."
-                : "Edit the name and login username."}
+                ? "Name, mobile, login, working hours, daily cap, fee and profile for patients. Saved together."
+                : "Name, mobile number and login username."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -280,6 +280,7 @@ export default async function StaffDetailPage({
               prefix={member.prefix}
               fullName={member.fullName}
               username={member.username}
+              phone={member.phone}
               role={member.role}
               availability={member.availability}
               dailyLimit={member.dailyLimit}

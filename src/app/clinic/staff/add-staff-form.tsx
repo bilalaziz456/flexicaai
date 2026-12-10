@@ -9,6 +9,7 @@ import { Label } from "@/core/ui/label";
 import { FoldSection } from "@/core/ui/fold-section";
 import { SelectField } from "@/core/ui/select-field";
 import { PasswordInput } from "@/core/ui/password-input";
+import { PhoneInput } from "@/core/ui/phone-input";
 import { useActionToast } from "@/core/ui/toast";
 import { DoctorScheduleFields } from "@/app/clinic/doctor-schedule-fields";
 import { DoctorSpecialtiesField } from "@/app/clinic/doctor-specialties-field";
@@ -99,6 +100,14 @@ export function AddStaffForm({
             ariaLabel="Role"
             className="w-full"
           />
+        </div>
+        {/* Every role (owner, 2026-12-11): shown on the Team list, so the clinic can
+            reach anyone on its team from one place. */}
+        <div className="space-y-2">
+          <Label htmlFor="phone">
+            Mobile number <span className="text-destructive-text">*</span>
+          </Label>
+          <PhoneInput id="phone" name="phone" autoComplete="tel" required />
         </div>
         <div className="space-y-2">
           <Label htmlFor="username">Username</Label>

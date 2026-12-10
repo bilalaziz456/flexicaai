@@ -496,6 +496,11 @@ are in `.env.example`.
   **ACL: `schedule`** — `view` for everyone in the clinic (a doctor sees only their own
   row), `edit` (the daily cap) for clinic admin + manager. The full editor — hours,
   flexible hours, fee — stays on the staff record behind `requireClinicAdmin()`.
+- **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
+  doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,
+  E.164 via `toE164`; members added before cannot be saved until one is typed). Shown
+  on the Team list (tap to call, "No number yet" when missing), searchable there, and in
+  the staff CSV. `formatPhoneForDisplay` (`core/lib/phone.ts`) writes it as the desk does.
 - **Doctor leave / vacation** — `doctor_leaves` table. Setting leave cancels the
   doctor's appointments in the range and blocks new bookings. **ACL: `leave`**
   (view/create/edit/delete) — held by receptionist, manager and clinic admin; a doctor

@@ -8,7 +8,7 @@ import { describeAvailability } from "@/core/lib/availability";
 /**
  * GET /api/staff/export?q=… — the clinic's staff list as a CSV. Auth + clinic-scoped
  * + `staff:view` (same gate as the list page); the optional `q` mirrors the list
- * search (name / username). UTF-8 BOM for Excel; brand credit appended.
+ * search (name / username / mobile). UTF-8 BOM for Excel; brand credit appended.
  */
 export async function GET(req: Request) {
   const auth = await apiRequireWorkspace("staff", "view");
@@ -19,9 +19,10 @@ export async function GET(req: Request) {
   const rows = await listStaffForExport(clinicId, query);
 
   const csv = toCsv(
-    ["Name", "Username", "Role", "Email", "Status", "Consultation fee (PKR)", "Daily limit", "Availability"],
+    ["Name", "Mobile number", "Username", "Role", "Email", "Status", "Consultation fee (PKR)", "Daily limit", "Availability"],
     rows.map((u) => [
       displayStaffName(u.prefix, u.fullName, u.username),
+      u.phone ?? "",
       u.username,
       u.role,
       u.email ?? "",

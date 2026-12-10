@@ -38,7 +38,7 @@ export function StaffSearch({ initial }: { initial: string }) {
       <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         className="pl-8"
-        placeholder="Search name or username…"
+        placeholder="Search name, username or mobile…"
         value={value}
         onChange={(e) => onType(e.target.value)}
         aria-label="Search team"

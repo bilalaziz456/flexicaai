@@ -142,3 +142,14 @@ export function sanitisePhoneInput(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   return (plus ? "+" : "") + digits;
 }
+
+/**
+ * A stored E.164 number as people at the desk write it: a Pakistani mobile as
+ * "0345 0186120", anything else as stored ("+971 …" keeps its code). Display only —
+ * links and matching keep the E.164 form.
+ */
+export function formatPhoneForDisplay(e164: string | null | undefined): string {
+  if (!e164) return "";
+  const m = /^\+92(3\d{2})(\d{7})$/.exec(e164);
+  return m ? `0${m[1]} ${m[2]}` : e164;
+}

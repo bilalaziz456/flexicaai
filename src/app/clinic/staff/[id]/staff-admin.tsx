@@ -28,6 +28,8 @@ import type { DoctorTreatment } from "@/core/users/doctor-treatments";
 import type { DoctorSpecialty } from "@/core/users/specialty-catalog";
 import type { DayAvailability } from "@/core/lib/availability";
 import { STAFF_PREFIXES } from "@/core/types/auth";
+import { PhoneInput } from "@/core/ui/phone-input";
+import { formatPhoneForDisplay } from "@/core/lib/phone";
 import { syncChecked } from "@/core/ui/checkbox-sync";
 
 /**
@@ -40,6 +42,7 @@ export function EditStaffForm({
   prefix,
   fullName,
   username,
+  phone,
   role,
   availability,
   dailyLimit,
@@ -58,6 +61,8 @@ export function EditStaffForm({
   prefix: string | null;
   fullName: string | null;
   username: string;
+  /** E.164, or null for a member added before the number was required. */
+  phone: string | null;
   role: string;
   availability: DayAvailability[];
   dailyLimit: number;
@@ -120,6 +125,24 @@ export function EditStaffForm({
             spellCheck={false}
             required
           />
+        </div>
+        {/* Required for every role (owner, 2026-12-11); a member added before has
+            none and cannot be saved until one is typed. */}
+        <div className="space-y-2">
+          <Label htmlFor="phone">
+            Mobile number <span className="text-destructive-text">*</span>
+          </Label>
+          <PhoneInput
+            key={`phone-${phone ?? ""}`}
+            id="phone"
+            name="phone"
+            defaultValue={formatPhoneForDisplay(phone).replace(" ", "")}
+            autoComplete="tel"
+            required
+          />
+          {phone ? null : (
+            <p className="text-xs text-warning-text">No mobile number yet. Add one to save.</p>
+          )}
         </div>
       </div>
 
