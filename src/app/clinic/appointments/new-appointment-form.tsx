@@ -18,6 +18,7 @@ import {
 import { SelectField } from "@/core/ui/select-field";
 import { Checkbox } from "@/core/ui/checkbox";
 import { Button } from "@/core/ui/button";
+import { StickyActionBar } from "@/core/ui/action-bar";
 import { Dialog } from "@/core/ui/dialog";
 import { DatePicker } from "@/core/ui/date-picker";
 import { Input } from "@/core/ui/input";
@@ -1680,7 +1681,7 @@ export function NewAppointmentForm({
         // Save opens the invoice; each Save & print <size> opens it AND prints it at
         // that size (core/ui/print-on-arrival). Stuck to the bottom of the screen with
         // the total, so a long bill never means scrolling down to save it.
-        <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-0 touch:bottom-[var(--bottom-bar-h,0px)] z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <div className="mr-auto">
             <div className="text-xs text-muted-foreground">Total</div>
             <div className="text-lg font-semibold tabular-nums">{formatPkr(bill.net)}</div>
@@ -1698,8 +1699,10 @@ export function NewAppointmentForm({
           {printButtons()}
         </div>
       ) : !isEdit && chargesEnabled && printPapers.length > 0 ? (
-        // A new appointment can be booked and its invoice printed in one go too.
-        <div className="flex flex-wrap items-center gap-3">
+        // A new appointment can be booked and its invoice printed in one go too. On a
+        // phone or tablet the save buttons are a bar fixed to the bottom (screen rules §7:
+        // Save under the thumb however long the form is; the row scrolls sideways).
+        <StickyActionBar className="gap-3">
           <Button
             type="submit"
             variant="outline"
@@ -1711,9 +1714,11 @@ export function NewAppointmentForm({
           {whatsappButton()}
           {tokenButton()}
           {printButtons()}
-        </div>
+        </StickyActionBar>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        // Editing sits inside the appointment page, which has its own bottom bar — one
+        // bar per page — so only a NEW appointment's buttons are fixed to the bottom.
+        <SaveRow fixed={!isEdit}>
           <Button type="submit" disabled={pending || !scheduledAt} onClick={() => (thenRef.current = "")}>
             {pending
               ? isEdit
@@ -1727,7 +1732,7 @@ export function NewAppointmentForm({
           </Button>
           {whatsappButton()}
           {tokenButton()}
-        </div>
+        </SaveRow>
       )}
 
       <Dialog
@@ -1801,5 +1806,14 @@ function PriceInput({ label, value, onChange }: { label: string; value: string; 
         className="h-8 w-24 text-right tabular-nums"
       />
     </div>
+  );
+}
+
+/** The form's save buttons: fixed to the bottom on touch for a new booking, a plain row otherwise. */
+function SaveRow({ fixed, children }: { fixed: boolean; children: React.ReactNode }) {
+  return fixed ? (
+    <StickyActionBar className="gap-3">{children}</StickyActionBar>
+  ) : (
+    <div className="flex flex-wrap items-center gap-3">{children}</div>
   );
 }

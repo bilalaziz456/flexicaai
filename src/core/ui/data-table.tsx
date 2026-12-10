@@ -199,7 +199,7 @@ export function DataTable<T>({
             />
             <button
               type="button"
-              className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-40"
+              className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-40 touch:size-11"
               onClick={() => setPage(current - 1)}
               disabled={current <= 1}
               aria-label="Previous page"
@@ -211,7 +211,7 @@ export function DataTable<T>({
             </span>
             <button
               type="button"
-              className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-40"
+              className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted disabled:opacity-40 touch:size-11"
               onClick={() => setPage(current + 1)}
               disabled={current >= pageCount}
               aria-label="Next page"

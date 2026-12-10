@@ -149,7 +149,7 @@ export default async function ClinicSharesPage({
           {/* One doctor picked from "By doctor" (owner, 2026-12-11): the heading names
               them and a back link returns to every doctor. */}
           {doctorId && !selfOnly ? (
-            <div className="no-print mb-1">
+            <div className="no-print mb-1 touch:hidden">
               <BackLink href="/clinic/shares">All doctors</BackLink>
             </div>
           ) : null}
