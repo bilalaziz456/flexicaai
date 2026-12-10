@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Contact, Phone } from "lucide-react";
-import { DataTable, type Column } from "@/core/ui/data-table";
+import { DataTable } from "@/core/ui/data-table";
+import { spaced } from "../directory-columns";
 
 export type PatientListRow = {
   id: string;
@@ -18,11 +19,11 @@ export type PatientListRow = {
   appointments: number;
   lastVisit: string;
   lastVisitAt: number;
+  nextVisit: string;
   added: string;
   addedAt: number;
 };
 
-const muted = (v: string) => (v ? <span className="whitespace-nowrap">{v}</span> : <span className="text-muted-foreground">—</span>);
 
 /**
  * Every patient at every clinic the reader can see (owner, 2026-12-11). A table on a
@@ -31,9 +32,19 @@ const muted = (v: string) => (v ? <span className="whitespace-nowrap">{v}</span>
  * page of its own; the clinic name opens the clinic.
  */
 export function PatientsTable({ rows }: { rows: PatientListRow[] }) {
-  const columns: Column<PatientListRow>[] = [
-    { id: "name", header: "Patient", card: "primary", sortValue: (r) => r.name.toLowerCase(), cell: (r) => <span className="font-medium">{r.name}</span> },
-    { id: "mrn", header: "MRN", card: "status", sortValue: (r) => r.mrn, cell: (r) => muted(r.mrn) },
+  const columns = spaced<PatientListRow>([
+    {
+      id: "name",
+      header: "Patient",
+      card: "primary",
+      sortValue: (r) => r.name.toLowerCase(),
+      cell: (r) => (
+        <span className="block min-w-40 font-medium">
+          {r.name}
+          {r.mrn ? <span className="block text-xs font-normal tabular-nums text-muted-foreground">{r.mrn}</span> : null}
+        </span>
+      ),
+    },
     {
       id: "phone",
       header: "Mobile",
@@ -54,24 +65,58 @@ export function PatientsTable({ rows }: { rows: PatientListRow[] }) {
       card: "secondary",
       sortValue: (r) => r.clinicName.toLowerCase(),
       cell: (r) => (
-        <Link href={`/admin/clinics/${r.clinicId}`} className="hover:underline">
-          {r.clinicName}
-        </Link>
+        <span className="block min-w-36">
+          <Link href={`/admin/clinics/${r.clinicId}`} className="hover:underline">
+            {r.clinicName}
+          </Link>
+          {r.city ? <span className="block text-xs text-muted-foreground">{r.city}</span> : null}
+        </span>
       ),
     },
-    { id: "city", header: "City", card: "hidden", sortValue: (r) => r.city, cell: (r) => muted(r.city) },
-    { id: "gender", header: "Gender", sortValue: (r) => r.gender, cell: (r) => muted(r.gender) },
-    { id: "age", header: "Age", align: "right", sortValue: (r) => Number(r.age || -1), cell: (r) => <span className="tabular-nums">{r.age || "—"}</span> },
-    { id: "appts", header: "Appointments", align: "right", sortValue: (r) => r.appointments, cell: (r) => <span className="tabular-nums">{r.appointments}</span> },
-    { id: "last", header: "Last visit", card: "secondary", sortValue: (r) => r.lastVisitAt, cell: (r) => muted(r.lastVisit) },
-    { id: "added", header: "Added", card: "hidden", sortValue: (r) => r.addedAt, cell: (r) => <span className="whitespace-nowrap text-muted-foreground">{r.added}</span> },
-  ];
+    {
+      id: "who",
+      header: "Gender · age",
+      card: "hidden",
+      sortValue: (r) => r.gender,
+      cell: (r) => {
+        const text = [r.gender, r.age ? `${r.age} y` : ""].filter(Boolean).join(" · ");
+        return text ? <span className="whitespace-nowrap">{text}</span> : <span className="text-muted-foreground">Not recorded</span>;
+      },
+    },
+    {
+      id: "visits",
+      header: "Visits",
+      card: "status",
+      sortValue: (r) => r.lastVisitAt,
+      // The count and the dates in ONE cell, left-aligned: a lone right-aligned number
+      // beside a date column read as one value (owner's report, 2026-12-11).
+      cell: (r) =>
+        r.appointments === 0 ? (
+          <span className="text-muted-foreground">Never booked</span>
+        ) : (
+          <span className="block whitespace-nowrap">
+            {r.lastVisit ? `Last seen ${r.lastVisit}` : <span className="text-muted-foreground">Not seen yet</span>}
+            <span className="block text-xs text-muted-foreground">
+              {r.appointments} appointment{r.appointments === 1 ? "" : "s"}
+              {r.nextVisit ? ` · next ${r.nextVisit}` : ""}
+            </span>
+          </span>
+        ),
+    },
+    {
+      id: "added",
+      header: "Added",
+      card: "hidden",
+      sortValue: (r) => r.addedAt,
+      cell: (r) => <span className="whitespace-nowrap text-muted-foreground">{r.added}</span>,
+    },
+  ]);
   return (
     <DataTable
       rows={rows}
       columns={columns}
       getRowKey={(r) => r.id}
-      minWidthClassName="min-w-[64rem]"
+      minWidthClassName="min-w-[60rem]"
       emptyIcon={Contact}
       empty="No patients match these filters."
     />

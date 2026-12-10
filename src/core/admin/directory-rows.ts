@@ -75,6 +75,7 @@ export function patientRowText(r: DirectoryPatient, now: Date) {
     appointments: r.appointmentCount,
     lastVisit: dateText(r.lastVisitAt),
     lastVisitAt: r.lastVisitAt?.getTime() ?? 0,
+    nextVisit: dateText(r.nextVisitAt),
     added: dateText(r.createdAt),
     addedAt: r.createdAt.getTime(),
   };

@@ -6,6 +6,7 @@ import { appointments, cities, clinics, patients, users } from "@/core/db/schema
 import { notDeleted } from "@/core/db/tenant";
 import { unscoped } from "@/core/db/tenant-guard";
 import { phoneMatchSql } from "@/core/patients/search-sql";
+import { APPOINTMENT_STATUS_ROWS } from "@/core/db/vocabulary-seed";
 
 /**
  * The company's directory of every DOCTOR and every PATIENT across clinics (owner,
@@ -209,6 +210,12 @@ export type PatientFilters = {
 
 const liveAppointment = and(eq(appointments.patientId, patients.id), isNull(appointments.deletedAt));
 
+// `appointments.status` stores the vocabulary row id; named here once from the seed.
+const statusId = (code: string) => APPOINTMENT_STATUS_ROWS.find((r) => r.code === code)!.id;
+const CANCELLED = statusId("cancelled");
+const NO_SHOW = statusId("no_show");
+const COMPLETED = statusId("completed");
+
 function patientWhere(scope: DirectoryScope, f: PatientFilters): SQL | undefined {
   const q = f.q?.trim();
   return and(
@@ -251,10 +258,19 @@ const patientColumns = {
   dateOfBirth: patients.dateOfBirth,
   dataConsent: patients.dataConsent,
   createdAt: patients.createdAt,
-  // Up to now: a booking next week is not a visit yet.
+  // The last time the patient was actually seen: a past appointment that was neither
+  // cancelled nor missed (owner's report, 2026-12-11 — a booking still to come showed
+  // as a count with no "last visit", which read as broken).
   lastVisitAt: sql<Date | null>`(select max(${appointments.scheduledAt}) from ${appointments}
-    where ${liveAppointment} and ${appointments.scheduledAt} <= now())`.mapWith((v) => (v ? new Date(v) : null)),
-  appointmentCount: sql<number>`(select count(*)::int from ${appointments} where ${liveAppointment})`,
+    where ${liveAppointment} and ${appointments.scheduledAt} <= now()
+      and ${appointments.status} not in (${CANCELLED}, ${NO_SHOW}))`.mapWith((v) => (v ? new Date(v) : null)),
+  // The next booking still to come, so a patient booked but not yet seen says so.
+  nextVisitAt: sql<Date | null>`(select min(${appointments.scheduledAt}) from ${appointments}
+    where ${liveAppointment} and ${appointments.scheduledAt} > now()
+      and ${appointments.status} not in (${CANCELLED}, ${NO_SHOW}, ${COMPLETED}))`.mapWith((v) => (v ? new Date(v) : null)),
+  // Appointments that were not cancelled — what "how often do they come" means.
+  appointmentCount: sql<number>`(select count(*)::int from ${appointments}
+    where ${liveAppointment} and ${appointments.status} <> ${CANCELLED})`,
 };
 
 export type DirectoryPatient = Awaited<ReturnType<typeof exportDirectoryPatients>>[number];

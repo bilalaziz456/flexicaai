@@ -22,10 +22,10 @@ export async function GET(request: Request) {
   const rows = (await exportDirectoryPatients(scope, patientFiltersFrom(sp))).map((r) => patientRowText(r, now));
 
   const csv = toCsv(
-    ["Patient", "MRN", "Mobile", "Clinic", "City", "Gender", "Age", "Data consent", "Appointments", "Last visit", "Added"],
+    ["Patient", "MRN", "Mobile", "Clinic", "City", "Gender", "Age", "Data consent", "Appointments", "Last visit", "Next appointment", "Added"],
     rows.map((r) => [
       r.name, r.mrn, r.phone ?? "", r.clinicName, r.city, r.gender, r.age,
-      r.consent ? "Yes" : "No", r.appointments, r.lastVisit, r.added,
+      r.consent ? "Yes" : "No", r.appointments, r.lastVisit, r.nextVisit, r.added,
     ]),
   );
   await logActivity({
