@@ -64,11 +64,11 @@ export const CLINIC_NAV: PanelNav = {
     { href: "/clinic/invoices", label: "Invoices", Icon: FileText, resource: "billing", feature: "sales", shortcut: "i" },
     { href: "/clinic/patients", label: "Patients", Icon: Contact, resource: "patients", shortcut: "p" },
     // For whoever may RECORD (the `scribe` grant, in a clinic with the scribe on).
-    { href: "/clinic/scribe", label: "Clinical history", short: "Notes", Icon: Mic, resource: "scribe", feature: "voice_scribe" },
+    { href: "/clinic/scribe", label: "Clinical history", short: "Notes", Icon: Mic, resource: "scribe", feature: "voice_scribe", drillParams: ["appointment", "review"] },
     // The same page for everyone else with clinical access — writing notes by hand,
     // the doctor's queue, the recent notes — under a name that doesn't promise a
     // recorder (`notesNav`, computed by the layout). Never both.
-    { href: "/clinic/scribe", label: "Clinical notes", short: "Notes", Icon: Stethoscope, resource: "clinical", gate: "notesNav" },
+    { href: "/clinic/scribe", label: "Clinical notes", short: "Notes", Icon: Stethoscope, resource: "clinical", gate: "notesNav", drillParams: ["appointment", "review"] },
     // Top level, not under Finance: it now holds appointment and procedure reports
     // as well as the money ones. Shown when the user can open at least one report
     // (`reports/catalog.ts`, computed by the layout).

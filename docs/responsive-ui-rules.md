@@ -67,6 +67,10 @@
    + button stay put. Do not add a per-section `template.tsx` animation on top of it.
    A page OUTSIDE the panels' shell (Account settings, `/account`) wraps itself in
    `PageTransition`; moving between such a page and a panel animates too.
+   A sub-screen a section opens with a QUERY PARAM (one doctor on Revenue shares, one
+   note on Clinical notes) animates when the param is named in the nav item's
+   `drillParams` — the same list that gives it the top bar's Back. A new sub-screen of
+   that kind adds its param there; a filter param never goes there.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,

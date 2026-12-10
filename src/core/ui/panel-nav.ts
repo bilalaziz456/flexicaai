@@ -35,8 +35,9 @@ export type NavItem = {
   shortcut?: string;
   /**
    * Query params that make the section's own page an INNER view — one doctor on
-   * Revenue shares (`doctorId`, owner 2026-12-11). With any of them in the address the
-   * top bar shows its Back arrow, as on a deeper page.
+   * Revenue shares (`doctorId`), one note on Clinical notes (`appointment`, `review`)
+   * (owner 2026-12-11). With any of them in the address the top bar shows its Back
+   * arrow, as on a deeper page, and opening or leaving one animates (page-transition).
    */
   drillParams?: readonly string[];
 };

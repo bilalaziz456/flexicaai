@@ -1,7 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useLayoutEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 /**
  * The arriving screen moves in when you go to another page (owner, 2026-12-11; screen
@@ -13,8 +13,10 @@ import { usePathname } from "next/navigation";
  * - A phone or tablet: going deeper slides the screen in from the right; going back
  *   (the Back button or gesture, the top bar's ←, or a link to a page above this one)
  *   slides it in from the left.
- * - Only a change of PAGE animates; a filter, a period or a search (the same page with
- *   other query params) does not. Nothing on the first load. Off under reduced motion.
+ * - A change of PAGE animates, and so does a sub-screen the section opens with a query
+ *   param (`drillParams` on its nav item — one doctor on Revenue shares, one note on
+ *   Clinical notes). A filter, a period or a search does not. Nothing on the first
+ *   load. Off under reduced motion.
  *
  * Why the Web Animations API on `left` / `top` and not a CSS transform: a transform
  * makes the page the containing block of everything `position: fixed` inside it, so
@@ -39,7 +41,30 @@ function isAncestor(path: string, of: string): boolean {
   return path !== of && of.startsWith(path.endsWith("/") ? path : `${path}/`);
 }
 
-export function PageTransition({ children }: { children: React.ReactNode }) {
+function play(el: HTMLElement | null, back: boolean) {
+  if (!el || typeof el.animate !== "function") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
+  const frames = desk
+    ? [
+        { opacity: 0, top: "6px" },
+        { opacity: 1, top: "0px" },
+      ]
+    : [
+        { opacity: 0, left: back ? "-24px" : "24px" },
+        { opacity: 1, left: "0px" },
+      ];
+  el.animate(frames, { duration: desk ? 180 : 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+}
+
+export function PageTransition({
+  children,
+  drillParams,
+}: {
+  children: React.ReactNode;
+  /** Query params that open a sub-screen of the current section (its nav item's). */
+  drillParams?: readonly string[];
+}) {
   const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
   const previous = useRef(pathname);
@@ -56,25 +81,44 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     wentBack = false;
     const arrivedFromElsewhere = firstRun && appShown;
     appShown = true;
-    const el = ref.current;
-    if ((!arrivedFromElsewhere && before === pathname) || !el || typeof el.animate !== "function") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const desk = window.matchMedia("(min-width: 1280px) and (pointer: fine)").matches;
-    const frames = desk
-      ? [
-          { opacity: 0, top: "6px" },
-          { opacity: 1, top: "0px" },
-        ]
-      : [
-          { opacity: 0, left: back ? "-24px" : "24px" },
-          { opacity: 1, left: "0px" },
-        ];
-    el.animate(frames, { duration: desk ? 180 : 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+    if (!arrivedFromElsewhere && before === pathname) return;
+    play(ref.current, back);
   }, [pathname]);
 
   return (
     <div ref={ref} className="relative">
+      {drillParams?.length ? (
+        // Suspense: reading the query string must not hold up the page.
+        <Suspense fallback={null}>
+          <DrillWatcher pathname={pathname} params={drillParams} target={ref} />
+        </Suspense>
+      ) : null}
       {children}
     </div>
   );
+}
+
+/** Animates when a sub-screen param changes on the same page; leaving one is going back. */
+function DrillWatcher({
+  pathname,
+  params,
+  target,
+}: {
+  pathname: string;
+  params: readonly string[];
+  target: React.RefObject<HTMLDivElement | null>;
+}) {
+  const search = useSearchParams();
+  const key = params.map((p) => search.get(p) ?? "").join("|");
+  const previous = useRef({ pathname, key });
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { pathname, key };
+    // A new page is the page effect's to animate, not this one's.
+    if (before.pathname !== pathname || before.key === key) return;
+    const back = wentBack || key.replace(/\|/g, "") === "";
+    wentBack = false;
+    play(target.current, back);
+  }, [pathname, key, target]);
+  return null;
 }
