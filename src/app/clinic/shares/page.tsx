@@ -29,6 +29,7 @@ import { BalancesTable, PayoutsTable, ShareVisitsTable } from "./shares-tables";
 import { vocabularyLabel } from "@/core/db/vocabulary-cache";
 import { DownloadLink } from "@/core/ui/download-link";
 import { PrintLinks } from "@/core/ui/print-links";
+import { BackLink } from "@/core/ui/back-link";
 
 const money = new Intl.NumberFormat("en-PK", {
   style: "currency",
@@ -144,12 +145,23 @@ export default async function ClinicSharesPage({
         name={`Revenue shares${pickedDoctorName ? ` ${pickedDoctorName}` : ""} ${formatReportRange(range.start, range.end)}`}
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Revenue shares</h1>
+        <div className="min-w-0">
+          {/* One doctor picked from "By doctor" (owner, 2026-12-11): the heading names
+              them and a back link returns to every doctor. */}
+          {doctorId && !selfOnly ? (
+            <div className="no-print mb-1">
+              <BackLink href="/clinic/shares">All doctors</BackLink>
+            </div>
+          ) : null}
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+            {doctorId && !selfOnly ? (pickedDoctorName ?? "Doctor") : "Revenue shares"}
+          </h1>
           <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
             {selfOnly
               ? "Your share of completed visits, and what's been paid."
-              : "What each doctor has earned from completed visits, and what's owed."}
+              : doctorId
+                ? "Revenue shares — what this doctor has earned from completed visits, and what's owed."
+                : "What each doctor has earned from completed visits, and what's owed."}
           </p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
