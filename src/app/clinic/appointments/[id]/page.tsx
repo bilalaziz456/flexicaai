@@ -14,7 +14,7 @@ export default async function ClinicAppointmentDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string; wa?: string }>;
+  searchParams: Promise<{ created?: string; printPaper?: string; printId?: string; printDoc?: string; wa?: string }>;
 }) {
   const user = await requireWorkspace("appointments");
   const { clinicId } = user;
@@ -30,7 +30,8 @@ export default async function ClinicAppointmentDetailPage({
       {/* Just created → confirm the save (redirected here from the create form so
           staff can collect the fee / print straight away). */}
       <FlashToast message={sp.created ? "Appointment scheduled." : null} />
-      {/* "Save & print <size>" on the booking form: print its invoice now. */}
+      {/* "Save & print <size>" on the booking form: print its invoice now
+          ("Save & print token": the token slip instead). */}
       {/* Then back to the list, as after any print here (owner's call, 2026-11-06). */}
       {/* "Save & send WhatsApp" on the booking form: open the patient's chat now. */}
       <WhatsAppOnArrival
@@ -46,7 +47,7 @@ export default async function ClinicAppointmentDetailPage({
         }
       />
       <PrintOnArrival
-        href={`/clinic/appointments/${id}/invoice`}
+        href={`/clinic/appointments/${id}/${sp.printDoc === "token" ? "token" : "invoice"}`}
         paper={sp.printPaper}
         printId={sp.printId}
         afterPrintHref="/clinic/appointments"

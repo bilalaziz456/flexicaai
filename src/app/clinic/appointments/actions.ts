@@ -632,10 +632,13 @@ export async function createAppointment(
   // "Save & print thermal / A4 / A5" (owner's call, 2026-10-18): the size rides along
   // to the page the save lands on, which prints the invoice at it (core/ui/print-on-arrival).
   const then = String(formData.get("then") ?? "");
-  const paper = /^print:(thermal|a4|a5)$/.exec(then)?.[1];
+  // "Save & print token" (owner, 2026-12-11) prints the thermal token slip instead.
+  const token = then === "print:token" && !asInvoice;
+  const paper = token ? "thermal" : /^print:(thermal|a4|a5)$/.exec(then)?.[1];
   // A one-time id rides with it, so the page prints this request once only.
   const printQuery =
     (paper ? `&${AUTO_PRINT_PARAM}=${paper}&${AUTO_PRINT_ID_PARAM}=${randomUUID()}` : "") +
+    (token ? "&printDoc=token" : "") +
     // "Save & send WhatsApp" (2026-11-30): the page it lands on opens the chat.
     (then === "whatsapp" ? `&${WHATSAPP_ARRIVAL_PARAM}=1` : "");
   if (asInvoice) {

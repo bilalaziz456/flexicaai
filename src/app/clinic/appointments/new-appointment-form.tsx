@@ -4,7 +4,7 @@ import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
 import { ActionForm } from "@/core/ui/action-form";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { Check, MessageCircle, Minus, Plus, Printer, Search, X } from "lucide-react";
+import { Check, MessageCircle, Minus, Plus, Printer, Search, Ticket, X } from "lucide-react";
 import { closeWhatsAppTab, openWhatsAppTab } from "@/core/ui/whatsapp-on-arrival";
 import { cn } from "@/core/lib/utils";
 import {
@@ -553,6 +553,23 @@ export function NewAppointmentForm({
       <Printer aria-hidden="true" /> {pending ? "Saving…" : `Save & print ${k === "thermal" ? "thermal" : k.toUpperCase()}`}
     </Button>
   ));
+  // "Save & print token" (owner, 2026-12-11): books, then prints the thermal token slip
+  // (number, doctor, patient, amount) on the page the save lands on. A new APPOINTMENT
+  // only, and only once a doctor is picked — the number belongs to a doctor's day.
+  const tokenButton = () =>
+    !isEdit && !invoiceMode ? (
+      <Button
+        type="submit"
+        variant="outline"
+        name="then"
+        value="print:token"
+        disabled={pending || !scheduledAt || !doctorId}
+        title={doctorId ? undefined : "Pick a doctor first — the token number is theirs."}
+        onClick={() => (thenRef.current = "print:token")}
+      >
+        <Ticket aria-hidden="true" /> {pending ? "Saving…" : "Save & print token"}
+      </Button>
+    ) : null;
   const whatsappButton = () =>
     canSendWhatsapp && !isEdit ? (
       <Button
@@ -1674,6 +1691,7 @@ export function NewAppointmentForm({
             {pending ? "Saving…" : "Save"}
           </Button>
           {whatsappButton()}
+          {tokenButton()}
           {printButtons()}
         </div>
       ) : !isEdit && chargesEnabled && printPapers.length > 0 ? (
@@ -1688,6 +1706,7 @@ export function NewAppointmentForm({
             {pending ? "Scheduling…" : "Schedule appointment"}
           </Button>
           {whatsappButton()}
+          {tokenButton()}
           {printButtons()}
         </div>
       ) : (
@@ -1704,6 +1723,7 @@ export function NewAppointmentForm({
                 : "Schedule appointment"}
           </Button>
           {whatsappButton()}
+          {tokenButton()}
         </div>
       )}
 

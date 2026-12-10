@@ -477,7 +477,10 @@ are in `.env.example`.
   **Print token** (owner, 2026-11-20): an appointment with a number has a thermal token
   slip — the number very large, the doctor, the patient and the "Powered by" line, nothing
   else (`/clinic/appointments/[id]/token`, `appointments:view`) — from the appointment
-  page and each list row's "⋯" menu.
+  page and each list row's "⋯" menu. **Save & print token** (owner, 2026-12-11) on New
+  appointment books and prints it at once (once a doctor is picked; `?printDoc=token`
+  on the landing page). The slip also shows the **amount** — bill total, then Paid /
+  Paid … · Due … — only where the clinic has `sales` and the person `billing:view`.
   **Send on WhatsApp** (owner, 2026-11-20) on an appointment or invoice opens the patient's
   chat in the person's OWN WhatsApp (app or WhatsApp Web, a `wa.me` link) with the
   appointment — date, number, doctor, and the bill for whoever may see it — typed in; they
