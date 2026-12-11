@@ -253,7 +253,7 @@ export function SalesFilters({
             onBlur={() => {
               if ((extra[search.param] ?? "").trim() !== search.value) commitSearch();
             }}
-            className="w-56 touch:w-full"
+            className="w-56 touch:h-11 touch:w-full touch:text-base"
           />
         </div>
       ) : null}

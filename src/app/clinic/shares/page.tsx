@@ -420,10 +420,10 @@ export default async function ClinicSharesPage({
                   label: "Made from",
                   value: visitFilters.origin ?? "",
                   options: [
-                    { value: "", label: "Invoices & appointments" },
-                    { value: "invoice", label: "New invoice" },
-                    { value: "appointment", label: "New appointment" },
-                    { value: "whatsapp", label: "WhatsApp request" },
+                    { value: "", label: "All" },
+                    { value: "invoice", label: "Invoice" },
+                    { value: "appointment", label: "Appointment" },
+                    { value: "whatsapp", label: "WhatsApp" },
                   ],
                 },
                 {
