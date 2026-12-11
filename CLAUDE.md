@@ -720,7 +720,10 @@ are in `.env.example`.
   card for the period — each patient (MRN, date), the bill before discount, the
   discount, what was received, the doctor's share, the doctor's discount cut, what the
   doctor earned and what the clinic kept (not on a doctor's own view), with totals and a
-  CSV (`type=share-visits`). One query, `core/sales/share-visits.ts`, read from the same
+  CSV (`type=share-visits`). The doctor's share is BEFORE the discount and
+  the cut is what the discount really cost them (owner, 2026-12-12: Rs 4,000 filling,
+  Rs 1,000 off, split at a 10% share → Rs 400, −Rs 100, Rs 300 — it had shown Rs 300
+  and "—", because the share on the discounted bill already takes the doctor's part). One query, `core/sales/share-visits.ts`, read from the same
   ledgers as the page; `scripts/test-share-visits.ts` holds its totals to the page's.
   A doctor's CSV is always their own (the balances CSV too, fixed the same day).
   Each section of the page — Earned vs paid, By visit, Payments — has its OWN period

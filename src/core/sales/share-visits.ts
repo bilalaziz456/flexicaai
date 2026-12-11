@@ -31,9 +31,11 @@ export type ShareVisitRow = {
   gross: number;
   discount: number;
   net: number;
-  /** The doctor's (or, unscoped, all doctors') share before any discount they bear. */
+  /** The doctor's (or, unscoped, all doctors') share before any discount they bear
+   *  (owner, 2026-12-12: a split at their own share % shows Rs 400, −100, Rs 300). */
   share: number;
-  /** The doctor's part of the discount: negative when they bore some. */
+  /** What the discount cost the doctor: negative when they bore some, whether it
+   *  came off through the share on the discounted bill or as a settlement. */
   discountBorne: number;
   /** share + discountBorne. */
   doctorEarned: number;
@@ -70,10 +72,20 @@ export async function listShareVisits(
     ),
     ds as (
       select appointment_id, doctor_id, max(doctor_name) as doctor_name, sum(settlement_amount)::int as borne,
-             max(occurred_at) as at
+             sum(gross_share)::int as gross_share, max(occurred_at) as at
       from discount_settlements
       where clinic_id = ${clinicId} and party_id = ${DOCTOR_PARTY}
         and occurred_at >= ${start} and occurred_at < ${end}
+      group by appointment_id, doctor_id
+    ),
+    -- The doctor's share on the WHOLE visit (any date), to find what the discount
+    -- really cost them: their share before it (gross_share) less what they earned.
+    -- The settlement alone is only the part ABOVE what the share on the discounted
+    -- bill already took off, which is 0 for a split at the doctor's own share %.
+    sh_all as (
+      select appointment_id, doctor_id, sum(share_amount)::int as share
+      from sale_shares
+      where clinic_id = ${clinicId} and appointment_id in (select appointment_id from ds)
       group by appointment_id, doctor_id
     ),
     per_doctor as (
@@ -81,14 +93,18 @@ export async function listShareVisits(
              coalesce(sh.doctor_id, ds.doctor_id) as doctor_id,
              coalesce(sh.doctor_name, ds.doctor_name) as doctor_name,
              coalesce(sh.share, 0) as share, coalesce(ds.borne, 0) as borne,
+             case when ds.gross_share is null then coalesce(ds.borne, 0)
+                  else least(0, coalesce(sh_all.share, 0) + ds.borne - ds.gross_share) end as cut,
              greatest(sh.at, ds.at) as at
       from sh full join ds on ds.appointment_id = sh.appointment_id and ds.doctor_id is not distinct from sh.doctor_id
+      left join sh_all on sh_all.appointment_id = ds.appointment_id and sh_all.doctor_id is not distinct from ds.doctor_id
     ),
     visit_doctors as (
       select appointment_id,
              sum(share + borne)::int as all_earned,
-             sum(case when ${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid then share else 0 end)::int as share,
-             sum(case when ${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid then borne else 0 end)::int as borne,
+             -- Shown as: share before the discount, its cut, earned (= share + borne).
+             sum(case when ${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid then share + borne - cut else 0 end)::int as share,
+             sum(case when ${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid then cut else 0 end)::int as borne,
              bool_or(${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid) as mine,
              string_agg(distinct doctor_name, ', ') as doctor_names,
              max(at) as at

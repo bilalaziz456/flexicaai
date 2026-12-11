@@ -540,7 +540,12 @@ fully (no spillover), computed as a **zero-sum transfer** on the NET bill + gros
 shares (collection-independent), so Σ settlement = 0 and totals converge to make-whole
 as the patient pays. Pure math in `core/appointments/discount-bearing.ts#computeBearing`;
 written replace-all-per-appointment on the completion/edit/approval hooks (like
-`sale_shares`). See `docs/discount-bearing-plan.md` §3. Indexes: (`appointment_id`);
+`sale_shares`). See `docs/discount-bearing-plan.md` §3. **Since 2026-12-12 every doctor
+with a share on a discounted visit gets a row, even at `settlement_amount` 0** — a
+split at the doctor's own share % costs them exactly what the share on the discounted
+bill already took off, and the row's `gross_share` is the only record of their share
+before the discount (the By visit card reads it). The clinic row is still written only
+when non-zero. Readers sum, so a 0 row changes no total. Indexes: (`appointment_id`);
 (`clinic_id`,`occurred_at`); (`clinic_id`,`doctor_id`).
 
 ### `doctor_settlement_actions` — waives / repayments / write-offs (discount-bearing, phase 1)

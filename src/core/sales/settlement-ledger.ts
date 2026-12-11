@@ -75,8 +75,17 @@ export async function recordDiscountSettlementForAppointment(
     if (bearing.clinic !== 0) {
       rows.push({ party: "clinic", doctorId: null, settlementAmount: bearing.clinic, grossShare: clinicGross });
     }
-    for (const [doctorId, amt] of Object.entries(bearing.doctors)) {
-      if (amt !== 0) rows.push({ party: "doctor", doctorId, settlementAmount: amt, grossShare: doctorGross[doctorId] ?? 0 });
+    // A doctor's row is written even when its settlement is 0 (owner, 2026-12-12): a
+    // split whose doctor part equals their share % (the default) costs them exactly
+    // what the share on the discounted bill already took off — Rs 400 share, Rs 100
+    // borne, Rs 300 earned, settlement 0. Without the row the By visit card had no
+    // record of the Rs 400, so it showed Rs 300 and "—" and the Rs 100 vanished.
+    // Every reader SUMS settlement_amount, so a 0 row changes no balance or total.
+    for (const id of Object.keys(doctorGross)) {
+      const amt = bearing.doctors[id] ?? 0;
+      if (amt !== 0 || (doctorGross[id] ?? 0) > 0) {
+        rows.push({ party: "doctor", doctorId: id, settlementAmount: amt, grossShare: doctorGross[id] ?? 0 });
+      }
     }
     if (rows.length === 0) return;
 
