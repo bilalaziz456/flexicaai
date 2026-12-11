@@ -6,6 +6,8 @@ import { Badge } from "@/core/ui/badge";
 import { VoidPayoutButton } from "./payout-ui";
 
 const money = new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 });
+const stampFmt = (d: Date) =>
+  `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 const dayFmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 type BalanceRow = { doctorId: string; name: string; earned: number; paid: number; outstanding: number };
@@ -87,6 +89,8 @@ export type ShareVisitListRow = {
   patientName: string;
   patientMrn: string | null;
   doctorNames: string;
+  createdAt: Date;
+  editedAt: Date | null;
   invoiceLabel: string | null;
   invoiceVoided: boolean;
   origin: "invoice" | "appointment" | "whatsapp";
@@ -135,10 +139,23 @@ export function ShareVisitsTable({
       cell: (r) => (
         <Link href={`/clinic/appointments/${r.appointmentId}`} className="block min-w-36 hover:underline">
           <span className="font-medium">{r.patientName}</span>
-          <span className="block text-xs text-muted-foreground">
-            {[r.patientMrn, dayFmt(r.occurredAt)].filter(Boolean).join(" · ")}
-          </span>
+          {r.patientMrn ? <span className="block text-xs text-muted-foreground">{r.patientMrn}</span> : null}
         </Link>
+      ),
+    },
+    {
+      // When it was added, and edited if it was (owner, 2026-12-12). Newest first.
+      id: "added",
+      header: "Added",
+      card: "secondary",
+      sortValue: (r) => r.createdAt.getTime(),
+      cell: (r) => (
+        <span className="flex flex-col whitespace-nowrap text-sm touch:inline-flex touch:flex-row touch:gap-1.5">
+          <span className="tabular-nums">{stampFmt(r.createdAt)}</span>
+          {r.editedAt ? (
+            <span className="text-xs text-muted-foreground tabular-nums touch:text-sm">Edited {stampFmt(r.editedAt)}</span>
+          ) : null}
+        </span>
       ),
     },
     {
@@ -187,7 +204,8 @@ export function ShareVisitsTable({
       columns={spaced}
       getRowKey={(r) => r.appointmentId}
       minWidthClassName={showClinic ? "min-w-[60rem]" : "min-w-[52rem]"}
-      // Newest first, as the server orders them.
+      // The visit added last on top, as the server orders them.
+      initialSort={{ id: "added", dir: "desc" }}
       paginate={{ sizes: [20, 50, 100], always: true }}
       empty={filtered ? "No visits match these filters." : "No visits with money in this period."}
     />

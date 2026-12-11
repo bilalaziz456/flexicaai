@@ -221,14 +221,17 @@ export async function GET(req: Request) {
     });
     name = `revenue-shares-by-visit-${range.from}_to_${range.to}`;
     const ORIGIN = { invoice: "Invoice", appointment: "Appointment", whatsapp: "WhatsApp" } as const;
-    const head = ["Date", "Patient", "MRN", "Invoice", "Made from", "Doctor", "Bill (before discount)", "Discount", "Received", "Doctor share", "Discount borne by doctor", "Doctor earned"];
+    // "Added" / "Edited" are the visit's own times, local clock (owner, 2026-12-12).
+    const stamp = (d: Date | null) => (d ? `${ymd(d)} ${d.toTimeString().slice(0, 5)}` : "");
+    const head = ["Added", "Edited", "Patient", "MRN", "Invoice", "Made from", "Doctor", "Bill (before discount)", "Discount", "Received", "Doctor share", "Discount borne by doctor", "Doctor earned"];
     const line = (r: { gross: number; discount: number; net: number; share: number; discountBorne: number; doctorEarned: number; clinicKept: number }) =>
       [r.gross, r.discount, r.net, r.share, r.discountBorne, r.doctorEarned, ...(self ? [] : [r.clinicKept])];
     csv = toCsv(
       self ? head : [...head, "Clinic kept"],
       [
         ...rows.map((r) => [
-          ymd(r.occurredAt),
+          stamp(r.createdAt),
+          stamp(r.editedAt),
           r.patientName,
           r.patientMrn ?? "",
           r.invoiceLabel ? `${r.invoiceLabel}${r.invoiceVoided ? " (void)" : ""}` : "",
@@ -236,7 +239,7 @@ export async function GET(req: Request) {
           r.doctorNames,
           ...line(r),
         ]),
-        [`Total (${totals.visits} visits)`, "", "", "", "", "", ...line(totals)],
+        [`Total (${totals.visits} visits)`, "", "", "", "", "", "", ...line(totals)],
       ],
     );
   } else if (type === "pl") {

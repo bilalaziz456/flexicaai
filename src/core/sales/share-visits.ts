@@ -31,6 +31,9 @@ export type ShareVisitRow = {
   patientName: string;
   patientMrn: string | null;
   doctorNames: string;
+  /** When the visit (appointment or invoice) was added, and last edited (null = never). */
+  createdAt: Date;
+  editedAt: Date | null;
   /** The visit's invoice number as printed ("INV-100023"), null when none was issued. */
   invoiceLabel: string | null;
   /** Its invoice was voided (the visit cancelled after payment, say). */
@@ -67,7 +70,7 @@ export type ShareVisitFilters = {
 
 export type ShareVisitTotals = Omit<
   ShareVisitRow,
-  "appointmentId" | "occurredAt" | "patientName" | "patientMrn" | "doctorNames" | "invoiceLabel" | "invoiceVoided" | "origin"
+  "appointmentId" | "occurredAt" | "patientName" | "patientMrn" | "doctorNames" | "invoiceLabel" | "invoiceVoided" | "origin" | "createdAt" | "editedAt"
 > & {
   visits: number;
 };
@@ -176,7 +179,8 @@ export async function listShareVisits(
     select v.appointment_id, v.at, v.gross, v.discount, v.net, v.share, v.borne, v.all_earned,
            coalesce(v.doctor_names, a_doc.full_name, '') as doctor_names,
            patients.full_name as patient_name, patients.mrn_label,
-           invoices.invoice_no, invoices.voided_at is not null as invoice_voided, a.source
+           invoices.invoice_no, invoices.voided_at is not null as invoice_voided, a.source,
+           a.created_at, a.edited_at
     from v
     join appointments a on a.id = v.appointment_id and a.clinic_id = ${clinicId}
     join patients on patients.id = a.patient_id and patients.clinic_id = ${clinicId}
@@ -188,7 +192,9 @@ export async function listShareVisits(
       ${search ? sql`and (${search})` : sql``}
       ${originCond ? sql`and ${originCond}` : sql``}
       ${discountCond ? sql`and ${discountCond}` : sql``}
-    order by v.at desc
+    -- The visit added LAST on top (owner, 2026-12-12): the money day is the same for
+    -- every visit paid that day, so it left them in no useful order.
+    order by a.created_at desc
   `);
 
   const rows: ShareVisitRow[] = (result.rows as Record<string, unknown>[]).map((r) => {
@@ -201,6 +207,8 @@ export async function listShareVisits(
       patientName: String(r.patient_name ?? ""),
       patientMrn: (r.mrn_label as string | null) ?? null,
       doctorNames: String(r.doctor_names ?? ""),
+      createdAt: new Date(r.created_at as string),
+      editedAt: r.edited_at ? new Date(r.edited_at as string) : null,
       invoiceLabel: r.invoice_no == null ? null : formatInvoiceNo(invoicePrefix, Number(r.invoice_no)),
       invoiceVoided: Boolean(r.invoice_voided),
       origin: originOf(Number(r.source)),

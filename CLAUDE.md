@@ -730,7 +730,10 @@ are in `.env.example`.
   Appointment, nothing recorded which). By visit's own filters, in the URL under `v`:
   Search (`vq` — patient name, phone, MR# or the invoice number, exactly), Made from
   (`vorigin`) and Discount (`vdiscount`: with / none / the doctor bore part); the CSV
-  carries them and the Invoice and Made from columns. `SalesFilters` gained `search`. One query, `core/sales/share-visits.ts`, read from the same
+  carries them and the Invoice and Made from columns. `SalesFilters` gained `search`.
+  Each row shows when the visit was **added** (date and time) and, under it, "Edited …"
+  when it was (`appointments.edited_at`, the invoice's "Edited:"); the visit added LAST
+  is on top (`order by created_at desc`, owner 2026-12-12); the CSV has Added and Edited. One query, `core/sales/share-visits.ts`, read from the same
   ledgers as the page; `scripts/test-share-visits.ts` holds its totals to the page's.
   A doctor's CSV is always their own (the balances CSV too, fixed the same day).
   Each section of the page — Earned vs paid, By visit, Payments — has its OWN period
