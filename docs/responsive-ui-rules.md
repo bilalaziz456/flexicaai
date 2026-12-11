@@ -73,6 +73,10 @@
    that kind adds its param there; a filter param never goes there.
    A param that switches to another view at the SAME level (a tab, like admin
    Medicines' `view`) goes in `viewParams` instead: it animates, with no Back arrow.
+   **The top bar's ← never leaves the section** (owner, 2026-12-12): with in-app tabs
+   each section is a tab, so ← goes to the previous page only when it is in the same
+   section, else to the section's main page (a team profile's ← is Team, never the
+   Dashboard). On a phone (no tabs) it is plain Back.
    **Every screen change animates, and every Back too** (owner, 2026-12-11):
    - a new page or sub-screen — forward; the phone's Back, the top bar's ←, a "← All
      …" link or a link to a page above — back (phone/tablet: from the left; computer:

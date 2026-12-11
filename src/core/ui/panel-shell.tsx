@@ -14,6 +14,7 @@ import { ConnectionStatus } from "@/core/ui/connection-status";
 import { useIsDesk } from "@/core/ui/layout-mode";
 import { GlobalSearch, type SearchNavItem } from "@/core/ui/global-search";
 import { AppTabs } from "@/core/ui/app-tabs";
+import { appTabsEnabled } from "@/core/ui/app-tabs-store";
 // Only the icons the CHROME itself draws. Every route icon moved out with the nav
 // (ADR-019) — this list shrinking from 33 to 5 is the clearest measure of how much
 // application knowledge was living in shared UI.
@@ -229,16 +230,33 @@ export function PanelShell({
   // section's own page. It gets a back button in the top bar (owner's ask,
   // 2026-10-13), and the section name links to the section's main page.
   const isSubPage = Boolean(currentItem) && pathname.replace(/\/$/, "") !== currentItem!.href;
+  // The section a path belongs to — the same longest-match rule as `currentItem`.
+  const sectionHrefOf = (path: string) =>
+    visibleNodes
+      .flatMap((n): NavItem[] => (isGroup(n) ? n.items : [n]))
+      .filter((item) => (item.exact ? path === item.href : path.startsWith(item.href)))
+      .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  useEffect(() => {
+    trailVisit(pathname);
+  }, [pathname]);
   const goBack = () => {
     // Back to where the person came from when that was inside the app; a screen
     // opened directly (a bookmark, a new tab) has nowhere to go back to, so it falls
     // back to the section's main page rather than leaving the app.
     const cameFromApp =
       typeof document !== "undefined" &&
-      document.referrer.startsWith(window.location.origin) &&
-      window.history.length > 1;
-    if (cameFromApp) router.back();
-    else if (currentItem) router.push(currentItem.href);
+      ((document.referrer.startsWith(window.location.origin) && window.history.length > 1) || trailLength() > 1);
+    // With in-app tabs each section is its own tab, so the browser's previous page may
+    // be ANOTHER tab's (owner's report, 2026-12-12: a team profile's Back went to the
+    // Dashboard). Back stays in this tab: the previous page when it is in the same
+    // section, else the section's main page. Without tabs (phone) it is plain Back.
+    const prev = trailPrevious();
+    const leavesTab =
+      appTabsEnabled() && currentItem && (!prev || sectionHrefOf(prev) !== currentItem.href);
+    if (cameFromApp && !leavesTab) {
+      trailDropCurrent();
+      router.back();
+    } else if (currentItem) router.push(currentItem.href);
   };
 
   // A group is open if the user toggled it, else auto-open when it holds the active
@@ -619,6 +637,18 @@ export function PanelShell({
     </div>
   );
 }
+
+/** The pages visited in this browser tab, in order — so Back can tell whether the page
+ *  before belongs to the same section (see `goBack`). Module-level: it outlives a page. */
+const navTrail: string[] = [];
+function trailVisit(path: string) {
+  if (navTrail[navTrail.length - 1] !== path) navTrail.push(path);
+  if (navTrail.length > 50) navTrail.shift();
+}
+const trailLength = () => navTrail.length;
+const trailPrevious = (): string | undefined => navTrail[navTrail.length - 2];
+/** Going Back: the page we land on is then the last one, so it is not added again. */
+const trailDropCurrent = () => void navTrail.pop();
 
 /** The top bar's Back arrow — the computer's small one or the phone's larger one. */
 function TopBarBack({ variant, onBack }: { variant: "desk" | "touch"; onBack: () => void }) {
