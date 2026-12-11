@@ -17,6 +17,9 @@ import { sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { unscoped } from "@/core/db/tenant-guard";
 import { recordSaleForAppointment } from "@/core/sales/ledger";
+import { APPOINTMENT_STATUS_ROWS } from "@/core/db/vocabulary-seed";
+
+const COMPLETED = APPOINTMENT_STATUS_ROWS.find((r) => r.code === "completed")!.id;
 
 async function main() {
   await unscoped("one-time re-derive of the sales ledger across every clinic", async () => {
@@ -26,7 +29,12 @@ async function main() {
       where a.deleted_at is null
         and (a.amount_collected > 0
              or exists (select 1 from sales s where s.appointment_id = a.id)
-             or exists (select 1 from patient_payments p where p.appointment_id = a.id and p.deleted_at is null))
+             or exists (select 1 from patient_payments p where p.appointment_id = a.id and p.deleted_at is null)
+             -- A completed visit not yet paid carries discount settlements (they are
+             -- written at completion, collection-independent): re-derive those too
+             -- (2026-12-12, the settlement rounding fix).
+             or exists (select 1 from discount_settlements d where d.appointment_id = a.id)
+             or a.status = ${COMPLETED})
       union
       select s.appointment_id::text, s.clinic_id::text from sales s
       join appointments a on a.id = s.appointment_id where a.deleted_at is not null`);

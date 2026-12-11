@@ -64,6 +64,25 @@ export async function recordDiscountSettlementForAppointment(
             split: { type: ctx.discountSplitType === "amount" ? "amount" : "percent", value: ctx.discountSplitValue },
           });
 
+    // Each doctor's settlement is what takes their SHARE ROWS to their target (share
+    // before discount − the discount they bear). The share ledger rounds each doctor's
+    // cut on the bill with Math.round (share-ledger.ts); `computeBearing*` splits the
+    // bill by largest remainder. The two can disagree by a rupee when a cut lands on
+    // 50 paisa (two doctors on a visit, 2026-12-12: Rs 2,737.50 → 2,738 there, 2,737
+    // here), which left the doctor a rupee up and the clinic a rupee down. Worked out
+    // from the share ledger's own rounding they always meet; the clinic row takes the
+    // opposite, so the ledger still sums to 0.
+    if (ctx.grossTotal > 0 && bearing.doctorBorneById) {
+      let doctorsTotal = 0;
+      for (const id of Object.keys(doctorGross)) {
+        const sharesAtFullPayment = Math.round((doctorGross[id] ?? 0) * (ctx.netEffective / ctx.grossTotal));
+        const target = (doctorGross[id] ?? 0) - (bearing.doctorBorneById?.[id] ?? 0);
+        bearing.doctors[id] = target - sharesAtFullPayment;
+        doctorsTotal += bearing.doctors[id];
+      }
+      bearing.clinic = -doctorsTotal;
+    }
+
     // Rows for every party that actually bears/receives something (Σ = 0).
     type Row = {
       party: SettlementPartyCode;

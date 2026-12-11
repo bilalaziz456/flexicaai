@@ -545,7 +545,11 @@ with a share on a discounted visit gets a row, even at `settlement_amount` 0** �
 split at the doctor's own share % costs them exactly what the share on the discounted
 bill already took off, and the row's `gross_share` is the only record of their share
 before the discount (the By visit card reads it). The clinic row is still written only
-when non-zero. Readers sum, so a 0 row changes no total. Indexes: (`appointment_id`);
+when non-zero. Readers sum, so a 0 row changes no total. **A doctor's settlement is
+worked out from the share ledger's own rounding** (version-2 visits, 2026-12-12):
+target (share before discount − what they bear) − Math.round(gross cut × net ÷ gross),
+so their share rows + settlement always meet the target; the bearing math's largest-
+remainder split had left a doctor a rupee up on a cut at 50 paisa. Indexes: (`appointment_id`);
 (`clinic_id`,`occurred_at`); (`clinic_id`,`doctor_id`).
 
 ### `doctor_settlement_actions` — waives / repayments / write-offs (discount-bearing, phase 1)
