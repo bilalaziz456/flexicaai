@@ -6,8 +6,10 @@ import { Badge } from "@/core/ui/badge";
 import { VoidPayoutButton } from "./payout-ui";
 
 const money = new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 });
+// The year only when it is not this year — the room it takes is what keeps the By
+// visit table on a laptop's width without scrolling.
 const stampFmt = (d: Date) =>
-  `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 const dayFmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 type BalanceRow = { doctorId: string; name: string; earned: number; paid: number; outstanding: number };
@@ -137,50 +139,45 @@ export function ShareVisitsTable({
       card: "primary",
       sortValue: (r) => r.patientName.toLowerCase(),
       cell: (r) => (
-        <Link href={`/clinic/appointments/${r.appointmentId}`} className="block min-w-36 hover:underline">
+        <Link href={`/clinic/appointments/${r.appointmentId}`} className="block min-w-28 hover:underline">
           <span className="font-medium">{r.patientName}</span>
           {r.patientMrn ? <span className="block text-xs text-muted-foreground">{r.patientMrn}</span> : null}
         </Link>
       ),
     },
     {
-      // When it was added, and edited if it was (owner, 2026-12-12). Newest first.
+      // The visit in one cell, so the table fits without scrolling sideways (owner,
+      // 2026-12-12): its invoice number and where it was made (New invoice / New
+      // appointment / WhatsApp — older invoices read Appointment), when it was added,
+      // and when it was edited, if it was. Sorted by when it was added, newest first.
       id: "added",
-      header: "Added",
+      header: "Visit",
       card: "secondary",
       sortValue: (r) => r.createdAt.getTime(),
       cell: (r) => (
-        <span className="flex flex-col whitespace-nowrap text-sm touch:inline-flex touch:flex-row touch:gap-1.5">
-          <span className="tabular-nums">{stampFmt(r.createdAt)}</span>
+        <span className="flex flex-col items-start gap-0.5 whitespace-nowrap touch:inline-flex touch:flex-row touch:flex-wrap touch:items-center touch:gap-x-1.5">
+          {/* The number, and its label UNDER it on a computer — side by side they made
+              this the widest column. One line on a phone card. */}
+          <span className="flex flex-col items-start gap-1 touch:flex-row touch:items-center touch:gap-1.5">
+            {r.invoiceLabel ? (
+              <Link href={`/clinic/invoices/${r.appointmentId}`} className="font-medium tabular-nums text-primary-text hover:underline">
+                {r.invoiceLabel}
+                {r.invoiceVoided ? <span className="ml-1 text-xs text-destructive-text">void</span> : null}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">No invoice</span>
+            )}
+            <Badge variant={r.origin === "invoice" ? "info" : r.origin === "whatsapp" ? "success" : "secondary"}>{ORIGIN_LABEL[r.origin]}</Badge>
+          </span>
+          <span className="text-xs text-muted-foreground tabular-nums touch:text-sm">{stampFmt(r.createdAt)}</span>
           {r.editedAt ? (
             <span className="text-xs text-muted-foreground tabular-nums touch:text-sm">Edited {stampFmt(r.editedAt)}</span>
           ) : null}
         </span>
       ),
     },
-    {
-      // The invoice number, and where the visit was made (owner, 2026-12-12). Older
-      // invoices were made before this was recorded and read "Appointment".
-      id: "invoice",
-      header: "Invoice",
-      card: "secondary",
-      sortValue: (r) => r.invoiceLabel ?? "",
-      cell: (r) => (
-        <span className="flex flex-col items-start gap-1 whitespace-nowrap touch:inline-flex touch:flex-row touch:items-center touch:gap-1.5">
-          {r.invoiceLabel ? (
-            <Link href={`/clinic/invoices/${r.appointmentId}`} className="font-medium tabular-nums text-primary-text hover:underline">
-              {r.invoiceLabel}
-              {r.invoiceVoided ? <span className="ml-1 text-xs text-destructive-text">void</span> : null}
-            </Link>
-          ) : (
-            <span className="text-muted-foreground">No invoice</span>
-          )}
-          <Badge variant={r.origin === "invoice" ? "info" : r.origin === "whatsapp" ? "success" : "secondary"}>{ORIGIN_LABEL[r.origin]}</Badge>
-        </span>
-      ),
-    },
     ...(showDoctor
-      ? [{ id: "doctor", header: "Doctor", card: "secondary" as const, sortValue: (r: ShareVisitListRow) => r.doctorNames, cell: (r: ShareVisitListRow) => <span className="whitespace-nowrap">{r.doctorNames || "—"}</span> }]
+      ? [{ id: "doctor", header: "Doctor", card: "secondary" as const, sortValue: (r: ShareVisitListRow) => r.doctorNames, cell: (r: ShareVisitListRow) => <span className="block min-w-20">{r.doctorNames || "—"}</span> }]
       : []),
     { id: "gross", header: "Bill", align: "right", card: "hidden", sortValue: (r) => r.gross, cell: (r) => num(r.gross) },
     { id: "discount", header: "Discount", align: "right", card: "hidden", sortValue: (r) => r.discount, cell: (r) => num(r.discount === 0 ? 0 : -r.discount, { neg: true }) },
@@ -195,7 +192,7 @@ export function ShareVisitsTable({
   // Space between the columns: the shared table has none, and seven money columns
   // side by side ran together.
   const spaced = columns.map((c, i) => {
-    const pad = i === 0 ? "pr-4" : i === columns.length - 1 ? "pl-4" : "px-3";
+    const pad = i === 0 ? "pr-2" : i === columns.length - 1 ? "pl-2" : "px-2";
     return { ...c, headerClassName: pad, cellClassName: pad };
   });
   return (
@@ -203,7 +200,9 @@ export function ShareVisitsTable({
       rows={rows}
       columns={spaced}
       getRowKey={(r) => r.appointmentId}
-      minWidthClassName={showClinic ? "min-w-[60rem]" : "min-w-[52rem]"}
+      // Fits a computer's width (owner, 2026-12-12: no sideways scroll there); only a
+      // narrow window scrolls, and a phone shows cards.
+      minWidthClassName="min-w-[46rem]"
       // The visit added last on top, as the server orders them.
       initialSort={{ id: "added", dir: "desc" }}
       paginate={{ sizes: [20, 50, 100], always: true }}
