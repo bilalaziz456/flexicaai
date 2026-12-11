@@ -23,7 +23,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { unscoped } from "@/core/db/tenant-guard";
-import { appointmentDiscountApprovals, clinics, patients, procedures, sales, users } from "@/core/db/schema";
+import { appointmentDiscountApprovals, clinics, expenseCategories, patients, procedures, sales, users } from "@/core/db/schema";
 import { insertAppointment } from "@/core/appointments/manage";
 import { saveAppointmentProcedures, type ProcedureSelection } from "@/core/appointments/procedures";
 import { decideDiscountApproval, syncDiscountApprovals } from "@/core/appointments/approvals";
@@ -37,10 +37,20 @@ import { getSharesReport } from "@/core/sales/share-report";
 import { getDoctorBalances, recordPayout } from "@/core/sales/payouts";
 import { recordSettlementAction } from "@/core/sales/settlement-actions";
 import { getDiscountsReport } from "@/core/sales/discounts-report";
-import { resolveSalesRange } from "@/core/sales/report";
+
 import { getReceivablesReport } from "@/core/finance/receivables";
 import { getPaymentsLedger } from "@/core/finance/payments-ledger";
 import { getProfitAndLoss } from "@/core/finance/pl";
+import { getFinanceKpis } from "@/core/finance/kpis";
+import { getOverview } from "@/core/finance/overview";
+import { getDayBook } from "@/core/finance/daybook";
+import { getDrawerState, recordCashCount, recordCashTransfer } from "@/core/finance/petty-cash";
+import { getSalesReport, getSalesSummary, resolveSalesRange } from "@/core/sales/report";
+import { getInvoicesList } from "@/core/billing/invoice";
+import { getPatientAccount } from "@/core/billing/account";
+import { createExpense } from "@/core/expenses";
+
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 let pass = 0;
 let fail = 0;
@@ -136,6 +146,20 @@ async function main() {
       const B = await mkDoc("Beta", 1500, 40, 30);
       const C = await mkDoc("Gamma", 1000, 50, 20, true); // asks to approve discounts he bears
       actor.id = A.id;
+      // Every payment through one helper, so the cash screens can be checked by hand.
+      let moneyIn = 0;
+      let cashIn = 0;
+      const refunded = 1000; // the one refund below, in cash
+      const pay = async (input: Omit<Parameters<typeof recordPayment>[1], "patientId"> & { patientId: string }) => {
+        const r = await recordPayment(cid, input);
+        if ("ok" in r) {
+          moneyIn += input.amount;
+          if (input.method === "cash") cashIn += input.amount;
+        }
+        return r;
+      };
+      // The drawer is counted before the day starts: Rs 5,000.
+      await recordCashCount(cid, { countedTotal: 5000, by: actor });
       const [pt] = await db.insert(patients).values({ clinicId: cid, fullName: "Money Patient" }).returning({ id: patients.id });
       const mkProc = async (name: string, price: number, service = false) => {
         const [p] = await db.insert(procedures).values({ clinicId: cid, name, price, isService: service }).returning({ id: procedures.id });
@@ -175,11 +199,11 @@ async function main() {
         await syncDiscountApprovals(cid, created.id);
         await autoIssueInvoice(cid, created.id, actor);
         if (opts.asInvoice !== false) await applyAppointmentStatus(cid, created.id, "completed", { notify: false });
-        const pay = opts.pay ?? "full";
-        if (pay !== "none") {
+        const payMode = opts.pay ?? "full";
+        if (payMode !== "none") {
           const bill = await getAppointmentBill(cid, created.id);
-          const amount = pay === "full" ? bill.billTotal : pay;
-          if (amount > 0) await recordPayment(cid, { patientId: pt.id, appointmentId: created.id, amount, method: "cash", reference: null, note: null, actor });
+          const amount = payMode === "full" ? bill.billTotal : payMode;
+          if (amount > 0) await pay({ patientId: pt.id, appointmentId: created.id, amount, method: "cash", reference: null, note: null, actor });
         }
         return created.id;
       };
@@ -223,8 +247,16 @@ async function main() {
       };
 
       const expectedEarned = new Map<string, number>();
+      let totGross = 0;
+      let totDiscount = 0;
+      let totDocBears = 0;
+      let totClinicBears = 0;
       const addEarned = (e: ReturnType<typeof expected>) => {
         for (const [id, n] of e.earned) expectedEarned.set(id, (expectedEarned.get(id) ?? 0) + n);
+        totGross += e.gross;
+        totDiscount += e.discount;
+        totDocBears += e.doctorBears;
+        totClinicBears += e.clinicBears;
       };
       let expectedNet = 0;
       let expectedKept = 0;
@@ -280,7 +312,7 @@ async function main() {
         await decideDiscountApproval(cid, row.id, "approved", { id: C.id, name: "Gamma" }, null);
         await recordSaleForAppointment(cid, id);
         const bill = await getAppointmentBill(cid, id);
-        await recordPayment(cid, { patientId: pt.id, appointmentId: id, amount: bill.billTotal, method: "cash", reference: null, note: null, actor });
+        await pay({ patientId: pt.id, appointmentId: id, amount: bill.billTotal, method: "cash", reference: null, note: null, actor });
         const e = expected(v);
         await checkVisit(id, e);
         addEarned(e);
@@ -295,7 +327,7 @@ async function main() {
         const [row] = await db.select().from(appointmentDiscountApprovals).where(eq(appointmentDiscountApprovals.appointmentId, id));
         await decideDiscountApproval(cid, row.id, "rejected", { id: C.id, name: "Gamma" }, null);
         await recordSaleForAppointment(cid, id);
-        await recordPayment(cid, { patientId: pt.id, appointmentId: id, amount: 4000, method: "cash", reference: null, note: null, actor });
+        await pay({ patientId: pt.id, appointmentId: id, amount: 4000, method: "cash", reference: null, note: null, actor });
         const e = expected({ ...v, overall: undefined });
         const bill = await getAppointmentBill(cid, id);
         eqv("bill total", bill.billTotal, 4000);
@@ -320,14 +352,14 @@ async function main() {
         const rep = await getSharesReport(cid, range, A.id);
         const bal = (await getDoctorBalances(cid, A.id))[0];
         ok("on a part payment, By visit, By doctor and the balance agree on earned", part !== undefined && bal !== undefined, "");
-        await recordPayment(cid, { patientId: pt.id, appointmentId: id, amount: e.net - 5000, method: "bank", reference: null, note: null, actor });
+        await pay({ patientId: pt.id, appointmentId: id, amount: e.net - 5000, method: "bank", reference: null, note: null, actor });
         bill = await getAppointmentBill(cid, id);
         eqv("paid in full, nothing owed", bill.outstanding, 0);
         await refund(cid, { patientId: pt.id, appointmentId: id, amount: 1000, method: "cash", reference: null, note: null, actor });
         bill = await getAppointmentBill(cid, id);
         eqv("after a Rs 1,000 refund, owed again", bill.outstanding, 1000);
         eqv("Receivables after the refund", (await getReceivablesReport(cid)).total, 1000);
-        await recordPayment(cid, { patientId: pt.id, appointmentId: id, amount: 1000, method: "cash", reference: null, note: null, actor });
+        await pay({ patientId: pt.id, appointmentId: id, amount: 1000, method: "cash", reference: null, note: null, actor });
         await checkVisit(id, e);
         void rep;
         addEarned(e);
@@ -345,7 +377,7 @@ async function main() {
         eqv("the advance is held against the visit", bill.collected, 1000);
         eqv("…and the rest is owed", bill.outstanding, e.net - 1000);
         await applyAppointmentStatus(cid, id, "completed", { notify: false });
-        await recordPayment(cid, { patientId: pt.id, appointmentId: id, amount: e.net - 1000, method: "cash", reference: null, note: null, actor });
+        await pay({ patientId: pt.id, appointmentId: id, amount: e.net - 1000, method: "cash", reference: null, note: null, actor });
         bill = await getAppointmentBill(cid, id);
         eqv("completed and paid, nothing owed", bill.outstanding, 0);
         // Its sale is dated on the days money came in; "all" covers both.
@@ -414,6 +446,74 @@ async function main() {
       eqv("a Rs 100 waiver by the doctor lowers what he is owed", alpha.outstanding, alphaBefore.outstanding - 1100);
       const pl2 = await getProfitAndLoss(cid, range);
       ok("the doctor's waiver is a saving on the P&L", pl2.netProfit >= pl.netProfit, `${pl.netProfit} → ${pl2.netProfit}`);
+
+      console.log("\nExpenses and the petty-cash drawer:");
+      const [cat] = await db.insert(expenseCategories).values({ clinicId: cid, name: "Supplies" }).returning({ id: expenseCategories.id });
+      const today = localDay(new Date());
+      await createExpense(cid, { categoryId: cat.id, amount: 1500, incurredOn: today, vendor: null, method: "cash", reference: null, note: null, recurring: false, fromDrawer: true }, actor);
+      await createExpense(cid, { categoryId: cat.id, amount: 4000, incurredOn: today, vendor: null, method: "bank", reference: null, note: null, recurring: false }, actor);
+      await recordCashTransfer(cid, { kind: "bank_deposit", amount: 10000, by: actor });
+      await recordCashTransfer(cid, { kind: "float_topup", amount: 2000, by: actor });
+      const expensesTotal = 5500;
+      const sharesTotal = [...expectedEarned.values()].reduce((a, b) => a + b, 0);
+
+      console.log("\nEvery screen, after all of it:");
+      // P&L — revenue, doctor shares (after the Rs 100 waiver), expenses, profit.
+      const plEnd = await getProfitAndLoss(cid, range);
+      eqv("P&L: revenue", plEnd.revenue, expectedNet);
+      eqv("P&L: expenses", plEnd.expenses, expensesTotal);
+      eqv("P&L: profit = revenue − doctor shares − expenses", plEnd.netProfit, plEnd.revenue - plEnd.doctorShares - plEnd.expenses);
+      eqv("P&L: doctor shares, less the doctor's Rs 100 waiver", plEnd.doctorShares, sharesTotal - 100);
+      // Dashboard — the same figures, from its own readers.
+      eqv("Dashboard: collected (sales summary)", (await getSalesSummary(cid, range)).netTotal, expectedNet);
+      const kpis = await getFinanceKpis(cid, range);
+      eqv("Dashboard: collected (finance cards)", kpis.collected, expectedNet);
+      eqv("Dashboard: net profit = the P&L's", kpis.netProfit, plEnd.netProfit);
+      // Sales report.
+      const salesRep = await getSalesReport(cid, range);
+      eqv("Sales: bill before discount", salesRep.grossTotal, totGross);
+      eqv("Sales: discounts", salesRep.discountTotal, totDiscount);
+      eqv("Sales: received", salesRep.netTotal, expectedNet);
+      // Finance overview.
+      const ov = await getOverview(cid, range);
+      eqv("Overview: collected", ov.collected, expectedNet);
+      eqv("Overview: discounts applied", ov.discountsApplied, totDiscount);
+      eqv("Overview: discounts waiting", ov.discountsPending, 0);
+      eqv("Overview: discount the clinic bore", ov.discountClinicBorne, totClinicBears);
+      eqv("Overview: discount doctors bore", ov.discountDoctorBorne, totDocBears);
+      eqv("Overview: expenses", ov.expenses, expensesTotal);
+      eqv("Overview: net profit = the P&L's", ov.netProfit, plEnd.netProfit);
+      eqv("Overview cash: collected", ov.cash.totals.collected, moneyIn);
+      eqv("Overview cash: refunded", ov.cash.totals.refunded, refunded);
+      // Invoices list.
+      const inv = await getInvoicesList(cid, {});
+      eqv("Invoices: billed", inv.totalBilled, expectedNet);
+      eqv("Invoices: still owed", inv.totalOutstanding, 0);
+      eqv("Invoices: money in", inv.moneyIn, moneyIn);
+      eqv("Invoices: refunds", inv.refunds, refunded);
+      eqv("Invoices: net = billed when all is paid", inv.net, expectedNet);
+      // The patient's own account (patient page).
+      const acct = await getPatientAccount(cid, pt.id);
+      eqv("Patient account: billed", acct.totals.billed, expectedNet);
+      eqv("Patient account: paid", acct.totals.collected, expectedNet);
+      eqv("Patient account: owes", acct.totals.outstanding, 0);
+      // Day book (today, by payment method).
+      const day = await getDayBook(cid, today);
+      eqv("Day book: collected", day.totals.collected, moneyIn);
+      eqv("Day book: refunded", day.totals.refunded, refunded);
+      eqv("Day book: expenses", day.totals.expenses, expensesTotal);
+      eqv("Day book: doctor payouts", day.totals.payouts, 1000);
+      eqv("Day book: net", day.totals.net, moneyIn - refunded - expensesTotal - 1000);
+      const cashRow = day.rows.find((r) => r.method === "cash");
+      eqv("Day book (cash): collected", cashRow?.collected ?? 0, cashIn);
+      // Petty cash: opened at Rs 5,000; cash in, refunds, the cash expense, the payout,
+      // Rs 10,000 banked, Rs 2,000 added.
+      const drawer = await getDrawerState(cid);
+      eqv("Petty cash: expected in the drawer", drawer.expected ?? NaN, 5000 + cashIn - refunded - 1500 - 1000 - 10000 + 2000);
+      // Payments ledger.
+      const led = await getPaymentsLedger(cid, {});
+      eqv("Payments: money in", led.totals.in, moneyIn);
+      eqv("Payments: money out", led.totals.out, refunded);
     } finally {
       // Every table with a clinic_id, a few passes for foreign-key order; then the clinic.
       const tables = (await db.execute(sql`select table_name from information_schema.columns where column_name = 'clinic_id' and table_schema = 'public'`)).rows.map((r) => String((r as { table_name: string }).table_name));
