@@ -71,7 +71,9 @@ export default async function ClinicSharesPage({
   // "all" is All doctors. A doctor always sees only themself.
   const section = (prefix: string, defaultPeriod: string) => {
     const own = sp[`${prefix}doctorId`]?.trim();
-    const doctor = selfOnly ? user.id : own === "all" ? null : own || doctorId;
+    // On one doctor's page (picked from By doctor) every section is that doctor and
+    // offers no doctor choice (owner, 2026-12-12); only "All doctors" leaves it.
+    const doctor = selfOnly ? user.id : doctorId ? doctorId : own === "all" ? null : own || null;
     const range = resolveSalesRange(sp[`${prefix}period`] || defaultPeriod, sp[`${prefix}from`], sp[`${prefix}to`], clinicCreatedAt);
     return { doctor, range };
   };
@@ -339,7 +341,7 @@ export default async function ClinicSharesPage({
               to={chart.range.to}
               doctorId={selfOnly ? "" : (chart.doctor ?? "")}
               doctors={doctors}
-              showDoctor={!selfOnly}
+              showDoctor={!selfOnly && !doctorId}
             />
           </div>
           {report.count === 0 && report.paidTotal === 0 ? (
@@ -418,7 +420,7 @@ export default async function ClinicSharesPage({
               to={visitsSec.range.to}
               doctorId={selfOnly ? "" : (visitsSec.doctor ?? "")}
               doctors={doctors}
-              showDoctor={!selfOnly}
+              showDoctor={!selfOnly && !doctorId}
               search={{ param: "q", label: "Search", value: visitFilters.q ?? "", placeholder: "Patient, MR# or invoice #" }}
               selects={[
                 {
@@ -490,7 +492,7 @@ export default async function ClinicSharesPage({
               to={paySec.range.to}
               doctorId={selfOnly ? "" : (paySec.doctor ?? "")}
               doctors={doctors}
-              showDoctor={!selfOnly}
+              showDoctor={!selfOnly && !doctorId}
               showDates={false}
             />
           </div>
