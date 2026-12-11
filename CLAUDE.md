@@ -514,8 +514,9 @@ are in `.env.example`.
   (`/admin/clinics/[id]/import`, super admin / full admin / the clinic's account
   manager, on a new or existing clinic) has a **Doctors** pass — one row per doctor,
   Add team member's rules (name, mobile, specialty, CNIC required; hours optional),
-  usernames and temporary passwords made when blank and shown once with a CSV, each
-  doctor sets their own at first sign-in; undoable (`users.import_batch_id`, `0169`).
+  a username + password in the sheet are saved (the doctor sets their own at first
+  sign-in); with both blank the doctor is added with NO login yet and the clinic admin
+  sets it on Team ("No login yet", Set up login — owner, 2026-12-12; `core/auth/no-login.ts`); undoable (`users.import_batch_id`, `0169`).
   `core/admin/import/doctor-rows.ts` (pure) + `doctors.ts`; docs/import-plan.md §9.
 - **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
   doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,

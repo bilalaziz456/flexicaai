@@ -163,11 +163,16 @@ manager). One row per doctor, held to Add team member's rules
 (`;`-separated) and the CNIC are required; title defaults to Dr; fee, daily limit and
 visiting hours (`days` "Mon-Sat" + `start_time` + `end_time`) optional — a doctor
 without hours is imported with a warning and cannot be booked until they are set.
-Duplicates: a CNIC already at the clinic or twice in the file. A blank username is
-made from the name ("dr.ayesha.khan", then "…2"); a blank password becomes a
-temporary 10-character one, shown ONCE on the result with a CSV the admin downloads
-(built in the browser, never stored or logged); every imported doctor must set their
-own password at first sign-in. Accounts get the doctor's default permissions and are
+Duplicates: a CNIC already at the clinic or twice in the file. **Login (owner,
+2026-12-12):** a username AND password in the sheet are saved (hashed, never logged) and
+the doctor sets their own password at first sign-in. With BOTH blank the doctor is added
+with **no login yet** — a username made from the name ("dr.ayesha.khan", then "…2") and
+the `NO_LOGIN_HASH` marker as password (`core/auth/no-login.ts`; no password matches
+it) — and the clinic admin sets the login on Team: "No login yet" on the list, a **Set
+up login** card (username + temporary password, `setUpClinicStaffLogin`, refused once a
+login exists) on the staff record. A password without a username is refused; a username
+alone is saved with no login. Nothing is generated and no password is ever shown back;
+the result lists each doctor's username and whether they can sign in. Accounts get the doctor's default permissions and are
 not listed in the patient app. `users.import_batch_id` (`0169`) makes Undo trash the
 batch and end its sessions. Not imported: the patient-facing profile (degree,
 practising since…), treatments, photo — added on each staff record.

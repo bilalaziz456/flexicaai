@@ -47,6 +47,7 @@ import {
   findEditableStaff,
   getClinicStaffMember,
   resetClinicStaffPassword,
+  setUpClinicStaffLogin,
   setClinicStaffAvatarKey,
   setClinicStaffActive,
   setClinicStaffPermissions,
@@ -489,6 +490,44 @@ export async function deleteStaff(
 const resetStaffSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters."),
 });
+
+const setUpLoginSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username must be at least 3 characters.")
+    .max(32, "Username must be at most 32 characters.")
+    .transform((s) => s.toLowerCase())
+    .refine((s) => USERNAME_REGEX.test(s), { message: "Username may use lowercase letters, digits, and . _ - only." }),
+  password: z.string().min(8, "Password must be at least 8 characters."),
+});
+
+/**
+ * Sets the login of a member saved without one (an imported doctor, owner
+ * 2026-12-12): username + temporary password together; they change it at first
+ * sign-in. Refused for a member who already has a login.
+ */
+export async function setUpStaffLogin(
+  userId: string,
+  _prevState: ClinicActionState,
+  formData: FormData,
+): Promise<ClinicActionState> {
+  const { clinicId } = await requireClinicAdmin();
+  const parsed = setUpLoginSchema.safeParse({ username: formData.get("username"), password: formData.get("password") });
+  if (!parsed.success) return { error: zodErrorMessage(parsed.error) };
+  let matched: boolean;
+  try {
+    matched = await setUpClinicStaffLogin(clinicId, userId, parsed.data.username, await hashPassword(parsed.data.password));
+  } catch (e) {
+    if (uniqueViolationConstraint(e) !== null) return { error: staffUniqueError(e) };
+    throw e;
+  }
+  if (!matched) return { error: "This team member already has a login. Use Reset password to change it." };
+  await logActivity({ action: "update", entity: "staff", entityId: userId, summary: "Set up a team member's login" });
+  revalidatePath("/clinic/staff");
+  revalidatePath(`/clinic/staff/${userId}`);
+  return { saved: true };
+}
 
 /** Resets a staff member's password to a temp one (clinic-scoped) + forces change. */
 export async function resetStaffPassword(

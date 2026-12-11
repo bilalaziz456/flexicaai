@@ -17,5 +17,7 @@ export function verifyPassword(
   plain: string,
   hash: string,
 ): Promise<boolean> {
+  // A "!" marker (NO_LOGIN_HASH — a member with no login yet) matches no password.
+  if (hash.startsWith("!")) return Promise.resolve(false);
   return bcrypt.compare(plain, hash);
 }

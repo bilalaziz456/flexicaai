@@ -1,12 +1,12 @@
 import "server-only";
 
-import { randomInt } from "node:crypto";
 import { and, inArray, isNotNull, like } from "drizzle-orm";
 import { db } from "@/core/db";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import { unscoped } from "@/core/db/tenant-guard";
 import { importBatches, users } from "@/core/db/schema";
 import { hashPassword } from "@/core/auth/password";
+import { NO_LOGIN_HASH } from "@/core/auth/no-login";
 import { defaultPermissionsForRole } from "@/core/auth/permissions";
 import { storeNationalId } from "@/core/users/national-id-hash";
 import { parseImportFile } from "./parse";
@@ -17,10 +17,11 @@ import { summarize, type ImportPreview, type ImportResult, type RowResult } from
 /**
  * Bulk doctor import (owner, 2026-12-11): a clinic's doctors from one sheet, each a
  * sign-in account held to Add team member's rules (doctor-rows.ts). Duplicates are a
- * CNIC already at this clinic or twice in the file. A doctor without a username gets
- * one from their name, and without a password a temporary one, returned ONCE so the
- * admin can hand it over — never stored as typed, never logged; every imported doctor
- * must set their own at first sign-in. Undo trashes the batch (batches.ts).
+ * CNIC already at this clinic or twice in the file. A username AND password in the
+ * sheet are saved (hashed; never logged) and the doctor sets their own at first
+ * sign-in. Without them (owner, 2026-12-12) the doctor is saved with NO login
+ * (`NO_LOGIN_HASH`) under a username made from their name, and the clinic admin sets
+ * the login on Team. Undo trashes the batch (batches.ts).
  */
 type Ready = DoctorRow & { hash: string; masked: string };
 
@@ -85,12 +86,6 @@ export async function previewDoctors(
   return summarize("doctors", headers, mapping, total, results);
 }
 
-// No 0/O/1/l/I: it is read off a screen or a printout and typed on a phone.
-const PW_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function temporaryPassword(): string {
-  return Array.from({ length: 10 }, () => PW_CHARS[randomInt(PW_CHARS.length)]).join("");
-}
-
 /** A free username for each doctor without one: "dr.ayesha.khan", then "…2", "…3". */
 async function assignUsernames(rows: Ready[], reserved: Set<string>): Promise<string[]> {
   const bases = rows.map((r) => r.username ?? usernameBase(r.prefix, r.fullName));
@@ -126,8 +121,9 @@ export async function commitDoctors(
   if (ready.length === 0) return { batchId: "", imported: 0, skipped, errored, warnings };
 
   const usernames = await assignUsernames(ready, reserved);
-  const passwords = ready.map((r) => r.password ?? temporaryPassword());
-  const hashes = await Promise.all(passwords.map((p) => hashPassword(p)));
+  // A doctor with no password in the sheet is saved with NO login (owner, 2026-12-12):
+  // the clinic admin sets the username and password on Team. Nothing is made up here.
+  const hashes = await Promise.all(ready.map((r) => (r.password && r.username ? hashPassword(r.password) : Promise.resolve(NO_LOGIN_HASH))));
   const permissions = defaultPermissionsForRole("doctor");
 
   const batchId = await db.transaction(async (tx) => {
@@ -174,12 +170,12 @@ export async function commitDoctors(
     skipped,
     errored,
     warnings,
-    // Shown once on the import page (with a CSV the admin downloads); a typed password
-    // is not echoed back — the admin already has it.
+    // Shown on the import page (with a CSV): who can sign in with the sheet's details,
+    // and who waits for the clinic admin to set a login on Team. No password is echoed.
     credentials: ready.map((d, i) => ({
       name: `${d.prefix}. ${d.fullName}`,
       username: usernames[i],
-      password: d.password ? null : passwords[i],
+      hasLogin: Boolean(d.password && d.username),
     })),
   };
 }

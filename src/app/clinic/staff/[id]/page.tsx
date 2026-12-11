@@ -53,6 +53,7 @@ import {
   NotesApprovalForm,
   EditStaffForm,
   ResetPasswordForm,
+  SetUpLoginForm,
 } from "./staff-admin";
 
 /**
@@ -407,17 +408,35 @@ export default async function StaffDetailPage({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Password</CardTitle>
-          <CardDescription>
-            Set a temporary password. They must change it at next login.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResetPasswordForm userId={member.id} />
-        </CardContent>
-      </Card>
+      {member.hasLogin ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>
+              Set a temporary password. They must change it at next login.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResetPasswordForm userId={member.id} />
+          </CardContent>
+        </Card>
+      ) : (
+        // Added without a login (an imported doctor, owner 2026-12-12).
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Login <Badge variant="warning">No login yet</Badge>
+            </CardTitle>
+            <CardDescription>
+              {label} cannot sign in yet. Choose their username and a temporary password; they
+              set their own the first time they sign in.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SetUpLoginForm userId={member.id} suggestedUsername={member.username} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

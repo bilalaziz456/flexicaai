@@ -25,7 +25,7 @@ export const IMPORT_TEMPLATES: Record<ImportEntity, { columns: string[]; sample:
   doctors: {
     columns: ["title", "full_name", "phone", "specialty", "cnic", "consultation_fee", "daily_limit", "days", "start_time", "end_time", "username", "password"],
     sample: ["Dr", "Ayesha Khan", "03001234567", "Orthodontist; General Dentist", "35202-1234567-1", "2000", "20", "Mon-Sat", "5:00 PM", "10:00 PM", "", ""],
-    note: "One row per doctor. full_name, phone (mobile), specialty and cnic are required, as on Add team member; several specialties are separated by ; . days (Mon-Sat, Mon,Wed,Fri, daily) + start_time + end_time set visiting hours — leave them blank to set hours later. Blank username → made from the name; blank password → a temporary one, shown once after the import. Every doctor sets their own password at first sign-in.",
+    note: "One row per doctor. full_name, phone (mobile), specialty and cnic are required, as on Add team member; several specialties are separated by ; . days (Mon-Sat, Mon,Wed,Fri, daily) + start_time + end_time set visiting hours — leave them blank to set hours later. username + password (at least 8 characters) → the doctor can sign in and sets their own password the first time. Leave BOTH blank and the doctor is added with no login yet — the clinic admin sets it under Team. A password without a username is refused.",
   },
   // ── Financial-history archive ──
   fin_invoice: {

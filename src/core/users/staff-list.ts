@@ -1,4 +1,5 @@
 import "server-only";
+import { NO_LOGIN_HASH } from "@/core/auth/no-login";
 
 import { and, count, desc, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/core/db";
@@ -55,6 +56,8 @@ const STAFF_COLUMNS = {
   hasRegistration: sql<boolean>`${users.registrationNumber} is not null`,
   hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
   showInPatientApp: users.showInPatientApp,
+  // No login yet (an imported doctor): the Team list says so (owner, 2026-12-12).
+  hasLogin: sql<boolean>`${users.passwordHash} <> ${NO_LOGIN_HASH}`,
 } as const;
 
 /** One page of staff, newest first, plus the total the pager needs. */

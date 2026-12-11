@@ -117,6 +117,9 @@ export function validateDoctorRow(row: Record<string, string>): RowResult<Doctor
 
   const password = cell(row, "password") || null;
   if (password && password.length < 8) return { kind: "error", reason: "Password must be at least 8 characters" };
+  // Both, or neither (owner, 2026-12-12): neither → saved with no login, the clinic
+  // admin sets it on Team. A password alone belongs to a username nobody knows.
+  if (password && !username) return { kind: "error", reason: "Add a username too, or leave both username and password blank" };
 
   let consultationFee = 0;
   const rawFee = cell(row, "consultation_fee");

@@ -49,10 +49,11 @@ export type ImportResult = {
   errored: number;
   warnings: number;
   /**
-   * Doctors only: each account made, with the temporary password generated for it
-   * (null where the sheet gave one). Returned once, to the admin who ran the import.
+   * Doctors only: each doctor added, their username, and whether they can sign in
+   * (the sheet gave a username and password) or wait for the clinic admin to set a
+   * login on Team. No password is ever returned.
    */
-  credentials?: { name: string; username: string; password: string | null }[];
+  credentials?: { name: string; username: string; hasLogin: boolean }[];
 };
 
 /** Per-row validation outcome (internal to the entity modules). */

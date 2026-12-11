@@ -11,6 +11,7 @@ import { TableCard } from "@/core/ui/table-card";
 import { StickyActionBar } from "@/core/ui/action-bar";
 import { ConfirmDialog } from "@/core/ui/confirm-dialog";
 import { DataTable } from "@/core/ui/data-table";
+import { Badge } from "@/core/ui/badge";
 import { cn } from "@/core/lib/utils";
 import { IMPORT_TEMPLATES, templateCsv } from "@/core/admin/import/templates";
 import { csvLine } from "@/core/lib/csv";
@@ -84,10 +85,10 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
     URL.revokeObjectURL(url);
   };
   const downloadTemplate = () => saveCsv(templateCsv(entity), `${entity}-template.csv`);
-  // Imported doctors' sign-in details, made here from the result — never stored.
+  // Imported doctors and whether each can sign in yet — made here from the result.
   const downloadCredentials = () => {
     const rows = result?.credentials ?? [];
-    const lines = [csvLine(["Doctor", "Username", "Temporary password"]), ...rows.map((c) => csvLine([c.name, c.username, c.password ?? "(as in your sheet)"]))];
+    const lines = [csvLine(["Doctor", "Username", "Login"]), ...rows.map((c) => csvLine([c.name, c.username, c.hasLogin ? "Password as in your sheet" : "No login yet - the clinic admin sets it on Team"]))];
     const text = `\ufeff${lines.join("\r\n")}\r\n`;
     saveCsv(text, "doctor-sign-in-details.csv");
   };
@@ -354,11 +355,12 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
           {result.credentials?.length ? (
             <div className="mt-3 space-y-2">
               <p className="font-medium text-foreground">
-                Sign-in details — shown only now. Download them before leaving this page; each
-                doctor is asked to set their own password the first time they sign in.
+                Doctors added. Those with a username and password in the sheet can sign in now and
+                are asked to set their own password; the rest have no login yet — the clinic admin
+                sets it under Team.
               </p>
               <Button type="button" variant="outline" size="sm" onClick={downloadCredentials}>
-                <Download aria-hidden="true" /> Download sign-in details (CSV)
+                <Download aria-hidden="true" /> Download the list (CSV)
               </Button>
               {/* A DataTable, so on a phone each doctor is a card (screen rules §6). */}
               <DataTable
@@ -375,14 +377,14 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
                     cell: (c) => <span className="font-mono">{c.username}</span>,
                   },
                   {
-                    id: "password",
-                    header: "Temporary password",
-                    card: "secondary",
+                    id: "login",
+                    header: "Login",
+                    card: "status",
                     cell: (c) =>
-                      c.password ? (
-                        <span className="font-mono">{c.password}</span>
+                      c.hasLogin ? (
+                        <Badge variant="success">Password as in your sheet</Badge>
                       ) : (
-                        <span className="text-muted-foreground">As in your sheet</span>
+                        <Badge variant="warning">No login yet — set on Team</Badge>
                       ),
                   },
                 ]}

@@ -140,7 +140,9 @@ export default async function ClinicStaffPage({
                     <TableCell>
                       <StaffPhone phone={u.phone} />
                     </TableCell>
-                    <TableCell>{u.username}</TableCell>
+                    <TableCell>
+                      {u.hasLogin ? u.username : <Badge variant="warning">No login yet</Badge>}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{u.role}</Badge>
                     </TableCell>
@@ -188,7 +190,8 @@ export default async function ClinicStaffPage({
                 ) : null}
                 {u.role === "doctor" ? <DoctorProfileMarks u={u} /> : null}
                 <div className="text-sm text-muted-foreground">
-                  @{u.username} · {u.isActive ? "Active" : "Suspended"}
+                  {u.hasLogin ? `@${u.username}` : <Badge variant="warning">No login yet</Badge>} ·{" "}
+                  {u.isActive ? "Active" : "Suspended"}
                 </div>
                 <StaffPhone phone={u.phone} />
                 {u.role === "doctor" ? (

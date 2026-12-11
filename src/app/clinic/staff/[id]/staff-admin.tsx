@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import {
   deleteStaff,
   resetStaffPassword,
+  setUpStaffLogin,
   updateDoctorShares,
   updateStaffProfile,
   type ClinicActionState,
@@ -343,6 +344,35 @@ export function DoctorSharesForm({
           {pending ? "Saving…" : "Save revenue share"}
         </Button>
       </div>
+    </ActionForm>
+  );
+}
+
+/**
+ * A member with NO login yet (an imported doctor, owner 2026-12-12): the clinic admin
+ * gives them a username and a temporary password in one save.
+ */
+export function SetUpLoginForm({ userId, suggestedUsername }: { userId: string; suggestedUsername: string }) {
+  const action = setUpStaffLogin.bind(null, userId);
+  const [state, formAction, pending] = useActionState<ClinicActionState, FormData>(action, {});
+  return (
+    <ActionForm action={formAction} state={state} className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="setup-username" className="text-xs">Username</Label>
+          <Input id="setup-username" name="username" defaultValue={suggestedUsername} autoComplete="off" required minLength={3} maxLength={32} className="w-64 touch:w-full" />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="setup-password" className="text-xs">Temporary password</Label>
+          <PasswordInput id="setup-password" name="password" defaultVisible placeholder="At least 8 characters" className="w-64 touch:w-full" required />
+        </div>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Set up login"}
+        </Button>
+      </div>
+      {state.error ? (
+        <p className="text-sm text-destructive" role="alert">{state.error}</p>
+      ) : null}
     </ActionForm>
   );
 }

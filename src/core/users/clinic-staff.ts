@@ -1,4 +1,5 @@
 import "server-only";
+import { NO_LOGIN_HASH } from "@/core/auth/no-login";
 
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/core/db";
@@ -241,6 +242,34 @@ export async function resetClinicStaffPassword(
 }
 
 /**
+ * Gives a member saved with NO login (an imported doctor, owner 2026-12-12) their
+ * username and a temporary password in one write; they set their own at first
+ * sign-in. Only matches a member who still has no login, so it can never quietly
+ * replace a working password — that is Reset password's job. Returns whether a row
+ * matched; a taken username throws the unique violation for the caller to word.
+ */
+export async function setUpClinicStaffLogin(
+  clinicId: string,
+  userId: string,
+  username: string,
+  passwordHash: string,
+): Promise<boolean> {
+  const rows = await db
+    .update(users)
+    .set({ username, passwordHash, mustChangePassword: true, updatedAt: new Date() })
+    .where(
+      byClinic(
+        users.clinicId,
+        clinicId,
+        notDeleted(users.deletedAt),
+        and(eq(users.id, userId), inArray(users.role, STAFF_ROLES), eq(users.passwordHash, NO_LOGIN_HASH)),
+      ),
+    )
+    .returning({ id: users.id });
+  return rows.length > 0;
+}
+
+/**
  * Name/username, plus a doctor's schedule fields when the form carried them.
  * Returns whether a row matched so a unique-violation and a scope miss stay distinct.
  */
@@ -372,6 +401,7 @@ export async function getClinicStaffMember(clinicId: string, userId: string) {
       nationalIdCountry: users.nationalIdCountry,
       nationalIdMasked: users.nationalIdMasked,
       hasNationalId: sql<boolean>`${users.nationalIdHash} is not null`,
+      hasLogin: sql<boolean>`${users.passwordHash} <> ${NO_LOGIN_HASH}`,
       avatarKey: users.avatarKey,
       permissions: users.permissions,
       consultationSharePct: users.consultationSharePct,
