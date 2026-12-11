@@ -740,6 +740,9 @@ are in `.env.example`.
   and doctor (owner, same day), in the URL under a prefix (`c` / `v` / `p`:
   `vperiod`, `vdoctorId`…; `SalesFilters prefix`, which rewrites only its own params);
   a section without its own doctor follows the page's (`doctorId`, from By doctor).
+  Clicking a doctor in By doctor clears every section's own doctor and KEEPS the periods
+  picked, so all sections show that doctor; "All doctors" keeps the periods too
+  (owner, 2026-12-12). `SalesFilters` re-reads its values when the URL changes.
   By visit and Payments page 20/50/100; Payments opens on All, has no dates.
 
 - **Services & other charges, deposits** (`0125`, ADR-036) — a Services price list

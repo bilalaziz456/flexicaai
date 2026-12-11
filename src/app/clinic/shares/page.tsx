@@ -58,6 +58,12 @@ export default async function ClinicSharesPage({
   // The page's doctor (from "By doctor"): scopes the balances, payment and settle cards.
   const doctorId = selfOnly ? user.id : sp.doctorId?.trim() || null;
   const singleDoctor = selfOnly || Boolean(doctorId);
+  // Back to every doctor keeps the periods picked, and drops every doctor choice.
+  const allDoctorsQuery = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    if (typeof v === "string" && v && !/^(c|v|p)?doctorId$/.test(k)) allDoctorsQuery.set(k, v);
+  }
+  const allDoctorsHref = `/clinic/shares${allDoctorsQuery.size ? `?${allDoctorsQuery}` : ""}`;
 
   // Each section has its OWN period and doctor (owner, 2026-12-11), carried in the URL
   // under its prefix — c (Earned vs paid), v (By visit), p (Payments) — so changing one
@@ -160,7 +166,7 @@ export default async function ClinicSharesPage({
               them and a back link returns to every doctor. */}
           {doctorId && !selfOnly ? (
             <div className="no-print mb-1 touch:hidden">
-              <BackLink href="/clinic/shares">All doctors</BackLink>
+              <BackLink href={allDoctorsHref}>All doctors</BackLink>
             </div>
           ) : null}
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">

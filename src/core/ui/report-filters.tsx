@@ -175,6 +175,24 @@ export function SalesFilters({
     ...Object.fromEntries(selects.map((x) => [x.param, x.value])),
     ...(search ? { [search.param]: search.value } : {}),
   }));
+  // The values come from the URL, and a link or Back changes the URL without remounting
+  // this bar (owner's report, 2026-12-12: clicking a doctor in By doctor left every
+  // section's dropdown on "All doctors" — and the next change wrote that back). So
+  // whenever the props change, the shown values follow them (React's "adjust state
+  // during render" pattern; no effect, no extra paint).
+  const propsKey = JSON.stringify([period, from, to, doctorId, selects.map((x) => x.value), search?.value]);
+  const [seenKey, setSeenKey] = useState(propsKey);
+  if (seenKey !== propsKey) {
+    setSeenKey(propsKey);
+    setPeriodV(period);
+    setFromD(from);
+    setToD(to);
+    setDoctorV(doctorId);
+    setExtra({
+      ...Object.fromEntries(selects.map((x) => [x.param, x.value])),
+      ...(search ? { [search.param]: search.value } : {}),
+    });
+  }
 
   function push(next: {
     period?: string;

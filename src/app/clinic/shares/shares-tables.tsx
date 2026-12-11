@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { DataTable, type Column } from "@/core/ui/data-table";
 import { Badge } from "@/core/ui/badge";
 import { VoidPayoutButton } from "./payout-ui";
@@ -16,6 +17,16 @@ type BalanceRow = { doctorId: string; name: string; earned: number; paid: number
 
 /** Per-doctor share balances (client) — sortable + mobile cards. Doctor links to filter. */
 export function BalancesTable({ rows }: { rows: BalanceRow[] }) {
+  // Clicking a doctor shows THAT doctor in every section (owner, 2026-12-12): each
+  // section's own doctor choice is cleared so it follows the page's, and the periods
+  // picked are kept — the link used to drop them, so every section fell back to Today.
+  const current = useSearchParams();
+  const doctorHref = (id: string) => {
+    const q = new URLSearchParams(current.toString());
+    for (const k of ["doctorId", "cdoctorId", "vdoctorId", "pdoctorId", "vpage", "ppage", "page"]) q.delete(k);
+    q.set("doctorId", id);
+    return `/clinic/shares?${q.toString()}`;
+  };
   const columns: Column<BalanceRow>[] = [
     {
       id: "doctor",
@@ -23,7 +34,7 @@ export function BalancesTable({ rows }: { rows: BalanceRow[] }) {
       cardTitle: true,
       sortValue: (b) => b.name,
       cell: (b) => (
-        <Link href={`/clinic/shares?doctorId=${b.doctorId}`} className="underline underline-offset-4 hover:text-foreground">
+        <Link href={doctorHref(b.doctorId)} className="underline underline-offset-4 hover:text-foreground">
           {b.name}
         </Link>
       ),
