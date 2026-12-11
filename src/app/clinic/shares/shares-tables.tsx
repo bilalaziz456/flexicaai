@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { DataTable, type Column } from "@/core/ui/data-table";
+import { Badge } from "@/core/ui/badge";
 import { VoidPayoutButton } from "./payout-ui";
 
 const money = new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 });
@@ -86,6 +87,9 @@ export type ShareVisitListRow = {
   patientName: string;
   patientMrn: string | null;
   doctorNames: string;
+  invoiceLabel: string | null;
+  invoiceVoided: boolean;
+  origin: "invoice" | "appointment" | "whatsapp";
   gross: number;
   discount: number;
   net: number;
@@ -94,6 +98,8 @@ export type ShareVisitListRow = {
   doctorEarned: number;
   clinicKept: number;
 };
+
+const ORIGIN_LABEL = { invoice: "Invoice", appointment: "Appointment", whatsapp: "WhatsApp" } as const;
 
 const signed = (n: number) => (n < 0 ? `−${money.format(-n)}` : money.format(n));
 
@@ -107,10 +113,13 @@ export function ShareVisitsTable({
   rows,
   showDoctor,
   showClinic,
+  filtered = false,
 }: {
   rows: ShareVisitListRow[];
   showDoctor: boolean;
   showClinic: boolean;
+  /** A search or filter is on — the empty message says so. */
+  filtered?: boolean;
 }) {
   const num = (v: number, opts: { strong?: boolean; neg?: boolean } = {}) => (
     <span className={`whitespace-nowrap tabular-nums ${opts.strong ? "font-semibold" : ""} ${opts.neg && v < 0 ? "text-destructive" : ""}`}>
@@ -130,6 +139,27 @@ export function ShareVisitsTable({
             {[r.patientMrn, dayFmt(r.occurredAt)].filter(Boolean).join(" · ")}
           </span>
         </Link>
+      ),
+    },
+    {
+      // The invoice number, and where the visit was made (owner, 2026-12-12). Older
+      // invoices were made before this was recorded and read "Appointment".
+      id: "invoice",
+      header: "Invoice",
+      card: "secondary",
+      sortValue: (r) => r.invoiceLabel ?? "",
+      cell: (r) => (
+        <span className="flex flex-col items-start gap-1 whitespace-nowrap touch:inline-flex touch:flex-row touch:items-center touch:gap-1.5">
+          {r.invoiceLabel ? (
+            <Link href={`/clinic/invoices/${r.appointmentId}`} className="font-medium tabular-nums text-primary-text hover:underline">
+              {r.invoiceLabel}
+              {r.invoiceVoided ? <span className="ml-1 text-xs text-destructive-text">void</span> : null}
+            </Link>
+          ) : (
+            <span className="text-muted-foreground">No invoice</span>
+          )}
+          <Badge variant={r.origin === "invoice" ? "info" : r.origin === "whatsapp" ? "success" : "secondary"}>{ORIGIN_LABEL[r.origin]}</Badge>
+        </span>
       ),
     },
     ...(showDoctor
@@ -159,7 +189,7 @@ export function ShareVisitsTable({
       minWidthClassName={showClinic ? "min-w-[60rem]" : "min-w-[52rem]"}
       // Newest first, as the server orders them.
       paginate={{ sizes: [20, 50, 100], always: true }}
-      empty="No visits with money in this period."
+      empty={filtered ? "No visits match these filters." : "No visits with money in this period."}
     />
   );
 }

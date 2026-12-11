@@ -95,7 +95,7 @@ is_active)`, company-global — no
 | `ai_providers` | whisper, claude | `ai_usage.provider` (NOT `.model`) |
 | `tax_modes` | itemized, total | `platform_cost_rates.tax_mode` |
 | `recurrences` | monthly, weekly, **yearly** (`0123`) | `expenses.recurrence`, `company_expenses.recurrence` |
-| `appointment_sources` | staff, whatsapp | `appointments.source` |
+| `appointment_sources` | staff, whatsapp, **invoice** (`0170` — made from New invoice; older invoices stay staff) | `appointments.source` |
 | `cash_transfer_kinds` | bank_deposit ("Banked"), owner_draw ("Taken by owner"), float_topup ("Cash added") | `cash_transfers.kind` |
 
 **Three things to know before touching these.**

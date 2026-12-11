@@ -528,6 +528,8 @@ export const RECURRENCE_ROWS = [
 export const APPOINTMENT_SOURCE_ROWS = [
   { id: 1, code: "staff", label: "Staff", sortOrder: 1 },
   { id: 2, code: "whatsapp", label: "WhatsApp", sortOrder: 2 },
+  // Made from New invoice (0170, owner 2026-12-12). Older invoices are 'staff'.
+  { id: 3, code: "invoice", label: "Invoice", sortOrder: 3 },
 ] as const satisfies readonly VocabularyRow[];
 
 export type ClinicStatusCode = (typeof CLINIC_STATUS_ROWS)[number]["code"];

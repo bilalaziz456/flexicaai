@@ -168,6 +168,8 @@ async function main() {
           consultationSplitValue: cd?.split?.value ?? 0,
           bearingVersion: 2,
           chargeConsultation: v.consult,
+          // As the New invoice / New appointment action tags it.
+          source: opts.asInvoice === false ? "staff" : "invoice",
         });
         await saveAppointmentProcedures(cid, created.id, v.lines.map(sel));
         await syncDiscountApprovals(cid, created.id);
@@ -375,6 +377,31 @@ async function main() {
       eqv("Receivables: nothing owed", (await getReceivablesReport(cid)).total, 0);
       const ledger = await getPaymentsLedger(cid, {});
       ok("Payments ledger lists the payments and the refund", ledger.rows.length > 0 && ledger.rows.some((r) => r.kind === "refund"), String(ledger.rows.length));
+
+      console.log("\nBy visit: invoice number, where it was made, and its filters:");
+      {
+        const rows = visitsAll.rows;
+        ok("every visit shows its invoice number", rows.every((r) => r.invoiceLabel !== null), rows.filter((r) => !r.invoiceLabel).length + " without");
+        const fromInvoice = rows.filter((r) => r.origin === "invoice").length;
+        const fromAppt = rows.filter((r) => r.origin === "appointment").length;
+        ok("visits made from New invoice say Invoice, the booked one says Appointment", fromInvoice === rows.length - 1 && fromAppt === 1, `${fromInvoice}/${fromAppt}`);
+        const one = rows[3];
+        const byNo = await listShareVisits(cid, range, null, { q: one.invoiceLabel! });
+        ok("searching an invoice number finds exactly that visit", byNo.rows.length === 1 && byNo.rows[0].appointmentId === one.appointmentId, String(byNo.rows.length));
+        const bare = one.invoiceLabel!.replace(/\D/g, "");
+        const byBare = await listShareVisits(cid, range, null, { q: bare });
+        ok("…typed without its prefix too", byBare.rows.length === 1 && byBare.rows[0].appointmentId === one.appointmentId, String(byBare.rows.length));
+        eqv("searching the patient's name finds every visit", (await listShareVisits(cid, range, null, { q: "money pat" })).rows.length, rows.length);
+        eqv("Made from: New invoice", (await listShareVisits(cid, range, null, { origin: "invoice" })).rows.length, fromInvoice);
+        eqv("Made from: New appointment", (await listShareVisits(cid, range, null, { origin: "appointment" })).rows.length, fromAppt);
+        eqv("Made from: WhatsApp", (await listShareVisits(cid, range, null, { origin: "whatsapp" })).rows.length, 0);
+        const withDisc = rows.filter((r) => r.discount > 0).length;
+        eqv("Discount: with a discount", (await listShareVisits(cid, range, null, { discount: "with" })).rows.length, withDisc);
+        eqv("Discount: none", (await listShareVisits(cid, range, null, { discount: "none" })).rows.length, rows.length - withDisc);
+        eqv("Discount: the doctor bore part", (await listShareVisits(cid, range, null, { discount: "doctor" })).rows.length, rows.filter((r) => r.discountBorne < 0).length);
+        const filtered = await listShareVisits(cid, range, null, { discount: "with" });
+        eqv("filtered totals add up the filtered rows", filtered.totals.doctorEarned, filtered.rows.reduce((a, r) => a + r.doctorEarned, 0));
+      }
 
       console.log("\nPaying the doctor, and a waiver:");
       const alphaBefore = (await getDoctorBalances(cid, A.id))[0];

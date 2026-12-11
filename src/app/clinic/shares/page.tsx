@@ -7,7 +7,7 @@ import { can } from "@/core/auth/permissions";
 import { getClinic } from "@/core/clinics/get-clinic";
 import { getSalesDoctors, resolveSalesRange } from "@/core/sales/report";
 import { getSharesReport } from "@/core/sales/share-report";
-import { listShareVisits } from "@/core/sales/share-visits";
+import { listShareVisits, type ShareVisitFilters } from "@/core/sales/share-visits";
 import { getDoctorBalances, listPayouts } from "@/core/sales/payouts";
 import { listSettlementActions } from "@/core/sales/settlement-actions";
 import {
@@ -76,6 +76,13 @@ export default async function ClinicSharesPage({
   const paySec = section("p", "all");
   const range = chart.range;
 
+  // By visit's own filters (owner, 2026-12-12): search (patient or invoice number),
+  // where the visit was made, and discount.
+  const visitFilters: ShareVisitFilters = {
+    q: sp.vq?.trim() || undefined,
+    origin: (["invoice", "appointment", "whatsapp"] as const).find((o) => o === sp.vorigin),
+    discount: (["with", "none", "doctor"] as const).find((d) => d === sp.vdiscount),
+  };
   const canWaive = can(user, "share_waive", "view");
   const [balances, report, payouts, doctors, settlementActions, visits] = await Promise.all([
     getDoctorBalances(clinicId, doctorId),
@@ -83,7 +90,7 @@ export default async function ClinicSharesPage({
     listPayouts(clinicId, paySec.doctor, 2000, paySec.range.period === "all" ? null : paySec.range),
     selfOnly ? Promise.resolve([]) : getSalesDoctors(clinicId),
     singleDoctor && doctorId ? listSettlementActions(clinicId, doctorId) : Promise.resolve([]),
-    listShareVisits(clinicId, visitsSec.range, visitsSec.doctor),
+    listShareVisits(clinicId, visitsSec.range, visitsSec.doctor, visitFilters),
   ]);
   // The "By visit" CSV: the section's own period and doctor.
   const visitsExport = new URLSearchParams({
@@ -93,6 +100,9 @@ export default async function ClinicSharesPage({
     to: visitsSec.range.to,
   });
   if (visitsSec.doctor && !selfOnly) visitsExport.set("doctorId", visitsSec.doctor);
+  if (visitFilters.q) visitsExport.set("q", visitFilters.q);
+  if (visitFilters.origin) visitsExport.set("origin", visitFilters.origin);
+  if (visitFilters.discount) visitsExport.set("discount", visitFilters.discount);
 
   // Balance figures: one doctor when scoped, else clinic-wide totals.
   const scoped = singleDoctor
@@ -403,6 +413,31 @@ export default async function ClinicSharesPage({
               doctorId={selfOnly ? "" : (visitsSec.doctor ?? "")}
               doctors={doctors}
               showDoctor={!selfOnly}
+              search={{ param: "q", label: "Search", value: visitFilters.q ?? "", placeholder: "Patient, MR# or invoice #" }}
+              selects={[
+                {
+                  param: "origin",
+                  label: "Made from",
+                  value: visitFilters.origin ?? "",
+                  options: [
+                    { value: "", label: "Invoices & appointments" },
+                    { value: "invoice", label: "New invoice" },
+                    { value: "appointment", label: "New appointment" },
+                    { value: "whatsapp", label: "WhatsApp request" },
+                  ],
+                },
+                {
+                  param: "discount",
+                  label: "Discount",
+                  value: visitFilters.discount ?? "",
+                  options: [
+                    { value: "", label: "All visits" },
+                    { value: "with", label: "With a discount" },
+                    { value: "doctor", label: selfOnly ? "You bore part of it" : "Doctor bore part of it" },
+                    { value: "none", label: "No discount" },
+                  ],
+                },
+              ]}
             />
           </div>
           {visits.totals.visits > 0 ? (
@@ -426,7 +461,7 @@ export default async function ClinicSharesPage({
               ))}
             </dl>
           ) : null}
-          <ShareVisitsTable rows={visits.rows} showDoctor={!selfOnly && !visitsSec.doctor} showClinic={!selfOnly} />
+          <ShareVisitsTable rows={visits.rows} showDoctor={!selfOnly && !visitsSec.doctor} showClinic={!selfOnly} filtered={Boolean(visitFilters.q || visitFilters.origin || visitFilters.discount)} />
         </CardContent>
       </Card>
 

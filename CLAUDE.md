@@ -723,7 +723,14 @@ are in `.env.example`.
   CSV (`type=share-visits`). The doctor's share is BEFORE the discount and
   the cut is what the discount really cost them (owner, 2026-12-12: Rs 4,000 filling,
   Rs 1,000 off, split at a 10% share → Rs 400, −Rs 100, Rs 300 — it had shown Rs 300
-  and "—", because the share on the discounted bill already takes the doctor's part). One query, `core/sales/share-visits.ts`, read from the same
+  and "—", because the share on the discounted bill already takes the doctor's part).
+  Each row shows its **invoice number** (opens the invoice; "void" when voided) and
+  **where the visit was made** — Invoice / Appointment / WhatsApp (owner, 2026-12-12;
+  `appointments.source` = `invoice` for New invoice from `0170`; older invoices read
+  Appointment, nothing recorded which). By visit's own filters, in the URL under `v`:
+  Search (`vq` — patient name, phone, MR# or the invoice number, exactly), Made from
+  (`vorigin`) and Discount (`vdiscount`: with / none / the doctor bore part); the CSV
+  carries them and the Invoice and Made from columns. `SalesFilters` gained `search`. One query, `core/sales/share-visits.ts`, read from the same
   ledgers as the page; `scripts/test-share-visits.ts` holds its totals to the page's.
   A doctor's CSV is always their own (the balances CSV too, fixed the same day).
   Each section of the page — Earned vs paid, By visit, Payments — has its OWN period

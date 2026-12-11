@@ -533,6 +533,8 @@ export async function createAppointment(
           bearingVersion: 2,
           chargeConsultation,
           customTime,
+          // Where it came from, shown on Revenue shares (owner, 2026-12-12).
+          source: asInvoice ? "invoice" : "staff",
           // Who booked it — shown as "Created by" on the appointments list.
           createdBy: user.id,
           createdByName: displayStaffName(user.prefix, user.fullName, user.username),

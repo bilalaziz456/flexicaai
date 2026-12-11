@@ -1,8 +1,12 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/core/db";
-import { SETTLEMENT_PARTY_ROWS } from "@/core/db/vocabulary-seed";
+import { clinics, invoices } from "@/core/db/schema";
+import { SETTLEMENT_PARTY_ROWS, appointmentSourceId } from "@/core/db/vocabulary-seed";
+import { patientSearchSql } from "@/core/patients/search-sql";
+import { parseDocNumber } from "@/core/billing/doc-number";
+import { formatInvoiceNo } from "@/core/billing/invoice";
 import type { ResolvedRange } from "@/core/sales/report";
 
 /**
@@ -27,6 +31,13 @@ export type ShareVisitRow = {
   patientName: string;
   patientMrn: string | null;
   doctorNames: string;
+  /** The visit's invoice number as printed ("INV-100023"), null when none was issued. */
+  invoiceLabel: string | null;
+  /** Its invoice was voided (the visit cancelled after payment, say). */
+  invoiceVoided: boolean;
+  /** Where the visit was made: New invoice, New appointment, or a patient's WhatsApp
+   *  request. Visits from before 2026-12-12 are "appointment" — nothing recorded which. */
+  origin: ShareVisitOrigin;
   /** The bill before discount, what came off it, and what was received. */
   gross: number;
   discount: number;
@@ -43,7 +54,21 @@ export type ShareVisitRow = {
   clinicKept: number;
 };
 
-export type ShareVisitTotals = Omit<ShareVisitRow, "appointmentId" | "occurredAt" | "patientName" | "patientMrn" | "doctorNames"> & {
+export type ShareVisitOrigin = "invoice" | "appointment" | "whatsapp";
+
+/** The By visit card's own filters (owner, 2026-12-12). */
+export type ShareVisitFilters = {
+  /** Patient name, phone, MRN or the clinic's ref — or an invoice number, exactly. */
+  q?: string;
+  origin?: ShareVisitOrigin;
+  /** "with" = a discount came off · "none" = no discount · "doctor" = the doctor bore some. */
+  discount?: "with" | "none" | "doctor";
+};
+
+export type ShareVisitTotals = Omit<
+  ShareVisitRow,
+  "appointmentId" | "occurredAt" | "patientName" | "patientMrn" | "doctorNames" | "invoiceLabel" | "invoiceVoided" | "origin"
+> & {
   visits: number;
 };
 
@@ -53,8 +78,38 @@ export async function listShareVisits(
   clinicId: string,
   range: ResolvedRange,
   doctorId: string | null,
+  filters: ShareVisitFilters = {},
 ): Promise<{ rows: ShareVisitRow[]; totals: ShareVisitTotals }> {
   const { start, end } = range;
+  const [clinic] = await db
+    .select({ invoicePrefix: clinics.invoicePrefix, mrnPrefix: clinics.mrnPrefix })
+    .from(clinics)
+    .where(eq(clinics.id, clinicId))
+    .limit(1);
+  const invoicePrefix = clinic?.invoicePrefix ?? "";
+  // The search is the app's one "which patient is this?" predicate, ORed with this
+  // card's own document — the invoice number, matched exactly (`doc-number.ts`).
+  const q = filters.q?.trim();
+  const doc = q ? parseDocNumber(q, invoicePrefix) : null;
+  const search = q
+    ? or(patientSearchSql(q, clinic?.mrnPrefix ?? "", { mrn: !doc }), doc ? eq(invoices.invoiceNo, doc.no) : undefined)
+    : undefined;
+  const originCond =
+    filters.origin === "invoice"
+      ? sql`a.source = ${appointmentSourceId("invoice")}`
+      : filters.origin === "whatsapp"
+        ? sql`a.source = ${appointmentSourceId("whatsapp")}`
+        : filters.origin === "appointment"
+          ? sql`a.source = ${appointmentSourceId("staff")}`
+          : undefined;
+  const discountCond =
+    filters.discount === "with"
+      ? sql`v.discount > 0`
+      : filters.discount === "none"
+        ? sql`v.discount = 0`
+        : filters.discount === "doctor"
+          ? sql`v.borne < 0`
+          : undefined;
   const result = await db.execute(sql`
     with s as (
       select appointment_id, sum(gross_amount)::int as gross, sum(discount_amount)::int as discount,
@@ -120,12 +175,19 @@ export async function listShareVisits(
     )
     select v.appointment_id, v.at, v.gross, v.discount, v.net, v.share, v.borne, v.all_earned,
            coalesce(v.doctor_names, a_doc.full_name, '') as doctor_names,
-           p.full_name as patient_name, p.mrn_label
+           patients.full_name as patient_name, patients.mrn_label,
+           invoices.invoice_no, invoices.voided_at is not null as invoice_voided, a.source
     from v
     join appointments a on a.id = v.appointment_id and a.clinic_id = ${clinicId}
-    join patients p on p.id = a.patient_id and p.clinic_id = ${clinicId}
+    join patients on patients.id = a.patient_id and patients.clinic_id = ${clinicId}
     left join users a_doc on a_doc.id = a.doctor_id
-    where ${doctorId}::uuid is null or v.mine or a.doctor_id = ${doctorId}::uuid
+    -- One live invoice per visit (a deleted one is gone; a voided one keeps its number).
+    left join invoices on invoices.appointment_id = a.id and invoices.clinic_id = ${clinicId}
+      and invoices.deleted_at is null
+    where (${doctorId}::uuid is null or v.mine or a.doctor_id = ${doctorId}::uuid)
+      ${search ? sql`and (${search})` : sql``}
+      ${originCond ? sql`and ${originCond}` : sql``}
+      ${discountCond ? sql`and ${discountCond}` : sql``}
     order by v.at desc
   `);
 
@@ -139,6 +201,9 @@ export async function listShareVisits(
       patientName: String(r.patient_name ?? ""),
       patientMrn: (r.mrn_label as string | null) ?? null,
       doctorNames: String(r.doctor_names ?? ""),
+      invoiceLabel: r.invoice_no == null ? null : formatInvoiceNo(invoicePrefix, Number(r.invoice_no)),
+      invoiceVoided: Boolean(r.invoice_voided),
+      origin: originOf(Number(r.source)),
       gross: Number(r.gross),
       discount: Number(r.discount),
       net,
@@ -162,4 +227,10 @@ export async function listShareVisits(
       clinicKept: sum("clinicKept"),
     },
   };
+}
+
+function originOf(sourceId: number): ShareVisitOrigin {
+  if (sourceId === appointmentSourceId("invoice")) return "invoice";
+  if (sourceId === appointmentSourceId("whatsapp")) return "whatsapp";
+  return "appointment";
 }

@@ -212,16 +212,31 @@ export async function GET(req: Request) {
     if (!hasSales || !can(user, "shares", "view")) return new Response("Forbidden", { status: 403 });
     const range = resolveSalesRange(url.searchParams.get("period") ?? undefined, url.searchParams.get("from") ?? undefined, url.searchParams.get("to") ?? undefined);
     const self = user.role === "doctor";
-    const { rows, totals } = await listShareVisits(clinicId, range, self ? user.id : url.searchParams.get("doctorId") || null);
+    const origin = (["invoice", "appointment", "whatsapp"] as const).find((o) => o === url.searchParams.get("origin"));
+    const discount = (["with", "none", "doctor"] as const).find((d) => d === url.searchParams.get("discount"));
+    const { rows, totals } = await listShareVisits(clinicId, range, self ? user.id : url.searchParams.get("doctorId") || null, {
+      q: url.searchParams.get("q")?.trim() || undefined,
+      origin,
+      discount,
+    });
     name = `revenue-shares-by-visit-${range.from}_to_${range.to}`;
-    const head = ["Date", "Patient", "MRN", "Doctor", "Bill (before discount)", "Discount", "Received", "Doctor share", "Discount borne by doctor", "Doctor earned"];
+    const ORIGIN = { invoice: "New invoice", appointment: "New appointment", whatsapp: "WhatsApp request" } as const;
+    const head = ["Date", "Patient", "MRN", "Invoice", "Made from", "Doctor", "Bill (before discount)", "Discount", "Received", "Doctor share", "Discount borne by doctor", "Doctor earned"];
     const line = (r: { gross: number; discount: number; net: number; share: number; discountBorne: number; doctorEarned: number; clinicKept: number }) =>
       [r.gross, r.discount, r.net, r.share, r.discountBorne, r.doctorEarned, ...(self ? [] : [r.clinicKept])];
     csv = toCsv(
       self ? head : [...head, "Clinic kept"],
       [
-        ...rows.map((r) => [ymd(r.occurredAt), r.patientName, r.patientMrn ?? "", r.doctorNames, ...line(r)]),
-        [`Total (${totals.visits} visits)`, "", "", "", ...line(totals)],
+        ...rows.map((r) => [
+          ymd(r.occurredAt),
+          r.patientName,
+          r.patientMrn ?? "",
+          r.invoiceLabel ? `${r.invoiceLabel}${r.invoiceVoided ? " (void)" : ""}` : "",
+          ORIGIN[r.origin],
+          r.doctorNames,
+          ...line(r),
+        ]),
+        [`Total (${totals.visits} visits)`, "", "", "", "", "", ...line(totals)],
       ],
     );
   } else if (type === "pl") {

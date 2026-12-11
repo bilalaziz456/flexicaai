@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectField } from "@/core/ui/select-field";
 import { Label } from "@/core/ui/label";
+import { Input } from "@/core/ui/input";
 import { DateRangeFields } from "@/core/ui/date-range-fields";
 import { SearchableSelect } from "@/core/ui/searchable-select";
 import { cn } from "@/core/lib/utils";
@@ -134,7 +135,10 @@ export function SalesFilters({
   prefix,
   showDates = true,
   presets,
+  search,
 }: {
+  /** A search box, its own query param like a select's; applied on Enter or leaving it. */
+  search?: { param: string; label: string; value: string; placeholder: string };
   /**
    * For a page with SEVERAL filtered sections (Revenue shares, owner 2026-12-11): each
    * section's params carry this prefix (`vperiod`, `vfrom`, `vto`, `vdoctorId`), and a
@@ -167,9 +171,10 @@ export function SalesFilters({
   const [fromD, setFromD] = useState(from);
   const [toD, setToD] = useState(to);
   const [doctorV, setDoctorV] = useState(doctorId);
-  const [extra, setExtra] = useState<Record<string, string>>(() =>
-    Object.fromEntries(selects.map((x) => [x.param, x.value])),
-  );
+  const [extra, setExtra] = useState<Record<string, string>>(() => ({
+    ...Object.fromEntries(selects.map((x) => [x.param, x.value])),
+    ...(search ? { [search.param]: search.value } : {}),
+  }));
 
   function push(next: {
     period?: string;
@@ -225,8 +230,33 @@ export function SalesFilters({
       }}
     />
   );
+  const commitSearch = () => {
+    if (!search) return;
+    push({ extra: { ...extra, [search.param]: (extra[search.param] ?? "").trim() } });
+  };
   const rest = (
     <>
+      {search ? (
+        <div className={filterFieldCls}>
+          <Label htmlFor={`${prefix ?? ""}${search.param}-search`} className={filterLabelCls}>
+            {search.label}
+          </Label>
+          <Input
+            id={`${prefix ?? ""}${search.param}-search`}
+            type="search"
+            value={extra[search.param] ?? ""}
+            placeholder={search.placeholder}
+            onChange={(e) => setExtra({ ...extra, [search.param]: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitSearch();
+            }}
+            onBlur={() => {
+              if ((extra[search.param] ?? "").trim() !== search.value) commitSearch();
+            }}
+            className="w-56 touch:w-full"
+          />
+        </div>
+      ) : null}
       {showDoctor ? (
         <SearchableSelect
           label="Doctor"
@@ -286,6 +316,7 @@ export function SalesFilters({
   const activeCount =
     (showDoctor && doctorV ? 1 : 0) +
     selects.filter((x) => extra[x.param]).length +
+    (search && search.value ? 1 : 0) +
     (periodV === "custom" && (fromD || toD) ? 1 : 0);
 
   return (
