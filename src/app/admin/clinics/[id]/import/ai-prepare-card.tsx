@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Download, FileText, Loader2, Sparkles } from "lucide-react";
+import { Download, FileText, Loader2, Sparkles, X } from "lucide-react";
 import { Button, buttonVariants } from "@/core/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/card";
 import { ConfirmDialog } from "@/core/ui/confirm-dialog";
@@ -40,6 +40,7 @@ const DETAIL_LABELS: Record<string, string> = {
 };
 const ACCEPT = ".pdf,.csv,.xlsx,.xls,.jpg,.jpeg,.png,.webp";
 const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_FILES = 10; // = AI_PREPARE_MAX_FILES on the server
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -126,7 +127,7 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
         <div className="flex flex-wrap items-center gap-2">
           <label className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer touch:h-11")}>
             <FileText aria-hidden="true" />
-            {chosen.length ? "Choose other files" : "Choose files"}
+            {chosen.length ? "Add more files" : "Choose files"}
             <input
               ref={fileRef}
               type="file"
@@ -134,12 +135,24 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
               accept={ACCEPT}
               className="sr-only"
               onChange={(e) => {
-                setChosen(Array.from(e.target.files ?? []).slice(0, 10));
-                setError(null);
+                // ADDS to the list (a file picked twice is kept once), so files from
+                // several folders can go in one upload; each can be taken off below.
+                const picked = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                const key = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+                const have = new Set(chosen.map(key));
+                const next = [...chosen, ...picked.filter((f) => !have.has(key(f)))];
+                setChosen(next);
+                setError(next.length > MAX_FILES ? `Up to ${MAX_FILES} files in one upload — remove some, or send the rest in a second upload.` : null);
               }}
             />
           </label>
-          <Button type="button" onClick={upload} disabled={uploading || chosen.length === 0} className="touch:h-11">
+          <Button
+            type="button"
+            onClick={upload}
+            disabled={uploading || chosen.length === 0 || chosen.length > MAX_FILES || total > MAX_BYTES}
+            className="touch:h-11"
+          >
             {uploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
             {uploading ? "Uploading…" : "Prepare files"}
           </Button>
@@ -147,14 +160,42 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
 
         {chosen.length > 0 && (
           <ul className="space-y-1 text-sm">
-            {chosen.map((f) => (
-              <li key={f.name + f.size} className="flex min-w-0 justify-between gap-3">
-                <span className="truncate">{f.name}</span>
+            {chosen.map((f, i) => (
+              <li key={`${f.name}:${f.size}:${f.lastModified}`} className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">{f.name}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{size(f.size)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0 touch:size-10"
+                  aria-label={`Remove ${f.name}`}
+                  disabled={uploading}
+                  onClick={() => {
+                    const next = chosen.filter((_, j) => j !== i);
+                    setChosen(next);
+                    if (next.length <= MAX_FILES) setError(null);
+                  }}
+                >
+                  <X aria-hidden="true" />
+                </Button>
               </li>
             ))}
-            <li className={cn("text-xs", total > MAX_BYTES ? "text-destructive-text" : "text-muted-foreground")}>
-              {chosen.length} file{chosen.length === 1 ? "" : "s"}, {size(total)} of 25 MB
+            <li className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className={cn(total > MAX_BYTES || chosen.length > MAX_FILES ? "text-destructive-text" : "text-muted-foreground")}>
+                {chosen.length} of {MAX_FILES} files, {size(total)} of 25 MB
+              </span>
+              <button
+                type="button"
+                className="text-muted-foreground underline-offset-2 hover:underline touch:min-h-10"
+                disabled={uploading}
+                onClick={() => {
+                  setChosen([]);
+                  setError(null);
+                }}
+              >
+                Remove all
+              </button>
             </li>
           </ul>
         )}

@@ -187,7 +187,10 @@ A card at the top of the same page: upload what the clinic handed over — PDFs,
 `.xlsx` (every sheet), JPG/PNG/WebP photos; up to 10 files, 25 MB in one upload — and
 get back one CSV per kind of record found (patients, doctors, procedures, clinical
 notes, old invoices / payments / expenses / doctor payouts), **in the Import template**,
-numbered in the order to import them (`01-patients.csv` …). Each row has two extra
+numbered in the order to import them (`01-patients.csv` …). Before **Prepare files**, the chosen
+files are listed with their sizes: "Add more files" adds to the list (from another
+folder too; a file picked twice is kept once), each has a remove (×), and "Remove all"
+clears it; Prepare stays off past 10 files or 25 MB (owner, 2026-12-13). Each row has two extra
 columns: `ai_warnings` (what to check — the cleaning's notes and the Import page's own
 validation, run on the file, with "Will be skipped:" before anything the import would
 refuse) and `ai_source` (file, sheet and row, or PDF page). The Import steps below then
