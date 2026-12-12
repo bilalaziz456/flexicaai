@@ -160,7 +160,7 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
         </div>
 
         {chosen.length > 0 && (
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-1 text-sm touch:space-y-2">
             {chosen.map((f, i) => (
               <li key={`${f.name}:${f.size}:${f.lastModified}`} className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
@@ -169,7 +169,7 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-7 shrink-0 touch:size-10"
+                  className="size-7 shrink-0 touch:size-11"
                   aria-label={`Remove ${f.name}`}
                   disabled={uploading}
                   onClick={() => {
@@ -188,7 +188,7 @@ export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; ini
               </span>
               <button
                 type="button"
-                className="text-muted-foreground underline-offset-2 hover:underline touch:min-h-10"
+                className="text-muted-foreground underline-offset-2 hover:underline touch:min-h-11 touch:px-2"
                 disabled={uploading}
                 onClick={() => {
                   setChosen([]);
@@ -414,12 +414,12 @@ function RowsToCheck({ clinicId, runId, entity }: { clinicId: string; runId: str
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="text-xs font-medium text-primary underline-offset-2 hover:underline touch:min-h-10"
+        className="text-xs font-medium text-primary underline-offset-2 hover:underline touch:min-h-11"
       >
         {open ? "Hide the rows" : "Show the rows"}
       </button>
       {open && (
-        <div className="mt-1 max-h-80 overflow-y-auto rounded-md border well p-2 text-xs">
+        <div className="mt-1 rounded-md border well p-2 text-xs desk:max-h-80 desk:overflow-y-auto">
           {pending && !rows ? (
             <p className="flex items-center gap-1 text-muted-foreground">
               <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Reading the file…

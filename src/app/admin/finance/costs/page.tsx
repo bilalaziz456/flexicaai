@@ -24,6 +24,7 @@ import {
 } from "@/core/ui/table";
 import { CostFilters } from "./cost-filters";
 import { CostRatesForm } from "./cost-rates-form";
+import { ImportAiCostTable } from "./import-ai-cost-table";
 
 const rs = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -231,30 +232,12 @@ export default async function CostsPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* Two-up on every screen: KPI cards are two-up on a phone (Screen Rules §8). */}
+            <div className="grid grid-cols-2 gap-3">
               <StatCard label="Cost" value={rs(importAi.totalCostPkr)} hint="Claude, with bank charges" />
               <StatCard label="Uploads read" value={importAi.runs.toLocaleString("en-PK")} />
             </div>
-            {importAi.perClinic.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Clinic</TableHead>
-                    <TableHead className="text-right">Uploads</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {importAi.perClinic.map((c) => (
-                    <TableRow key={c.clinicId}>
-                      <TableCell className="font-medium">{c.name}</TableCell>
-                      <TableCell className="text-right tabular-nums">{c.runs.toLocaleString("en-PK")}</TableCell>
-                      <TableCell className="text-right tabular-nums">{rs(c.costPkr)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : null}
+            {importAi.perClinic.length > 0 ? <ImportAiCostTable rows={importAi.perClinic} /> : null}
           </CardContent>
         </Card>
       ) : null}
