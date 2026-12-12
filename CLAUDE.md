@@ -536,6 +536,10 @@ are in `.env.example`.
   with doctors' shares (a column per doctor, a doctor column, or one share for all)
   becomes the Doctor procedure shares file too. Patient data
   goes to Anthropic (privacy page); sources deleted once read, outputs after 30 days.
+  **Its cost is OURS, not the clinic's** (owner, 2026-12-13): never in a clinic's
+  serving cost or margin; the P&L counts it with operating expenses; shown (each run's
+  cost, a card on Serving cost, the P&L breakdown) only with the admin grant
+  `ai_import_cost:view` — full admins have it (`0173`), grantable on Team.
   `core/admin/import/ai-prepare.ts`, `import_ai_runs` (`0171`), docs/import-plan.md §10.
 - **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
   doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,

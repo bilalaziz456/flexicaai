@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, desc, eq, gte, isNotNull, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { unscoped } from "@/core/db/tenant-guard";
-import { notDeleted } from "@/core/db/tenant";
+import { byClinic, notDeleted } from "@/core/db/tenant";
 import { aiUsage, clinics, platformCostRates, visits, whatsappMessages } from "@/core/db/schema";
 import {
   bucketLabel,
@@ -215,7 +215,8 @@ export async function computeServingCost(range: ResolvedRange): Promise<ServingC
       db
         .select({ clinicId: aiUsage.clinicId, at: aiUsage.occurredAt, costPkr: aiUsage.costPkr, visitId: aiUsage.visitId })
         .from(aiUsage)
-        .where(and(gte(aiUsage.occurredAt, start), lt(aiUsage.occurredAt, end))),
+        // Import file preparation is the company's onboarding cost, not serving.
+        .where(and(gte(aiUsage.occurredAt, start), lt(aiUsage.occurredAt, end), isNull(aiUsage.importRunId))),
       db.select({ id: clinics.id, name: clinics.name }).from(clinics).where(notDeleted(clinics.deletedAt)),
     ]);
     const nameOf = new Map(clinicRows.map((c) => [c.id, c.name]));
@@ -295,4 +296,73 @@ export async function computeServingCost(range: ResolvedRange): Promise<ServingC
     const perClinic = [...byClinic.values()].sort((a, b) => b.costPkr - a.costPkr);
     return { from: start, to: end, rates, totalScribeCalls, totalWhatsappMsgs, totalCostPkr, perClinic, trend: buckets };
   });
+}
+
+// ── AI file preparation (import) — the company's onboarding cost ────────────────
+
+export type ImportAiCost = {
+  totalCostPkr: number;
+  runs: number;
+  perClinic: { clinicId: string; name: string; runs: number; costPkr: number }[];
+  /** Aligned with `computeServingCost(range).trend` (same buckets). */
+  trend: number[];
+};
+
+/**
+ * What preparing clinics' import files with AI cost US in the range (owner,
+ * 2026-12-13). Kept apart from `computeServingCost` — onboarding a clinic is the
+ * company's cost, not the clinic's — and counted in the P&L as its own line. Same
+ * snapshotted `cost_pkr` and the same bank-charges markup, so the two add up alike.
+ */
+export async function computeImportAiCost(range: ResolvedRange): Promise<ImportAiCost> {
+  const { start, end, granularity } = range;
+  return unscoped("admin: import AI cost", async () => {
+    const taxMult = computeTaxMultiplier(await getCostRates());
+    const rows = await db
+      .select({ clinicId: aiUsage.clinicId, runId: aiUsage.importRunId, at: aiUsage.occurredAt, costPkr: aiUsage.costPkr })
+      .from(aiUsage)
+      .where(and(gte(aiUsage.occurredAt, start), lt(aiUsage.occurredAt, end), isNotNull(aiUsage.importRunId)));
+    const clinicRows = await db.select({ id: clinics.id, name: clinics.name }).from(clinics);
+    const nameOf = new Map(clinicRows.map((c) => [c.id, c.name]));
+
+    const trend: number[] = [];
+    const bucketIndex = new Map<number, number>();
+    for (let cur = startOfBucket(start, granularity); cur < end; cur = nextBucket(cur, granularity)) {
+      bucketIndex.set(cur.getTime(), trend.length);
+      trend.push(0);
+    }
+    const byClinic = new Map<string, { runs: Set<string>; raw: number }>();
+    const allRuns = new Set<string>();
+    let raw = 0;
+    for (const r of rows) {
+      raw += r.costPkr;
+      allRuns.add(r.runId!);
+      const e = byClinic.get(r.clinicId) ?? { runs: new Set<string>(), raw: 0 };
+      e.runs.add(r.runId!);
+      e.raw += r.costPkr;
+      byClinic.set(r.clinicId, e);
+      const idx = bucketIndex.get(startOfBucket(r.at, granularity).getTime());
+      if (idx !== undefined) trend[idx] += r.costPkr;
+    }
+    return {
+      totalCostPkr: Math.round(raw * taxMult),
+      runs: allRuns.size,
+      perClinic: [...byClinic]
+        .map(([clinicId, e]) => ({ clinicId, name: nameOf.get(clinicId) ?? "—", runs: e.runs.size, costPkr: Math.round(e.raw * taxMult) }))
+        .sort((a, b) => b.costPkr - a.costPkr),
+      trend: trend.map((v) => Math.round(v * taxMult)),
+    };
+  });
+}
+
+/** The cost of each of these AI runs (one clinic's), with the bank-charges markup. */
+export async function importAiRunCosts(clinicId: string, runIds: string[]): Promise<Map<string, number>> {
+  if (runIds.length === 0) return new Map();
+  const taxMult = computeTaxMultiplier(await getCostRates());
+  const rows = await db
+    .select({ runId: aiUsage.importRunId, cost: sql<number>`coalesce(sum(${aiUsage.costPkr}), 0)` })
+    .from(aiUsage)
+    .where(byClinic(aiUsage.clinicId, clinicId, inArray(aiUsage.importRunId, runIds)))
+    .groupBy(aiUsage.importRunId);
+  return new Map(rows.map((r) => [r.runId!, Math.round(n(r.cost) * taxMult)]));
 }

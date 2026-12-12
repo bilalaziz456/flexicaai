@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/core/db";
 import { unscoped } from "@/core/db/tenant-guard";
@@ -136,7 +136,7 @@ export async function getCompanyMetrics(
       const [{ metered }] = await db
         .select({ metered: sql<number>`coalesce(sum(${aiUsage.costPkr}),0)` })
         .from(aiUsage)
-        .where(and(gte(aiUsage.occurredAt, monthStart), scopeExists(aiUsage.clinicId)));
+        .where(and(gte(aiUsage.occurredAt, monthStart), isNull(aiUsage.importRunId), scopeExists(aiUsage.clinicId)));
       const [{ sc }] = await db
         .select({ sc: count() })
         .from(visits)

@@ -660,7 +660,9 @@ found: `{entity, key, rows, errors, duplicates, warnings}`, `key` = the prepared
 under `STORAGE_DIR/<clinic>/import-ai/`), `clinic_details` jsonb (the clinic's own
 name/phone/address… if the files printed them — shown, never applied), `notes` jsonb
 (what the reading could not use), `error`, `input_tokens`/`output_tokens` (the calls are
-also metered into `ai_usage`), `created_by`/`created_by_name`, `created_at`,
+also metered into `ai_usage`, with `ai_usage.import_run_id` = the run — `0173`; set means
+the company's onboarding cost, so every serving-cost read filters it out; no FK, so a
+deleted run can never move its cost back onto the clinic), `created_by`/`created_by_name`, `created_at`,
 `started_at`, `finished_at`, soft-delete. A run still `queued`/`running` 30 minutes after
 it was made is marked failed when the list is next read; a run older than 30 days, or
 deleted, loses its files for good (the row is soft-deleted, so who prepared what stays).

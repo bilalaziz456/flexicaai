@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdminCapability } from "@/core/auth/user";
-import { managesClinic } from "@/core/auth/admin-permissions";
+import { canAdmin, managesClinic } from "@/core/auth/admin-permissions";
+import { importAiRunCosts } from "@/core/admin/cost";
 import { getLiveClinic } from "@/core/admin/clinics";
 import { displayStaffName } from "@/core/types/auth";
 import { commitImport, previewImport, undoBatch } from "@/core/admin/import";
@@ -106,10 +107,13 @@ export type AiRunView = {
   error: string | null;
   createdByName: string | null;
   createdAt: string;
+  /** Rs, with bank charges — only for holders of `ai_import_cost:view`, else null. */
+  costPkr: number | null;
 };
 
-async function toAiRunViews(clinicId: string): Promise<AiRunView[]> {
+async function toAiRunViews(clinicId: string, showCost: boolean): Promise<AiRunView[]> {
   const runs = await listAiRuns(clinicId);
+  const costs = showCost ? await importAiRunCosts(clinicId, runs.map((r) => r.id)) : null;
   return runs.map((r) => ({
     id: r.id,
     status: r.status,
@@ -121,6 +125,7 @@ async function toAiRunViews(clinicId: string): Promise<AiRunView[]> {
     error: r.error,
     createdByName: r.createdByName,
     createdAt: r.createdAt.toISOString(),
+    costPkr: costs ? (costs.get(r.id) ?? 0) : null,
   }));
 }
 
@@ -129,7 +134,7 @@ export async function listAiRunsAction(clinicId: string): Promise<AiRunView[] | 
   const admin = await requireAdminCapability("import:create");
   const refused = await refuseUnmanaged(admin, clinicId);
   if (refused) return { error: refused };
-  return toAiRunViews(clinicId);
+  return toAiRunViews(clinicId, canAdmin(admin, "ai_import_cost:view"));
 }
 
 /** Delete an AI run and its prepared files. */

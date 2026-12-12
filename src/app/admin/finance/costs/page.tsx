@@ -1,7 +1,7 @@
 import { Activity, Building2 } from "lucide-react";
 import { requireAdminCapability } from "@/core/auth/user";
 import { canAdmin } from "@/core/auth/admin-permissions";
-import { computeServingCost, effectiveTaxPct, getCostRates } from "@/core/admin/cost";
+import { computeImportAiCost, computeServingCost, effectiveTaxPct, getCostRates } from "@/core/admin/cost";
 import { resolveSalesRange } from "@/core/sales/report";
 import { EmptyState } from "@/core/ui/empty-state";
 import { TrendChart } from "@/core/ui/charts/trend-chart";
@@ -43,7 +43,12 @@ export default async function CostsPage({
 
   const sp = await searchParams;
   const range = resolveSalesRange(sp.period ?? "30d", sp.from, sp.to);
-  const [rates, cost] = await Promise.all([getCostRates(), computeServingCost(range)]);
+  const canSeeImportAi = canAdmin(user, "ai_import_cost:view");
+  const [rates, cost, importAi] = await Promise.all([
+    getCostRates(),
+    computeServingCost(range),
+    canSeeImportAi ? computeImportAiCost(range) : null,
+  ]);
   const rangeLabel = `${range.from} → ${range.to}`;
   const notConfigured = rates.effectiveFrom === null || rates.usdToPkr === 0;
 
@@ -212,6 +217,47 @@ export default async function CostsPage({
           )}
         </CardContent>
       </Card>
+
+      {/* AI file preparation — onboarding, the company's cost (owner, 2026-12-13).
+          Not in any figure above and not on any clinic: the P&L counts it with the
+          company's own expenses. */}
+      {importAi ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>AI file preparation</CardTitle>
+            <CardDescription>
+              Preparing clinics&apos; import files with AI ({rangeLabel}). Our onboarding cost — not part of any
+              clinic&apos;s serving cost above; the P&amp;L counts it with operating expenses.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <StatCard label="Cost" value={rs(importAi.totalCostPkr)} hint="Claude, with bank charges" />
+              <StatCard label="Uploads read" value={importAi.runs.toLocaleString("en-PK")} />
+            </div>
+            {importAi.perClinic.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Clinic</TableHead>
+                    <TableHead className="text-right">Uploads</TableHead>
+                    <TableHead className="text-right">Cost</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {importAi.perClinic.map((c) => (
+                    <TableRow key={c.clinicId}>
+                      <TableCell className="font-medium">{c.name}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.runs.toLocaleString("en-PK")}</TableCell>
+                      <TableCell className="text-right tabular-nums">{rs(c.costPkr)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

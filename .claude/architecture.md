@@ -1407,7 +1407,10 @@ warning, never guessed. (4) **Nothing is kept longer than needed.** Sources are 
 when the run ends (success or not); prepared files after 30 days or on Delete. (5) It is
 a background job like the scribe (ADR-020): `POST` stores the files and answers 202,
 `after()` runs the job, the page polls; stalled runs are failed lazily on the next read
-rather than by a cron.
+rather than by a cron. (6) **Its cost is the company's, not the clinic's** (owner,
+2026-12-13): the usage rows carry `import_run_id`, serving cost and the clinic's margin
+leave them out, the P&L counts them with operating expenses, and the amount is shown
+only to holders of the admin grant `ai_import_cost:view` (`0173`).
 
 *Consequences.* Each call is metered into `ai_usage` with no visit. Whoever can import
 (`import:create` + `managesClinic`) can use it, throttled to 10 uploads an hour per

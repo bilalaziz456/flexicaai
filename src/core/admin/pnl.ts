@@ -5,7 +5,7 @@ import { db } from "@/core/db";
 import { unscoped } from "@/core/db/tenant-guard";
 import { notDeleted } from "@/core/db/tenant";
 import { clinics, clinicPayments } from "@/core/db/schema";
-import { computeServingCost } from "@/core/admin/cost";
+import { computeImportAiCost, computeServingCost } from "@/core/admin/cost";
 import { signedFeeShare } from "@/core/admin/clinic-fee-rules";
 import { companyExpensesTotal, companyExpensesTrend } from "@/core/admin/company-expenses";
 import {
@@ -54,7 +54,12 @@ export type CompanyPnl = {
   /** Of `revenue`: everything else — the subscription. */
   subscriptionRevenue: number;
   servingCost: number;
+  /** Company expenses + `importAiCost` — the company's own costs. */
   operatingExpenses: number;
+  /** Of `operatingExpenses`: preparing clinics' import files with AI (owner,
+   *  2026-12-13) — onboarding, so the company's, never a clinic's serving cost.
+   *  Shown broken out only to holders of `ai_import_cost:view`. */
+  importAiCost: number;
   grossMargin: number; // revenue − serving cost
   netProfit: number; // gross margin − opex
   marginPct: number | null; // net profit / revenue (null when no revenue)
@@ -68,11 +73,13 @@ export async function getCompanyPnl(range: ResolvedRange): Promise<CompanyPnl> {
   const { start, end, granularity } = range;
 
   // Serving cost (its own unscoped block) + company opex (no clinic_id, ungated).
-  const [serving, opexTotal, opexTrend] = await Promise.all([
+  const [serving, expensesTotal, opexTrend, importAi] = await Promise.all([
     computeServingCost(range),
     companyExpensesTotal(start, end),
     companyExpensesTrend(range),
+    computeImportAiCost(range),
   ]);
+  const opexTotal = expensesTotal + importAi.totalCostPkr;
 
   return unscoped("admin: company P&L", async () => {
     // Collected revenue rows (CASH clinics paid FlexicaAI) in the window — payment counts
@@ -134,7 +141,7 @@ export async function getCompanyPnl(range: ResolvedRange): Promise<CompanyPnl> {
     // Zip the three trends (same range → aligned by index).
     const trend: PnlBucket[] = serving.trend.map((b, i) => {
       const rev = revBuckets[i] ?? 0;
-      const cost = b.costPkr + (opexTrend[i]?.total ?? 0);
+      const cost = b.costPkr + (opexTrend[i]?.total ?? 0) + (importAi.trend[i] ?? 0);
       return { label: b.label, revenue: rev, cost, netProfit: rev - cost };
     });
 
@@ -146,6 +153,7 @@ export async function getCompanyPnl(range: ResolvedRange): Promise<CompanyPnl> {
       subscriptionRevenue: revenue - feeRevenue,
       servingCost,
       operatingExpenses: opexTotal,
+      importAiCost: importAi.totalCostPkr,
       grossMargin,
       netProfit,
       marginPct,

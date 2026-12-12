@@ -187,7 +187,12 @@ A card at the top of the same page: upload what the clinic handed over — PDFs,
 `.xlsx` (every sheet), JPG/PNG/WebP photos; up to 10 files, 25 MB in one upload — and
 get back one CSV per kind of record found (patients, doctors, procedures, clinical
 notes, old invoices / payments / expenses / doctor payouts), **in the Import template**,
-numbered in the order to import them (`01-patients.csv` …). Before **Prepare files**, the chosen
+numbered in the order to import them (`01-patients.csv` …). **What it costs** (owner, 2026-12-13): every Claude call is metered into `ai_usage`
+tied to its run (`import_run_id`), and it is the COMPANY's onboarding cost — left out
+of the clinic's serving cost and margin, counted in the P&L with operating expenses.
+Each run shows "cost Rs …" (with bank charges), Serving cost has an "AI file
+preparation" card by clinic, and the P&L breaks it out — all only for the admin grant
+`ai_import_cost:view` (full admins by default, grantable on Team). Before **Prepare files**, the chosen
 files are listed with their sizes: "Add more files" adds to the list (from another
 folder too; a file picked twice is kept once), each has a remove (×), and "Remove all"
 clears it; Prepare stays off past 10 files or 25 MB (owner, 2026-12-13). Each row has two extra

@@ -45,6 +45,7 @@ export default async function CompanyPnlPage({
 }) {
   const user = await requireAdminCapability("pnl:view");
   const showRevenue = canAdmin(user, "revenue:view");
+  const canSeeImportAi = canAdmin(user, "ai_import_cost:view");
 
   const sp = await searchParams;
   const range = resolveSalesRange(sp.period ?? "30d", sp.from, sp.to);
@@ -117,7 +118,11 @@ export default async function CompanyPnlPage({
         {/* Serving cost and opex are not bucketed separately — `PnlBucket.cost`
             combines them — so neither card claims a shape it does not have. */}
         <StatCard label="Serving cost" value={rs(pnl.servingCost)} />
-        <StatCard label="Operating expenses" value={rs(pnl.operatingExpenses)} />
+        <StatCard
+          label="Operating expenses"
+          value={rs(pnl.operatingExpenses)}
+          hint={canSeeImportAi && pnl.importAiCost > 0 ? `Incl. AI file preparation ${rs(pnl.importAiCost)}` : undefined}
+        />
       </div>
 
       {/* Gross margin + run-rate context */}

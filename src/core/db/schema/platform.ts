@@ -384,6 +384,11 @@ export const aiUsage = pgTable(
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     costPkr: integer("cost_pkr").notNull().default(0), // snapshot at record-time rates
+    // Set = the call prepared a clinic's import files with AI (ADR-040). That is the
+    // COMPANY's onboarding cost, never the clinic's serving cost (owner, 2026-12-13):
+    // every serving-cost read filters `import_run_id IS NULL`. No FK on purpose — an
+    // ON DELETE SET NULL would quietly move the cost back onto the clinic.
+    importRunId: uuid("import_run_id"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -391,6 +396,7 @@ export const aiUsage = pgTable(
     index("ai_usage_clinic_occurred_idx").on(t.clinicId, t.occurredAt),
     index("ai_usage_occurred_idx").on(t.occurredAt),
     index("ai_usage_visit_idx").on(t.visitId),
+    index("ai_usage_import_run_idx").on(t.importRunId).where(sql`${t.importRunId} is not null`),
   ],
 );
 

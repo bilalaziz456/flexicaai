@@ -62,6 +62,10 @@ export const ADMIN_RESOURCES: PermResource[] = [
   // every team role, as the owner asked; an account manager sees their clinics only.
   // Each CSV download is logged. 0167 gave it to every team member.
   { id: "patients", label: "Patients", actions: ["view"] },
+  // What preparing a clinic's import files with AI has cost US (owner, 2026-12-13) —
+  // the company's onboarding cost, never the clinic's serving cost. Shown on each AI
+  // run and on Serving cost / the P&L only to its holders. 0173 gave it to full admins.
+  { id: "ai_import_cost", label: "AI file preparation cost", actions: ["view"] },
 ];
 
 export const ADMIN_CAPABILITY_IDS: string[] = ADMIN_RESOURCES.flatMap((r) =>

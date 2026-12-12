@@ -541,7 +541,7 @@ export async function runAiPrepareJob(clinicId: string, runId: string, reader: A
   const spend = async (u: ClaudeUsage) => {
     inputTokens += u.inputTokens;
     outputTokens += u.outputTokens;
-    await recordClaudeUsage({ clinicId, usage: u, op: "import.aiPrepare.usage" });
+    await recordClaudeUsage({ clinicId, importRunId: runId, usage: u, op: "import.aiPrepare.usage" });
   };
   const pageBudget = { left: MAX_PDF_PAGES };
 

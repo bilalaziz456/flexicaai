@@ -29,6 +29,8 @@ import {
   type DocRead,
 } from "../src/core/admin/import/ai-prepare";
 import { parseCsv } from "../src/core/admin/import/parse";
+import { computeImportAiCost, computeServingCost, importAiRunCosts } from "../src/core/admin/cost";
+import { resolveSalesRange } from "../src/core/sales/report";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -212,8 +214,16 @@ async function main() {
     check("empty sheet explained", run.notes.some((n) => n.includes("Summary") && n.includes("totals only")), true);
     check("PDF notes kept", run.notes.some((n) => n.includes("Page 4 is blank")), true);
     check("tokens added up (3 sheets + 2 csv + 2 pdf parts)", [run.inputTokens, run.outputTokens], [7000, 1400]);
-    const metered = await db.select({ id: aiUsage.id }).from(aiUsage).where(eq(aiUsage.clinicId, cid));
+    const metered = await db.select({ id: aiUsage.id, runId: aiUsage.importRunId }).from(aiUsage).where(eq(aiUsage.clinicId, cid));
     check("every call metered", metered.length, 7);
+    // Onboarding is OUR cost (owner, 2026-12-13): tied to the run, so serving cost skips it.
+    check("…each tied to its run", metered.every((m) => m.runId === runId), true);
+    const range = resolveSalesRange("30d", undefined, undefined);
+    const serving = await computeServingCost(range);
+    check("…not in the clinic's serving cost", serving.perClinic.some((c) => c.clinicId === cid), false);
+    const onboarding = await computeImportAiCost(range);
+    check("…but in the AI file preparation cost", onboarding.perClinic.find((c) => c.clinicId === cid)?.runs, 1);
+    check("…and on the run", (await importAiRunCosts(cid, [runId])).has(runId), true);
 
     const patients = await readAiOutput(cid, runId, "patients");
     const p = parseCsv(patients!.data.toString("utf8"));

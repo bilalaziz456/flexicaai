@@ -249,6 +249,8 @@ function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunVie
             <span className="text-xs text-muted-foreground">
               {when(run.createdAt)}
               {run.createdByName ? ` · ${run.createdByName}` : ""}
+              {/* Our cost, not the clinic's — only for those allowed to see it. */}
+              {run.costPkr !== null && run.costPkr > 0 ? ` · cost Rs ${run.costPkr.toLocaleString("en-PK")}` : ""}
             </span>
           </div>
           <p className="text-sm break-words">{run.files.map((f) => f.name).join(", ")}</p>

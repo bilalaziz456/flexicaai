@@ -1,4 +1,5 @@
 import { apiRequireAdminCapability } from "@/core/auth/user";
+import { canAdmin } from "@/core/auth/admin-permissions";
 import { getCompanyPnl } from "@/core/admin/pnl";
 import { resolveSalesRange } from "@/core/sales/report";
 import { toCsv } from "@/core/lib/csv";
@@ -30,6 +31,8 @@ export async function GET(request: Request) {
       ["  of which one-time fees", pnl.feeRevenue],
       ["Serving cost", pnl.servingCost],
       ["Operating expenses", pnl.operatingExpenses],
+      // Broken out only for those allowed to see it (owner, 2026-12-13).
+      ...(canAdmin(auth.user, "ai_import_cost:view") ? [["  of which AI file preparation", pnl.importAiCost] as [string, number]] : []),
       ["Gross margin", pnl.grossMargin],
       ["Net profit", pnl.netProfit],
       ["Margin %", pnl.marginPct ?? ""],
