@@ -39,7 +39,9 @@ async function analyze(
     .select({ hash: users.nationalIdHash })
     .from(users)
     .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), isNotNull(users.nationalIdHash)));
-  const seenIds = new Set(existing.map((r) => r.hash));
+  const atClinic = new Set(existing.map((r) => r.hash));
+  // CNIC → the file row that first had it, so a repeat says which row (owner, 2026-12-12).
+  const inFile = new Map<string, number>();
 
   // Usernames are unique across the whole product, so a typed one is checked everywhere.
   const typed = [...new Set(mapped.map((r) => (r.username ?? "").trim().toLowerCase()).filter(Boolean))];
@@ -58,18 +60,27 @@ async function analyze(
     const v = validateDoctorRow(row);
     if (v.kind !== "ready") return { row: i + 2, res: v };
     const stored = storeNationalId(v.data.nationalId.country, v.data.nationalId.digits);
-    if (seenIds.has(stored.nationalIdHash)) {
+    if (atClinic.has(stored.nationalIdHash)) {
       return { row: i + 2, res: { kind: "duplicate", reason: `${v.data.fullName}: this CNIC is already a team member at this clinic` } };
     }
+    const firstRow = inFile.get(stored.nationalIdHash);
+    if (firstRow !== undefined) {
+      return { row: i + 2, res: { kind: "duplicate", reason: `${v.data.fullName}: this CNIC is also in row ${firstRow} of the file` } };
+    }
+    inFile.set(stored.nationalIdHash, i + 2);
+    let data: DoctorRow = v.data;
+    const warnings = [...v.warnings];
     const u = v.data.username;
     if (u && (taken.has(u) || seenNames.has(u))) {
-      return { row: i + 2, res: { kind: "error", reason: `Username "${u}" is already in use` } };
-    }
-    seenIds.add(stored.nationalIdHash);
-    if (u) seenNames.add(u);
+      // A taken username no longer loses the doctor (owner, 2026-12-12): they are added
+      // with NO login and a username made from their name; the clinic admin picks
+      // another on Team. The sheet's password goes with the username it belonged to.
+      data = { ...v.data, username: null, password: null };
+      warnings.push(`Username "${u}" is already in use — added with no login yet; the clinic admin sets one on Team`);
+    } else if (u) seenNames.add(u);
     return {
       row: i + 2,
-      res: { kind: "ready", warnings: v.warnings, data: { ...v.data, hash: stored.nationalIdHash, masked: stored.nationalIdMasked } },
+      res: { kind: "ready", warnings, data: { ...data, hash: stored.nationalIdHash, masked: stored.nationalIdMasked } },
     };
   });
 

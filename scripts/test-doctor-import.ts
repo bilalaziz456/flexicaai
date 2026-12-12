@@ -81,6 +81,7 @@ async function main() {
       "Dr,No Card,03005556666,Endodontist,,,,,,,,\r\n"; // no CNIC → error
     const p = await previewImport(cid, "doctors", "d.csv", toBuf(csv));
     check("ready 2, duplicate 1, error 1", [p.ready, p.duplicates, p.errored], [2, 1, 1]);
+    check("a CNIC repeated in the file names the first row", p.issues.some((x) => x.message.includes("also in row 2 of the file")), true);
 
     const res = await commitImport(cid, "doctors", "d.csv", toBuf(csv), actor);
     check("imported 2", res.imported, 2);
@@ -114,6 +115,18 @@ async function main() {
     console.log("Again → all duplicates:");
     const again = await previewImport(cid, "doctors", "d.csv", toBuf(csv));
     check("ready 0", again.ready, 0);
+    check("a CNIC already at the clinic says so", again.issues.some((x) => x.message.includes("already a team member at this clinic")), true);
+
+    console.log("A taken username → added with no login:");
+    const taken =
+      "title,full_name,phone,specialty,cnic,username,password\r\n" +
+      `Dr,Sana Iqbal,03007778888,Endodontist,35202-1111111-1,doc.${stamp},Another123\r\n`;
+    const tp = await previewImport(cid, "doctors", "t.csv", toBuf(taken));
+    check("ready, with a warning", [tp.ready, tp.errored, tp.warnings], [1, 0, 1]);
+    check("the warning names the username", tp.issues.some((x) => x.level === "warning" && x.message.includes(`doc.${stamp}`)), true);
+    const tr = await commitImport(cid, "doctors", "t.csv", toBuf(taken), actor);
+    const sana = tr.credentials?.[0];
+    check("Sana added with no login, under a made-up username", [tr.imported, sana?.hasLogin, sana?.username.startsWith("dr.sana.iqbal")], [1, false, true]);
 
     const ids = rows.map((u) => u.id);
     await db.insert(sessions).values({ userId: ids[0], tokenHash: `t-${stamp}`, expiresAt: new Date(Date.now() + 3600_000) });

@@ -171,7 +171,10 @@ the `NO_LOGIN_HASH` marker as password (`core/auth/no-login.ts`; no password mat
 it) — and the clinic admin sets the login on Team: "No login yet" on the list, a **Set
 up login** card (username + temporary password, `setUpClinicStaffLogin`, refused once a
 login exists) on the staff record. A password without a username is refused; a username
-alone is saved with no login. Nothing is generated and no password is ever shown back;
+alone is saved with no login. **A username already in use** (anywhere, or earlier in the
+file) no longer loses the doctor: they are added with no login and a username made from
+their name, with a warning naming the taken one (owner, 2026-12-12). A CNIC repeated in
+the file is skipped saying "also in row N of the file"; one already at the clinic says so. Nothing is generated and no password is ever shown back;
 the result lists each doctor's username and whether they can sign in. Accounts get the doctor's default permissions and are
 not listed in the patient app. `users.import_batch_id` (`0169`) makes Undo trash the
 batch and end its sessions. Not imported: the patient-facing profile (degree,
