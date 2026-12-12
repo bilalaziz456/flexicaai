@@ -8,7 +8,7 @@ import { getLiveClinic } from "@/core/admin/clinics";
 import { displayStaffName } from "@/core/types/auth";
 import { commitImport, previewImport, undoBatch } from "@/core/admin/import";
 import type { ImportEntity, ImportPreview, ImportResult } from "@/core/admin/import";
-import { deleteAiRun, listAiRuns } from "@/core/admin/import/ai-prepare";
+import { aiOutputRowsToCheck, deleteAiRun, listAiRuns, type AiOutputRow } from "@/core/admin/import/ai-prepare";
 import { logActivity } from "@/core/audit/log";
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -152,6 +152,20 @@ export async function listAiRunsAction(clinicId: string): Promise<AiRunView[] | 
   const refused = await refuseUnmanaged(admin, clinicId);
   if (refused) return { error: refused };
   return toAiRunViews(clinicId, canAdmin(admin, "ai_import_cost:view"));
+}
+
+/** The rows of one prepared file that carry a warning, with their row numbers. */
+export async function aiOutputRowsAction(
+  clinicId: string,
+  runId: string,
+  entity: string,
+): Promise<{ rows: AiOutputRow[] } | { error: string }> {
+  const admin = await requireAdminCapability("import:create");
+  const refused = await refuseUnmanaged(admin, clinicId);
+  if (refused) return { error: refused };
+  const rows = await aiOutputRowsToCheck(clinicId, runId, entity);
+  if (!rows) return { error: "This file is no longer available." };
+  return { rows };
 }
 
 /** Delete an AI run and its prepared files. */

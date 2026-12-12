@@ -191,7 +191,10 @@ numbered in the order to import them (`01-patients.csv` …). Each prepared file
 WITH its row numbers in the downloaded file (header = row 1, as Excel shows): to check,
 need their doctor added first, would be skipped, already in the clinic (skipped) — a row
 already in the clinic is counted only there, not also "to check" (owner, 2026-12-13;
-`outputs.rowNumbers`, first 12 shown then "and N more"; runs before then show counts only). **What it costs** (owner, 2026-12-13): every Claude call is metered into `ai_usage`
+`outputs.rowNumbers`, first 12 shown then "and N more"; runs before then show counts only). **Show the rows** under each file lists every row with a warning — its row number,
+what it is ("Dr Erum Shah · ECHO") and each note, red where it will be skipped — read
+back from the prepared file itself (`aiOutputRowsToCheck`), so older runs show it too
+and nothing more is stored. **What it costs** (owner, 2026-12-13): every Claude call is metered into `ai_usage`
 tied to its run (`import_run_id`), and it is the COMPANY's onboarding cost — left out
 of the clinic's serving cost and margin, counted in the P&L with operating expenses.
 Each run shows "cost Rs …" (with bank charges), Serving cost has an "AI file

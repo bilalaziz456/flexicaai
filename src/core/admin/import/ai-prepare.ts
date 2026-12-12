@@ -17,7 +17,8 @@ import {
 import { recordClaudeUsage } from "@/core/ai/usage";
 import { report } from "@/core/observability";
 import { FIELDS } from "./fields";
-import { csvMatrix, xlsxSheets } from "./parse";
+import { csvMatrix, parseCsv, xlsxSheets } from "./parse";
+import { IMPORT_TEMPLATES } from "./templates";
 import { previewImport } from "./index";
 import {
   AI_ENTITIES,
@@ -733,6 +734,36 @@ export async function readAiOutput(
   const out = run?.outputs.find((o) => o.entity === entity);
   if (!out || !(AI_ENTITIES as readonly string[]).includes(entity)) return null;
   return { data: await readFileByKey(out.key), filename: outputFileName(entity as AiEntity), rows: out.rows };
+}
+
+export type AiOutputRow = { row: number; label: string; warnings: string[]; skipped: boolean };
+
+/**
+ * The rows of a prepared file that carry a warning — read back from the file itself,
+ * so a run prepared before row numbers were stored shows them too (owner, 2026-12-13:
+ * "where should I check?"). `row` is the file's row number as Excel shows it (header =
+ * row 1). Nothing is stored: the file is the only copy, and it goes after 30 days.
+ */
+export async function aiOutputRowsToCheck(clinicId: string, runId: string, entity: string): Promise<AiOutputRow[] | null> {
+  const out = await readAiOutput(clinicId, runId, entity);
+  if (!out) return null;
+  const { rows } = parseCsv(out.data.toString("utf8").replace(/^\uFEFF/, ""));
+  const cols = IMPORT_TEMPLATES[entity as AiEntity].columns;
+  // What names the row: the first two filled template columns ("Dr Erum Shah · ECHO").
+  const labelOf = (r: Record<string, string>) =>
+    cols
+      .map((c) => (r[c] ?? "").trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(" · ");
+  const found: AiOutputRow[] = [];
+  rows.forEach((r, i) => {
+    const w = (r.ai_warnings ?? "").trim();
+    if (!w) return;
+    const warnings = w.split(" | ").map((x) => x.trim()).filter(Boolean);
+    found.push({ row: i + 2, label: labelOf(r), warnings, skipped: warnings.some((x) => x.startsWith("Will be skipped")) });
+  });
+  return found;
 }
 
 /**

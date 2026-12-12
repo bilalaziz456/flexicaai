@@ -8,7 +8,8 @@ import { ConfirmDialog } from "@/core/ui/confirm-dialog";
 import { EmptyState } from "@/core/ui/empty-state";
 import { Badge } from "@/core/ui/badge";
 import { cn } from "@/core/lib/utils";
-import { deleteAiRunAction, listAiRunsAction, type AiRunView } from "./actions";
+import { aiOutputRowsAction, deleteAiRunAction, listAiRunsAction, type AiRunView } from "./actions";
+import type { AiOutputRow } from "@/core/admin/import/ai-prepare";
 
 /**
  * "Prepare files with AI" (owner, 2026-12-13) — upload whatever the clinic handed over;
@@ -304,6 +305,9 @@ function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunVie
                       { tone: "muted", count: o.duplicates, label: "already in the clinic (skipped)", nums: o.rowNumbers?.duplicate },
                     ]}
                   />
+                  {o.warnings + o.errors + o.duplicates > 0 && (
+                    <RowsToCheck clinicId={clinicId} runId={run.id} entity={o.entity} />
+                  )}
                 </div>
                 <a
                   href={`/api/admin/clinics/${clinicId}/import-ai/${run.id}/${o.entity}`}
@@ -379,5 +383,76 @@ function OutputRows({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * "Show the rows": each row with a warning — its row number in the downloaded file,
+ * what it is, and what to check — read back from the prepared file, so it works for
+ * runs made before row numbers were stored too (owner, 2026-12-13).
+ */
+function RowsToCheck({ clinicId, runId, entity }: { clinicId: string; runId: string; entity: string }) {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<AiOutputRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const toggle = () => {
+    if (open) return setOpen(false);
+    setOpen(true);
+    if (rows) return;
+    start(async () => {
+      const res = await aiOutputRowsAction(clinicId, runId, entity);
+      if ("error" in res) setError(res.error);
+      else setRows(res.rows);
+    });
+  };
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="text-xs font-medium text-primary underline-offset-2 hover:underline touch:min-h-10"
+      >
+        {open ? "Hide the rows" : "Show the rows"}
+      </button>
+      {open && (
+        <div className="mt-1 max-h-80 overflow-y-auto rounded-md border well p-2 text-xs">
+          {pending && !rows ? (
+            <p className="flex items-center gap-1 text-muted-foreground">
+              <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Reading the file…
+            </p>
+          ) : error ? (
+            <p className="text-destructive-text">{error}</p>
+          ) : rows && rows.length === 0 ? (
+            <p className="text-muted-foreground">No row has a warning.</p>
+          ) : rows ? (
+            <>
+              <p className="mb-1 text-muted-foreground">
+                Row numbers as in the downloaded file (the heading is row 1). The same notes are in its
+                ai_warnings column.
+              </p>
+              <ul className="divide-y divide-border">
+                {rows.map((r) => (
+                  <li key={r.row} className="py-1.5">
+                    <p className="font-medium">
+                      Row {r.row}
+                      {r.label ? <span className="font-normal text-muted-foreground"> · {r.label}</span> : null}
+                    </p>
+                    <ul className={cn("list-disc pl-4", r.skipped ? "text-destructive-text" : "text-warning-text")}>
+                      {r.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }

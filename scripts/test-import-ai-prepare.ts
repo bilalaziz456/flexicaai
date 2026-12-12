@@ -29,6 +29,7 @@ import {
   type DocRead,
 } from "../src/core/admin/import/ai-prepare";
 import { parseCsv } from "../src/core/admin/import/parse";
+import { aiOutputRowsToCheck } from "../src/core/admin/import/ai-prepare";
 import { computeImportAiCost, computeServingCost, importAiRunCosts } from "../src/core/admin/cost";
 import { resolveSalesRange } from "../src/core/sales/report";
 
@@ -260,6 +261,9 @@ async function main() {
     const silvanaRow = shares.rows.indexOf(silvana) + 2;
     check("…and its row number is given", dps.rowNumbers?.needDoctor, [silvanaRow]);
     check("…the other skipped row too", dps.rowNumbers?.skip.length, 1);
+    const toCheck = (await aiOutputRowsToCheck(cid, runId, "doctor_procedure_shares"))!;
+    const sRow = toCheck.find((r) => r.row === silvanaRow);
+    check("'Show the rows' reads the row back from the file", [sRow?.label, sRow?.skipped], ["Dr Silvana Iftekhar · Root canal", true]);
 
     const visits = parseCsv((await readAiOutput(cid, runId, "visits"))!.data.toString("utf8"));
     check("a patient in the patients file is not 'not found'", visits.rows[0].ai_warnings.includes("not found"), false);
