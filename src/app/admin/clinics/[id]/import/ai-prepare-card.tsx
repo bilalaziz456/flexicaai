@@ -1,0 +1,305 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Download, FileText, Loader2, Sparkles } from "lucide-react";
+import { Button, buttonVariants } from "@/core/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/card";
+import { ConfirmDialog } from "@/core/ui/confirm-dialog";
+import { EmptyState } from "@/core/ui/empty-state";
+import { Badge } from "@/core/ui/badge";
+import { cn } from "@/core/lib/utils";
+import { deleteAiRunAction, listAiRunsAction, type AiRunView } from "./actions";
+
+/**
+ * "Prepare files with AI" (owner, 2026-12-13) — upload whatever the clinic handed over;
+ * get back our Import templates, one per kind, every row's warnings beside it. The
+ * files are then checked and imported with the steps below. core/admin/import/ai-prepare.ts.
+ */
+
+const LABELS: Record<string, string> = {
+  patients: "Patients",
+  doctors: "Doctors",
+  procedures: "Procedures",
+  visits: "Clinical notes",
+  fin_invoice: "Old invoices",
+  fin_payment: "Old payments",
+  fin_expense: "Old expenses",
+  fin_payout: "Old doctor payouts",
+};
+const DETAIL_LABELS: Record<string, string> = {
+  clinic_name: "Name",
+  owner_name: "Owner",
+  phone: "Phone",
+  email: "Email",
+  address: "Address",
+  city: "City",
+  website: "Website",
+  timings: "Timings",
+};
+const ACCEPT = ".pdf,.csv,.xlsx,.xls,.jpg,.jpeg,.png,.webp";
+const MAX_BYTES = 25 * 1024 * 1024;
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-PK", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const size = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+function StatusBadge({ status }: { status: string }) {
+  if (status === "done") return <Badge variant="success">Ready</Badge>;
+  if (status === "failed") return <Badge variant="destructive">Failed</Badge>;
+  return (
+    <Badge variant="secondary">
+      <Loader2 className="animate-spin" aria-hidden="true" />
+      {status === "running" ? "Reading the files" : "Waiting"}
+    </Badge>
+  );
+}
+
+export function AiPrepareCard({ clinicId, initialRuns }: { clinicId: string; initialRuns: AiRunView[] }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [chosen, setChosen] = useState<File[]>([]);
+  const [runs, setRuns] = useState(initialRuns);
+  const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [, startTransition] = useTransition();
+
+  const busy = runs.some((r) => r.status === "queued" || r.status === "running");
+
+  // Poll while a run is reading; stop as soon as none is.
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(async () => {
+      const r = await listAiRunsAction(clinicId);
+      if (!("error" in r)) setRuns(r);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [busy, clinicId]);
+
+  const total = chosen.reduce((n, f) => n + f.size, 0);
+
+  const upload = async () => {
+    if (chosen.length === 0) {
+      setError("Choose the clinic's files first.");
+      return;
+    }
+    if (total > MAX_BYTES) {
+      setError("Too large: up to 25 MB in one upload. Send the rest in a second upload.");
+      return;
+    }
+    setError(null);
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      for (const f of chosen) fd.append("files", f);
+      const res = await fetch(`/api/admin/clinics/${clinicId}/import-ai`, { method: "POST", body: fd });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(body.error ?? "Could not upload the files. Try again.");
+        return;
+      }
+      setChosen([]);
+      if (fileRef.current) fileRef.current.value = "";
+      const r = await listAiRunsAction(clinicId);
+      if (!("error" in r)) setRuns(r);
+    } catch {
+      setError("Could not upload the files. Check the connection and try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Sparkles className="size-4 text-primary-text" aria-hidden="true" />
+          Prepare files with AI
+        </CardTitle>
+        <CardDescription>
+          Upload what the clinic gave you — PDFs, Excel or CSV files, photos of a register. The AI
+          sorts it into our import files, one per kind of record, with a warning beside anything
+          to check. Nothing is imported until you upload those files in the steps below.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer touch:h-11")}>
+            <FileText aria-hidden="true" />
+            {chosen.length ? "Choose other files" : "Choose files"}
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="sr-only"
+              onChange={(e) => {
+                setChosen(Array.from(e.target.files ?? []).slice(0, 10));
+                setError(null);
+              }}
+            />
+          </label>
+          <Button type="button" onClick={upload} disabled={uploading || chosen.length === 0} className="touch:h-11">
+            {uploading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+            {uploading ? "Uploading…" : "Prepare files"}
+          </Button>
+        </div>
+
+        {chosen.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {chosen.map((f) => (
+              <li key={f.name + f.size} className="flex min-w-0 justify-between gap-3">
+                <span className="truncate">{f.name}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{size(f.size)}</span>
+              </li>
+            ))}
+            <li className={cn("text-xs", total > MAX_BYTES ? "text-destructive-text" : "text-muted-foreground")}>
+              {chosen.length} file{chosen.length === 1 ? "" : "s"}, {size(total)} of 25 MB
+            </li>
+          </ul>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive-text">
+            {error}
+          </p>
+        )}
+
+        <p className="rounded-lg border well p-3 text-xs leading-relaxed text-muted-foreground">
+          The files are sent to Anthropic&apos;s Claude to be read, patient details included. They
+          are deleted from our server as soon as they are read, and the prepared files after 30
+          days (or when you delete them). Values are copied as written, never guessed: a date or
+          amount it could not read is left as it was, with a warning. Old systems&apos; passwords
+          are never copied.
+        </p>
+
+        {runs.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Sparkles}
+            title="Nothing prepared yet"
+            description="Each upload appears here with its files to download, in the order to import them."
+          />
+        ) : (
+          <ul className="space-y-3">
+            {runs.map((run) => (
+              <RunItem
+                key={run.id}
+                clinicId={clinicId}
+                run={run}
+                onDeleted={() => startTransition(() => setRuns((rs) => rs.filter((r) => r.id !== run.id)))}
+              />
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunView; onDeleted: () => void }) {
+  const reading = run.status === "queued" || run.status === "running";
+  const details = run.clinicDetails ? Object.entries(run.clinicDetails) : [];
+  return (
+    <li className="space-y-3 rounded-lg border well p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={run.status} />
+            <span className="text-xs text-muted-foreground">
+              {when(run.createdAt)}
+              {run.createdByName ? ` · ${run.createdByName}` : ""}
+            </span>
+          </div>
+          <p className="text-sm break-words">{run.files.map((f) => f.name).join(", ")}</p>
+        </div>
+        {!reading && (
+          <ConfirmDialog
+            triggerLabel="Delete"
+            triggerVariant="ghost"
+            triggerClassName="h-7 px-2 text-xs text-destructive hover:text-destructive touch:h-10"
+            title="Delete these prepared files?"
+            description="The prepared files are deleted for good. Anything already imported from them stays."
+            confirmLabel="Delete"
+            confirmVariant="destructive"
+            onConfirm={async () => {
+              const r = await deleteAiRunAction(clinicId, run.id);
+              if (!r.ok) return { error: "Could not delete them. Try again." };
+              onDeleted();
+            }}
+          />
+        )}
+      </div>
+
+      {reading && (
+        <p className="text-sm text-muted-foreground">
+          Reading the files — a long PDF can take a few minutes. You can leave this page; the
+          files will be here when you come back.
+        </p>
+      )}
+      {run.error && <p className="text-sm text-destructive-text">{run.error}</p>}
+
+      {run.outputs.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            Download, check the rows with a warning, then import them in this order:
+          </p>
+          <ol className="divide-y divide-border rounded-lg border raised">
+            {run.outputs.map((o, i) => (
+              <li key={o.entity} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {i + 1}. {LABELS[o.entity] ?? o.entity}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {o.rows} row{o.rows === 1 ? "" : "s"}
+                    {o.warnings > 0 && <span className="text-warning-text"> · {o.warnings} to check</span>}
+                    {o.errors > 0 && <span className="text-destructive-text"> · {o.errors} would be skipped</span>}
+                    {o.duplicates > 0 && <span> · {o.duplicates} already in the clinic</span>}
+                  </p>
+                </div>
+                <a
+                  href={`/api/admin/clinics/${clinicId}/import-ai/${run.id}/${o.entity}`}
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "touch:h-10")}
+                  download
+                >
+                  <Download aria-hidden="true" />
+                  Download
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {details.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">
+            The clinic&apos;s own details, as the files give them — not saved; copy what is right into
+            the clinic&apos;s page.
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+            {details.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-muted-foreground">{DETAIL_LABELS[k] ?? k}</dt>
+                <dd className="min-w-0 break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      {run.notes.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+            {run.notes.length} note{run.notes.length === 1 ? "" : "s"} from the reading
+          </summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+            {run.notes.map((n, i) => (
+              <li key={i} className="break-words">
+                {n}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}

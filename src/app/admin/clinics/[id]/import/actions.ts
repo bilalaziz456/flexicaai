@@ -7,6 +7,8 @@ import { getLiveClinic } from "@/core/admin/clinics";
 import { displayStaffName } from "@/core/types/auth";
 import { commitImport, previewImport, undoBatch } from "@/core/admin/import";
 import type { ImportEntity, ImportPreview, ImportResult } from "@/core/admin/import";
+import { deleteAiRun, listAiRuns } from "@/core/admin/import/ai-prepare";
+import { logActivity } from "@/core/audit/log";
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -89,6 +91,55 @@ export async function undoImportAction(clinicId: string, batchId: string): Promi
   const admin = await requireAdminCapability("import:create");
   if (await refuseUnmanaged(admin, clinicId)) return { ok: false };
   const ok = await undoBatch(clinicId, batchId, { id: admin.id });
+  revalidatePath(`/admin/clinics/${clinicId}/import`);
+  return { ok };
+}
+
+/** A run as the page shows it (dates as strings — it crosses to the browser). */
+export type AiRunView = {
+  id: string;
+  status: string;
+  files: { name: string; size: number }[];
+  outputs: { entity: string; rows: number; errors: number; duplicates: number; warnings: number }[];
+  clinicDetails: Record<string, string> | null;
+  notes: string[];
+  error: string | null;
+  createdByName: string | null;
+  createdAt: string;
+};
+
+async function toAiRunViews(clinicId: string): Promise<AiRunView[]> {
+  const runs = await listAiRuns(clinicId);
+  return runs.map((r) => ({
+    id: r.id,
+    status: r.status,
+    files: r.files,
+    // The storage key stays on the server.
+    outputs: r.outputs.map(({ entity, rows, errors, duplicates, warnings }) => ({ entity, rows, errors, duplicates, warnings })),
+    clinicDetails: r.clinicDetails,
+    notes: r.notes,
+    error: r.error,
+    createdByName: r.createdByName,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** The AI runs, for the page's poll while one is reading. */
+export async function listAiRunsAction(clinicId: string): Promise<AiRunView[] | { error: string }> {
+  const admin = await requireAdminCapability("import:create");
+  const refused = await refuseUnmanaged(admin, clinicId);
+  if (refused) return { error: refused };
+  return toAiRunViews(clinicId);
+}
+
+/** Delete an AI run and its prepared files. */
+export async function deleteAiRunAction(clinicId: string, runId: string): Promise<{ ok: boolean }> {
+  const admin = await requireAdminCapability("import:create");
+  if (await refuseUnmanaged(admin, clinicId)) return { ok: false };
+  const ok = await deleteAiRun(clinicId, runId, admin.id);
+  if (ok) {
+    await logActivity({ clinicId, action: "delete", entity: "import", entityId: runId, summary: "Deleted AI-prepared import files" });
+  }
   revalidatePath(`/admin/clinics/${clinicId}/import`);
   return { ok };
 }

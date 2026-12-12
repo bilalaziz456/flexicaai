@@ -5,7 +5,7 @@ import { commitProcedures, previewProcedures } from "./procedures";
 import { commitVisits, previewVisits } from "./visits";
 import { commitDoctors, previewDoctors } from "./doctors";
 import { commitFinancial, previewFinancial } from "./financial";
-import { isFinancialEntity, type ImportEntity, type ImportPreview, type ImportResult } from "./types";
+import { isFinancialEntity, type ImportEntity, type ImportPreview, type ImportResult, type PreviewOptions } from "./types";
 
 export { listBatches, undoBatch, type BatchRow } from "./batches";
 export { FIELDS, type ImportField } from "./fields";
@@ -22,12 +22,13 @@ export function previewImport(
   filename: string,
   buf: ArrayBuffer,
   mapping?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
-  if (isFinancialEntity(entity)) return previewFinancial(clinicId, entity, filename, buf, mapping);
-  if (entity === "procedures") return previewProcedures(clinicId, filename, buf, mapping);
-  if (entity === "visits") return previewVisits(clinicId, filename, buf, mapping);
-  if (entity === "doctors") return previewDoctors(clinicId, filename, buf, mapping);
-  return previewPatients(clinicId, filename, buf, mapping);
+  if (isFinancialEntity(entity)) return previewFinancial(clinicId, entity, filename, buf, mapping, opts);
+  if (entity === "procedures") return previewProcedures(clinicId, filename, buf, mapping, opts);
+  if (entity === "visits") return previewVisits(clinicId, filename, buf, mapping, opts);
+  if (entity === "doctors") return previewDoctors(clinicId, filename, buf, mapping, opts);
+  return previewPatients(clinicId, filename, buf, mapping, opts);
 }
 
 /** Commit: insert the valid rows in one transaction, tagged with an undoable batch. */

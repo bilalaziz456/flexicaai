@@ -6,6 +6,8 @@ import { requireAdminCapability } from "@/core/auth/user";
 import { managesClinic } from "@/core/auth/admin-permissions";
 import { listBatches } from "@/core/admin/import";
 import { ImportUI } from "./import-ui";
+import { AiPrepareCard } from "./ai-prepare-card";
+import { listAiRunsAction } from "./actions";
 
 /** Super Admin: import a clinic's existing data (patients / procedures). Gated by
  *  the `import:create` capability. See docs/import-plan.md. */
@@ -23,6 +25,7 @@ export default async function ClinicImportPage({
   if (!managesClinic(admin, clinic)) notFound();
 
   const batches = await listBatches(clinic.id);
+  const aiRuns = await listAiRunsAction(clinic.id);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -41,6 +44,8 @@ export default async function ClinicImportPage({
           and every import can be undone.
         </p>
       </div>
+
+      <AiPrepareCard clinicId={clinic.id} initialRuns={"error" in aiRuns ? [] : aiRuns} />
 
       <ImportUI
         clinicId={clinic.id}

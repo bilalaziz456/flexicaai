@@ -205,6 +205,7 @@ export const treatmentItemStatuses = pgTable("treatment_item_statuses", { ...voc
 export const attachmentKinds = pgTable("attachment_kinds", { ...vocabularyColumns() });
 /** `import_batches.status`. */
 export const importBatchStatuses = pgTable("import_batch_statuses", { ...vocabularyColumns() });
+export const importAiRunStatuses = pgTable("import_ai_run_statuses", { ...vocabularyColumns() });
 /** `announcements.level`. */
 export const announcementLevels = pgTable("announcement_levels", { ...vocabularyColumns() });
 /** `ai_usage.provider` — NOT `.model`, which stays an open vocabulary. */

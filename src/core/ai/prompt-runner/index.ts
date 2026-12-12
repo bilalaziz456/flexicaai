@@ -180,3 +180,79 @@ export async function runJsonPrompt<T = Record<string, unknown>>(args: {
   }
   return { data, raw, usage };
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * Reading a clinic's files for import (owner, 2026-12-13) — core/admin/import/ai-prepare.
+ *
+ * Same model and fallback as the scribe, so its usage is metered at the rates the
+ * cost settings already hold for it. Different budget: a page of a register can be
+ * hundreds of rows, so the answer is STREAMED (no HTTP timeout on a long reply) with
+ * room for 64k tokens, and each call may take minutes. The shape is enforced by the
+ * API (structured outputs), not just asked for.
+ */
+const IMPORT_TIMEOUT_MS = 8 * 60_000;
+const IMPORT_MAX_TOKENS = 64_000;
+
+let importClient: Anthropic | null = null;
+function getImportClient(): Anthropic {
+  if (!serverEnv.ANTHROPIC_API_KEY) {
+    throw new MissingApiKeyError("ANTHROPIC_API_KEY is not set. Add it to .env.local to prepare files with AI.");
+  }
+  importClient ??= new Anthropic({ apiKey: serverEnv.ANTHROPIC_API_KEY, timeout: IMPORT_TIMEOUT_MS, maxRetries: CLAUDE_MAX_RETRIES });
+  return importClient;
+}
+
+/** One piece of what the model is shown: text, a PDF, or a picture. */
+export type PromptPart =
+  | { kind: "text"; text: string }
+  | { kind: "pdf"; base64: string; title?: string }
+  | { kind: "image"; base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp" };
+
+export async function runStructuredPrompt<T>(args: {
+  system: string;
+  parts: PromptPart[];
+  /** JSON Schema the answer must match (structured outputs). */
+  schema: Record<string, unknown>;
+}): Promise<{ data: T; usage: ClaudeUsage }> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = args.parts.map((p) =>
+    p.kind === "text"
+      ? { type: "text", text: p.text }
+      : p.kind === "pdf"
+        ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: p.base64 }, ...(p.title ? { title: p.title } : {}) }
+        : { type: "image", source: { type: "base64", media_type: p.mediaType, data: p.base64 } },
+  );
+  let message: Anthropic.Beta.BetaMessage;
+  try {
+    message = await getImportClient()
+      .beta.messages.stream({
+        model: SCRIBE_MODEL,
+        max_tokens: IMPORT_MAX_TOKENS,
+        output_config: { effort: "medium", format: { type: "json_schema", schema: args.schema } },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: [{ model: "claude-sonnet-5" }],
+        system: args.system,
+        messages: [{ role: "user", content }],
+      })
+      .finalMessage();
+  } catch (e) {
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AiTimeoutError("Reading the file took too long.");
+    throw e;
+  }
+  if (message.stop_reason === "refusal") throw new AiParseError("The AI declined to read this file.", "");
+  if (message.stop_reason === "max_tokens") throw new AiParseError("The file has more rows than one reading can return.", "");
+  const raw = message.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim();
+  const usage: ClaudeUsage = {
+    model: message.model ?? SCRIBE_MODEL,
+    inputTokens: message.usage?.input_tokens ?? 0,
+    outputTokens: message.usage?.output_tokens ?? 0,
+  };
+  try {
+    return { data: JSON.parse(raw) as T, usage };
+  } catch {
+    throw new AiParseError("The AI returned an answer that could not be read.", raw);
+  }
+}

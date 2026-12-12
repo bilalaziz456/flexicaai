@@ -6,7 +6,7 @@ import { byClinic, notDeleted } from "@/core/db/tenant";
 import { importBatches, importedTransactions, patients, users } from "@/core/db/schema";
 import { parseImportFile, pick, type ImportRow } from "./parse";
 import { applyMapping, resolveMapping } from "./fields";
-import {
+import { type PreviewOptions,
   normalizePhone,
   parseAmount,
   parseImportDate,
@@ -270,10 +270,11 @@ export async function previewFinancial(
   filename: string,
   buf: ArrayBuffer,
   override?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
   const { headers, mapping, total, results } = await analyze(clinicId, entity, filename, buf, override);
   const ready = results.flatMap((r) => (r.res.kind === "ready" ? [r.res.data] : []));
-  return { ...summarize(entity, headers, mapping, total, results), totals: computeTotals(entity, ready) };
+  return { ...summarize(entity, headers, mapping, total, results, opts), totals: computeTotals(entity, ready) };
 }
 
 export async function commitFinancial(

@@ -91,6 +91,7 @@ is_active)`, company-global — no
 | `treatment_item_statuses` | planned, in_progress, done, cancelled | `treatment_plan_items.status` |
 | `attachment_kinds` | xray, photo, document, consent, **history** (`0127`) | `clinical_attachments.kind` |
 | `import_batch_statuses` | active, undone | `import_batches.status` |
+| `import_ai_run_statuses` | queued, running, done, failed | `import_ai_runs.status` |
 | `announcement_levels` | info, warning | `announcements.level` |
 | `ai_providers` | whisper, claude | `ai_usage.provider` (NOT `.model`) |
 | `tax_modes` | itemized, total | `platform_cost_rates.tax_mode` |
@@ -637,6 +638,23 @@ writes for this doctor's patient waits for this doctor; the clinic admin's per-d
 = clinic, no rows are made → status 'none' → the discount just applies (behaviour
 unchanged). Indexes: (`appointment_id`); (`clinic_id`,`status`);
 (`approver_doctor_id`,`status`).
+
+### `import_ai_runs` — AI-prepared import files (owner, 2026-12-13, `0171`)
+One row per upload on the Import page's **Prepare files with AI** card: the super admin
+or the clinic's account manager uploads what a new clinic handed over (PDF, CSV, XLSX,
+photos) and the AI turns it into Import templates. **Writes no clinic data.** `id`,
+`clinic_id` → clinics (cascade), `status` → `import_ai_run_statuses`, `files` jsonb
+(`{name, size, type, key}` — `key` is the source's storage key and is set to null, with
+the file deleted, as soon as the run ends, success or not), `outputs` jsonb (one per kind
+found: `{entity, key, rows, errors, duplicates, warnings}`, `key` = the prepared CSV
+under `STORAGE_DIR/<clinic>/import-ai/`), `clinic_details` jsonb (the clinic's own
+name/phone/address… if the files printed them — shown, never applied), `notes` jsonb
+(what the reading could not use), `error`, `input_tokens`/`output_tokens` (the calls are
+also metered into `ai_usage`), `created_by`/`created_by_name`, `created_at`,
+`started_at`, `finished_at`, soft-delete. A run still `queued`/`running` 30 minutes after
+it was made is marked failed when the list is next read; a run older than 30 days, or
+deleted, loses its files for good (the row is soft-deleted, so who prepared what stays).
+Index (`clinic_id`, `created_at`). `core/admin/import/ai-prepare.ts`.
 
 ### `imported_transactions` — read-only financial-history archive (financial-archive-plan.md)
 A clinic migrating off its old PMS uploads its old **bills / receipts / expenses /

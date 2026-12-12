@@ -12,7 +12,7 @@ import { storeNationalId } from "@/core/users/national-id-hash";
 import { parseImportFile } from "./parse";
 import { applyMapping, resolveMapping } from "./fields";
 import { usernameBase, validateDoctorRow, type DoctorRow } from "./doctor-rows";
-import { summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
+import { type PreviewOptions, summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
 
 /**
  * Bulk doctor import (owner, 2026-12-11): a clinic's doctors from one sheet, each a
@@ -92,9 +92,10 @@ export async function previewDoctors(
   filename: string,
   buf: ArrayBuffer,
   override?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
   const { headers, mapping, total, results } = await analyze(clinicId, filename, buf, override);
-  return summarize("doctors", headers, mapping, total, results);
+  return summarize("doctors", headers, mapping, total, results, opts);
 }
 
 /** A free username for each doctor without one: "dr.ayesha.khan", then "…2", "…3". */

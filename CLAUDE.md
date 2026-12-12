@@ -518,6 +518,15 @@ are in `.env.example`.
   sign-in); with both blank the doctor is added with NO login yet and the clinic admin
   sets it on Team ("No login yet", Set up login — owner, 2026-12-12; `core/auth/no-login.ts`); undoable (`users.import_batch_id`, `0169`).
   `core/admin/import/doctor-rows.ts` (pure) + `doctors.ts`; docs/import-plan.md §9.
+  **Prepare files with AI** (owner, 2026-12-13, ADR-040): a card on the same page takes
+  whatever the clinic handed over (PDF, CSV, `.xlsx`, photos; 10 files / 25 MB) and Claude
+  turns it into the Import templates, one CSV per kind, each row with `ai_warnings` (the
+  Import page's own validation + what the cleaning changed) and `ai_source`. Claude only
+  LOCATES on a spreadsheet (header + columns from the first 20 rows; code copies every
+  row) and copies a PDF's rows verbatim; dates, money and dropped passwords are pure code.
+  It writes NO clinic data — the files are checked and imported as usual. Patient data
+  goes to Anthropic (privacy page); sources deleted once read, outputs after 30 days.
+  `core/admin/import/ai-prepare.ts`, `import_ai_runs` (`0171`), docs/import-plan.md §10.
 - **Team member mobile number** (owner, 2026-12-11): REQUIRED for every clinic role —
   doctor, receptionist, manager, clinic admin — on Add and Edit team member (`users.phone`,
   E.164 via `toE164`; members added before cannot be saved until one is typed). Shown

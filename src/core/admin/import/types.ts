@@ -64,6 +64,10 @@ export type RowResult<T> =
 
 export const MAX_ISSUES = 200;
 
+/** `allIssues`: every row's issues, uncapped — for the AI file preparation, which
+ *  writes each row's warnings beside it (ai-prepare.ts), never for the browser. */
+export type PreviewOptions = { allIssues?: boolean };
+
 /**
  * The importer's name for what is now one shared implementation (core/lib/phone).
  * Two near-identical normalisers with different behaviour is how a patient saved as
@@ -83,6 +87,7 @@ export function summarize<T>(
   mapping: Record<string, string>,
   totalRows: number,
   results: { row: number; res: RowResult<T> }[],
+  opts?: PreviewOptions,
 ): ImportPreview {
   let ready = 0;
   let duplicates = 0;
@@ -90,7 +95,7 @@ export function summarize<T>(
   let warnings = 0;
   const issues: RowIssue[] = [];
   const push = (i: RowIssue) => {
-    if (issues.length < MAX_ISSUES) issues.push(i);
+    if (opts?.allIssues || issues.length < MAX_ISSUES) issues.push(i);
   };
   for (const { row, res } of results) {
     if (res.kind === "ready") {

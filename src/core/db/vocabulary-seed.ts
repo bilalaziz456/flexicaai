@@ -492,6 +492,14 @@ export const ATTACHMENT_KIND_ROWS = [
   { id: 5, code: "history", label: "Medical history", sortOrder: 5 },
 ] as const satisfies readonly VocabularyRow[];
 
+/** `import_ai_runs.status` (owner, 2026-12-13): AI preparing a clinic's files. */
+export const IMPORT_AI_RUN_STATUS_ROWS = [
+  { id: 1, code: "queued", label: "Waiting", sortOrder: 1 },
+  { id: 2, code: "running", label: "Reading the files", sortOrder: 2 },
+  { id: 3, code: "done", label: "Ready", sortOrder: 3 },
+  { id: 4, code: "failed", label: "Failed", sortOrder: 4 },
+] as const satisfies readonly VocabularyRow[];
+
 /** `import_batches.status`. */
 export const IMPORT_BATCH_STATUS_ROWS = [
   { id: 1, code: "active", label: "Active", sortOrder: 1 },
@@ -539,6 +547,7 @@ export type TreatmentPlanStatusCode = (typeof TREATMENT_PLAN_STATUS_ROWS)[number
 export type TreatmentItemStatusCode = (typeof TREATMENT_ITEM_STATUS_ROWS)[number]["code"];
 export type AttachmentKindCode = (typeof ATTACHMENT_KIND_ROWS)[number]["code"];
 export type ImportBatchStatusCode = (typeof IMPORT_BATCH_STATUS_ROWS)[number]["code"];
+export type ImportAiRunStatusCode = (typeof IMPORT_AI_RUN_STATUS_ROWS)[number]["code"];
 export type AnnouncementLevelCode = (typeof ANNOUNCEMENT_LEVEL_ROWS)[number]["code"];
 export type AiProviderCode = (typeof AI_PROVIDER_ROWS)[number]["code"];
 export type TaxModeCode = (typeof TAX_MODE_ROWS)[number]["code"];
@@ -553,6 +562,7 @@ export const treatmentPlanStatusId = (c: TreatmentPlanStatusCode) => idOf(TREATM
 export const treatmentItemStatusId = (c: TreatmentItemStatusCode) => idOf(TREATMENT_ITEM_STATUS_ROWS, c);
 export const attachmentKindId = (c: AttachmentKindCode) => idOf(ATTACHMENT_KIND_ROWS, c);
 export const importBatchStatusId = (c: ImportBatchStatusCode) => idOf(IMPORT_BATCH_STATUS_ROWS, c);
+export const importAiRunStatusId = (c: ImportAiRunStatusCode) => idOf(IMPORT_AI_RUN_STATUS_ROWS, c);
 export const announcementLevelId = (c: AnnouncementLevelCode) => idOf(ANNOUNCEMENT_LEVEL_ROWS, c);
 export const aiProviderId = (c: AiProviderCode) => idOf(AI_PROVIDER_ROWS, c);
 export const taxModeId = (c: TaxModeCode) => idOf(TAX_MODE_ROWS, c);
@@ -567,6 +577,7 @@ const FREE_TEXT_VOCABULARY_SEED: Record<string, readonly VocabularyRow[]> = {
   treatment_item_statuses: TREATMENT_ITEM_STATUS_ROWS,
   attachment_kinds: ATTACHMENT_KIND_ROWS,
   import_batch_statuses: IMPORT_BATCH_STATUS_ROWS,
+  import_ai_run_statuses: IMPORT_AI_RUN_STATUS_ROWS,
   announcement_levels: ANNOUNCEMENT_LEVEL_ROWS,
   ai_providers: AI_PROVIDER_ROWS,
   tax_modes: TAX_MODE_ROWS,

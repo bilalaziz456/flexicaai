@@ -180,3 +180,41 @@ not listed in the patient app. `users.import_batch_id` (`0169`) makes Undo trash
 batch and end its sessions. Not imported: the patient-facing profile (degree,
 practising since…), treatments, photo — added on each staff record.
 `scripts/test-doctor-import.ts` (in `npm run test:import`).
+
+## 10. Prepare files with AI (owner, 2026-12-13)
+
+A card at the top of the same page: upload what the clinic handed over — PDFs, CSV,
+`.xlsx` (every sheet), JPG/PNG/WebP photos; up to 10 files, 25 MB in one upload — and
+get back one CSV per kind of record found (patients, doctors, procedures, clinical
+notes, old invoices / payments / expenses / doctor payouts), **in the Import template**,
+numbered in the order to import them (`01-patients.csv` …). Each row has two extra
+columns: `ai_warnings` (what to check — the cleaning's notes and the Import page's own
+validation, run on the file, with "Will be skipped:" before anything the import would
+refuse) and `ai_source` (file, sheet and row, or PDF page). The Import steps below then
+take the file as usual; the extra columns are ignored. **Nothing is written to the
+clinic by the AI.**
+
+How it reads: a spreadsheet's first 20 rows go to Claude, which says which row is the
+header and which column is which field (a sheet may hold two kinds — bills with the
+amount paid); code then copies EVERY row (a header repeated down the sheet is skipped).
+A PDF goes 10 pages at a time (at most 200 pages an upload) and Claude copies the rows
+verbatim with their page; a photo the same. Values are never guessed: dates are turned
+into YYYY-MM-DD in code — the reading order of a column is settled by any value over 12
+(13/04 → day first); a column that never settles is read day/month and each date that
+could be either says so — and money into plain rupees ("Rs 1,500/-" → 1500, "(500)" →
+−500). A value that cannot be read stays as written, with a warning. **An old system's
+password is never copied** (the row says so; the doctor gets no login until one is set).
+A visit or payment whose patient is in the prepared patients file is not reported as
+"not found" — import patients first. The clinic's own details, if printed (letterhead),
+are shown on the run, never applied.
+
+Privacy and cost: the files go to Anthropic (ADR-040, privacy page). Sources are deleted
+when the run ends, prepared files after 30 days or on Delete; every download and delete is
+in the activity log. Each call is metered into `ai_usage`. 10 uploads an hour per person.
+A background job (202 + `after()`, the page polls every 5 s); a run stuck 30 minutes is
+marked failed. Old `.xls` cannot be read — save it as `.xlsx`.
+
+`core/admin/import/ai-prepare.ts` (job, prompts, schemas), `ai-prepare-rules.ts` (pure
+cleaning), `core/ai/prompt-runner#runStructuredPrompt`, `POST
+/api/admin/clinics/[id]/import-ai`, `GET …/import-ai/[runId]/[entity]`, `import_ai_runs`
+(`0171`). `scripts/test-import-ai-prepare.ts` (AI stubbed — nothing is sent or paid).

@@ -6,7 +6,7 @@ import { byClinic, notDeleted } from "@/core/db/tenant";
 import { clinics, importBatches, patients, users, visits } from "@/core/db/schema";
 import { parseImportFile, pick, type ImportRow } from "./parse";
 import { applyMapping, resolveMapping } from "./fields";
-import { normalizePhone, parseImportDate, summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
+import { type PreviewOptions, normalizePhone, parseImportDate, summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
 
 /**
  * Clinical-notes history import (Phase 2) — brings a clinic's old visit notes in as
@@ -145,9 +145,10 @@ export async function previewVisits(
   filename: string,
   buf: ArrayBuffer,
   override?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
   const { headers, mapping, total, results } = await analyze(clinicId, filename, buf, override);
-  return summarize("visits", headers, mapping, total, results);
+  return summarize("visits", headers, mapping, total, results, opts);
 }
 
 export async function commitVisits(

@@ -55,3 +55,31 @@ export async function recordScribeUsage(args: {
     // Metering is best-effort; swallow so the scribe response is never blocked.
   }
 }
+
+/**
+ * One Claude call that is not a scribe run (the import file preparation): one
+ * `claude` row, no visit. Same snapshot of today's rates, same best-effort rule.
+ */
+export async function recordClaudeUsage(args: {
+  clinicId: string;
+  usage: { model: string; inputTokens: number; outputTokens: number };
+  op: string;
+}): Promise<void> {
+  try {
+    const rates = await getCostRates();
+    const usd =
+      (args.usage.inputTokens / 1_000_000) * rates.claudeInputCost +
+      (args.usage.outputTokens / 1_000_000) * rates.claudeOutputCost;
+    await db.insert(aiUsage).values({
+      clinicId: args.clinicId,
+      visitId: null,
+      provider: "claude",
+      model: args.usage.model,
+      inputTokens: args.usage.inputTokens,
+      outputTokens: args.usage.outputTokens,
+      costPkr: Math.round(usd * rates.usdToPkr),
+    });
+  } catch (e) {
+    report(e, { op: args.op, clinicId: args.clinicId });
+  }
+}

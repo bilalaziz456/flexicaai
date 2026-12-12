@@ -5,7 +5,7 @@ import { byClinic, notDeleted } from "@/core/db/tenant";
 import { importBatches, procedures } from "@/core/db/schema";
 import { parseImportFile, pick, type ImportRow } from "./parse";
 import { applyMapping, resolveMapping } from "./fields";
-import { parseAmount, summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
+import { type PreviewOptions, parseAmount, summarize, type ImportPreview, type ImportResult, type RowResult } from "./types";
 
 type ProcInput = { name: string; price: number; module: string | null; isActive: boolean };
 
@@ -70,9 +70,10 @@ export async function previewProcedures(
   filename: string,
   buf: ArrayBuffer,
   override?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
   const { headers, mapping, total, results } = await analyze(clinicId, filename, buf, override);
-  return summarize("procedures", headers, mapping, total, results);
+  return summarize("procedures", headers, mapping, total, results, opts);
 }
 
 export async function commitProcedures(

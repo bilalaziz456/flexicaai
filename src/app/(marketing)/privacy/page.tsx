@@ -88,7 +88,7 @@ export default function PrivacyPage() {
 
         <Clause title="Artificial intelligence, and what leaves our systems">
           <p>
-            Two features send content to outside providers, and we would rather be specific about it than hide it behind
+            Three features send content to outside providers, and we would rather be specific about it than hide it behind
             the word cloud.
           </p>
           <ClauseList
@@ -102,6 +102,12 @@ export default function PrivacyPage() {
               <>
                 <Strong>Message drafting.</Strong> Where the product suggests a reply to a patient message, the message
                 text is sent to Anthropic for the same reason.
+              </>,
+              <>
+                <Strong>Moving old records in.</Strong> When a practice joins and hands over its old records (registers,
+                spreadsheets, PDFs), our team may have Claude read them to prepare them for import, so Anthropic
+                processes those records, patient details included. The uploaded files are deleted as soon as they are
+                read; nothing is imported until a person has checked it.
               </>,
             ]}
           />
@@ -131,7 +137,7 @@ export default function PrivacyPage() {
             items={[
               "Our hosting and database providers, who store the data and run the application.",
               "OpenAI, for voice transcription.",
-              "Anthropic, for turning a transcript into a structured draft.",
+              "Anthropic, for turning a transcript into a structured draft, and for reading a new practice's old records when it moves to us.",
               "Our WhatsApp messaging provider, and Meta, for delivering messages.",
             ]}
           />

@@ -7,7 +7,7 @@ import { importBatches, patients } from "@/core/db/schema";
 import { dobFromAge } from "@/core/lib/age";
 import { parseImportFile, pick, type ImportRow } from "./parse";
 import { applyMapping, resolveMapping } from "./fields";
-import {
+import { type PreviewOptions,
   normalizePhone,
   parseAmount,
   parseImportDate,
@@ -129,9 +129,10 @@ export async function previewPatients(
   filename: string,
   buf: ArrayBuffer,
   override?: Record<string, string> | null,
+  opts?: PreviewOptions,
 ): Promise<ImportPreview> {
   const { headers, mapping, total, results } = await analyze(clinicId, filename, buf, override);
-  return summarize("patients", headers, mapping, total, results);
+  return summarize("patients", headers, mapping, total, results, opts);
 }
 
 export async function commitPatients(

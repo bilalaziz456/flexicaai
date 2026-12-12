@@ -21,11 +21,13 @@ import {
   type ClinicPaymentKindCode,
   type PaymentMethodCode,
   IMPORT_BATCH_STATUS_ROWS,
+  IMPORT_AI_RUN_STATUS_ROWS,
   ANNOUNCEMENT_LEVEL_ROWS,
   AI_PROVIDER_ROWS,
   TAX_MODE_ROWS,
   RECURRENCE_ROWS,
   type ImportBatchStatusCode,
+  type ImportAiRunStatusCode,
   type AnnouncementLevelCode,
   type AiProviderCode,
   type TaxModeCode,
@@ -36,6 +38,7 @@ import {
   paymentMethods,
   vocabularyRef,
   importBatchStatuses,
+  importAiRunStatuses,
   announcementLevels,
   aiProviders,
   taxModes,
@@ -76,6 +79,49 @@ export const importBatches = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("import_batches_clinic_idx").on(t.clinicId, t.createdAt)],
+);
+
+/**
+ * AI-prepared import files (owner, 2026-12-13): the super admin / account manager
+ * uploads whatever a new clinic handed over (PDF, CSV, Excel, photos) and Claude turns
+ * it into our import templates, one CSV per kind, each row carrying the import
+ * page's own warnings. NOTHING here writes clinic data — the files are downloaded,
+ * corrected and imported through the normal Import page. Sources are deleted once
+ * read; the outputs live under STORAGE_DIR at `outputs[].key`.
+ * core/admin/import/ai-prepare.ts, docs/import-plan.md §10.
+ */
+export const importAiRuns = pgTable(
+  "import_ai_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id, { onDelete: "cascade" }),
+    status: vocabularyRef<ImportAiRunStatusCode>(IMPORT_AI_RUN_STATUS_ROWS, "status")
+      .notNull()
+      .references(() => importAiRunStatuses.id),
+    // What was uploaded: name, size, type, and the storage key until it is read.
+    files: jsonb("files").$type<{ name: string; size: number; type: string; key: string | null }[]>().notNull().default([]),
+    // One CSV per kind of record found, with the import page's counts for it.
+    outputs: jsonb("outputs")
+      .$type<{ entity: string; key: string; rows: number; errors: number; duplicates: number; warnings: number }[]>()
+      .notNull()
+      .default([]),
+    // The clinic's own details, if the files named them (shown, never applied).
+    clinicDetails: jsonb("clinic_details").$type<Record<string, string>>(),
+    // What the reader could not use, per file ("page 4 unreadable", "sheet skipped").
+    notes: jsonb("notes").$type<string[]>().notNull().default([]),
+    error: text("error"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdBy: uuid("created_by"),
+    createdByName: text("created_by_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    ...softDeleteColumns(),
+  },
+  (t) => [index("import_ai_runs_clinic_idx").on(t.clinicId, t.createdAt)],
 );
 
 /**

@@ -34,6 +34,10 @@ function rowsFromMatrix(matrix: string[][]): { rows: ImportRow[]; headers: strin
 
 /** RFC-4180 CSV parser (handles quotes, embedded commas/newlines, BOM). No dependency. */
 export function parseCsv(text: string): { rows: ImportRow[]; headers: string[] } {
+  return rowsFromMatrix(csvGrid(text));
+}
+
+function csvGrid(text: string): string[][] {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1); // strip BOM
   const matrix: string[][] = [];
   let field = "";
@@ -66,7 +70,7 @@ export function parseCsv(text: string): { rows: ImportRow[]; headers: string[] }
     record.push(field);
     matrix.push(record);
   }
-  return rowsFromMatrix(matrix);
+  return matrix;
 }
 
 function cellText(v: unknown): string {
@@ -96,6 +100,28 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<{ rows: ImportRow[]; 
     matrix.push(cells);
   });
   return rowsFromMatrix(matrix);
+}
+
+/** Every worksheet of an `.xlsx` as a raw grid (cells as text, nothing normalised) —
+ *  for the AI file preparation, which finds the header row itself (ai-prepare.ts). */
+export async function xlsxSheets(buf: ArrayBuffer): Promise<{ sheet: string; matrix: string[][] }[]> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  return wb.worksheets.map((ws) => {
+    const matrix: string[][] = [];
+    ws.eachRow((row) => {
+      const vals = row.values as unknown[];
+      const cells: string[] = [];
+      for (let i = 1; i < vals.length; i++) cells.push(cellText(vals[i]));
+      matrix.push(cells);
+    });
+    return { sheet: ws.name, matrix: matrix.filter((r) => r.some((c) => c.trim() !== "")) };
+  });
+}
+
+/** A CSV as a raw grid (same parser as `parseCsv`, header not yet chosen). */
+export function csvMatrix(text: string): string[][] {
+  return csvGrid(text).filter((r) => r.some((c) => c.trim() !== ""));
 }
 
 /** Dispatch by filename extension; default to CSV. */

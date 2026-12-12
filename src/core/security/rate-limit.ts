@@ -114,6 +114,10 @@ export const doctorLookupByUser = new Limiter(30, 60 * MIN);
 
 // ---- Generic route throttle ------------------------------------------------
 
+/** AI import preparation per admin — a run can read 200 PDF pages, so a handful an
+ *  hour is plenty for onboarding and bounds what a stuck button can spend. */
+export const aiImportByUser = new Limiter(10, 60 * MIN);
+
 /** AI scribe per user — bounds PAID Whisper+Claude spend if a recorder loops. */
 export const aiScribeByUser = new Limiter(20, 10 * MIN);
 

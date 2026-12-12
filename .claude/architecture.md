@@ -1386,6 +1386,35 @@ from scratch.
 
 ---
 
+**ADR-040 — A new clinic's old records may be read by Claude to prepare import files (2026-12-13)**
+
+*Context.* Onboarding a clinic means turning whatever it hands over — PDF registers,
+exported spreadsheets, photos of a book — into our Import templates by hand. The owner
+asked for the AI to do that sorting, PDFs included from the start.
+
+*Decision.* (1) **Patient data goes to Anthropic for this**, the same provider and model
+as the scribe (`claude-sonnet-5-5` with the Sonnet 5 fallback, through the one place the
+SDK lives, `core/ai/prompt-runner#runStructuredPrompt`; structured outputs, streamed).
+Recorded on the privacy page. (2) **The AI never writes clinic data.** It produces CSVs
+in the Import template; a person downloads, checks and imports them through the normal
+Import page with its preview and undo — the draft-then-approve rule (§8 of CLAUDE.md)
+applied to onboarding. (3) **The AI locates, code converts.** On a spreadsheet it sees
+the first 20 rows and answers which row is the header and which column is which field;
+code copies every row. On a PDF or picture it copies rows verbatim, 10 pages a call, at
+most 200 pages an upload. Dates, money and passwords are cleaned in pure code
+(`ai-prepare-rules.ts`); what cannot be cleaned safely is left as written with a
+warning, never guessed. (4) **Nothing is kept longer than needed.** Sources are deleted
+when the run ends (success or not); prepared files after 30 days or on Delete. (5) It is
+a background job like the scribe (ADR-020): `POST` stores the files and answers 202,
+`after()` runs the job, the page polls; stalled runs are failed lazily on the next read
+rather than by a cron.
+
+*Consequences.* Each call is metered into `ai_usage` with no visit. Whoever can import
+(`import:create` + `managesClinic`) can use it, throttled to 10 uploads an hour per
+person. Old `.xls` is not readable (exceljs) — the run says to save as `.xlsx`.
+
+---
+
 ## 6. Deltas — where the code is not yet the architecture
 
 Each is a known, accepted gap with a decision behind it. **Tick items off here as
