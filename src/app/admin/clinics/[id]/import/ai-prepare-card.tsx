@@ -294,18 +294,16 @@ function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunVie
                     {i + 1}. {LABELS[o.entity] ?? o.entity}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {o.rows} row{o.rows === 1 ? "" : "s"}
-                    {o.warnings > 0 && <span className="text-warning-text"> · {o.warnings} to check</span>}
-                    {o.needDoctor > 0 && (
-                      <span className="text-warning-text">
-                        {" "}· {o.needDoctor} need their doctor added first
-                      </span>
-                    )}
-                    {o.errors - o.needDoctor > 0 && (
-                      <span className="text-destructive-text"> · {o.errors - o.needDoctor} would be skipped</span>
-                    )}
-                    {o.duplicates > 0 && <span> · {o.duplicates} already in the clinic</span>}
+                    Total {o.rows.toLocaleString("en-PK")} row{o.rows === 1 ? "" : "s"}
                   </p>
+                  <OutputRows
+                    rows={[
+                      { tone: "warning", count: o.warnings, label: "to check", nums: o.rowNumbers?.check },
+                      { tone: "warning", count: o.needDoctor, label: "need their doctor added first", nums: o.rowNumbers?.needDoctor },
+                      { tone: "destructive", count: o.errors - o.needDoctor, label: "would be skipped", nums: o.rowNumbers?.skip },
+                      { tone: "muted", count: o.duplicates, label: "already in the clinic (skipped)", nums: o.rowNumbers?.duplicate },
+                    ]}
+                  />
                 </div>
                 <a
                   href={`/api/admin/clinics/${clinicId}/import-ai/${run.id}/${o.entity}`}
@@ -353,5 +351,33 @@ function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunVie
         </details>
       )}
     </li>
+  );
+}
+
+/** How many rows of each kind, and WHICH — the downloaded file's row numbers, as
+ *  Excel shows them (the header is row 1). Long lists are cut short. */
+function OutputRows({
+  rows,
+}: {
+  rows: { tone: "warning" | "destructive" | "muted"; count: number; label: string; nums?: number[] }[];
+}) {
+  const shown = rows.filter((r) => r.count > 0);
+  if (shown.length === 0) return null;
+  const TONE = { warning: "text-warning-text", destructive: "text-destructive-text", muted: "text-muted-foreground" };
+  const LIMIT = 12;
+  return (
+    <ul className="mt-0.5 space-y-0.5 text-xs">
+      {shown.map((r) => (
+        <li key={r.label} className={TONE[r.tone]}>
+          {r.count.toLocaleString("en-PK")} {r.label}
+          {r.nums && r.nums.length > 0 && (
+            <span className="text-muted-foreground">
+              {" "}— row{r.nums.length === 1 ? "" : "s"} {r.nums.slice(0, LIMIT).join(", ")}
+              {r.nums.length > LIMIT ? ` and ${(r.nums.length - LIMIT).toLocaleString("en-PK")} more` : ""}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

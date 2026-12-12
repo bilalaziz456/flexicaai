@@ -29,7 +29,13 @@ export function isFinancialEntity(e: ImportEntity): boolean {
   return FINANCIAL_ENTITIES.includes(e);
 }
 
-export type RowIssue = { row: number; level: "error" | "warning"; message: string };
+export type RowIssue = {
+  row: number;
+  level: "error" | "warning";
+  message: string;
+  /** The row is already in the clinic (or earlier in the file) and will be skipped. */
+  duplicate?: true;
+};
 
 export type ImportPreview = {
   entity: ImportEntity;
@@ -111,7 +117,7 @@ export function summarize<T>(
       }
     } else if (res.kind === "duplicate") {
       duplicates++;
-      push({ row, level: "warning", message: res.reason });
+      push({ row, level: "warning", message: res.reason, duplicate: true });
     } else {
       errored++;
       push({ row, level: "error", message: res.reason });

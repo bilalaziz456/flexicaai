@@ -101,7 +101,16 @@ export type AiRunView = {
   id: string;
   status: string;
   files: { name: string; size: number }[];
-  outputs: { entity: string; rows: number; errors: number; duplicates: number; warnings: number; needDoctor: number }[];
+  outputs: {
+    entity: string;
+    rows: number;
+    errors: number;
+    duplicates: number;
+    warnings: number;
+    needDoctor: number;
+    /** The downloaded file's row numbers per kind; null on runs made before 2026-12-13. */
+    rowNumbers: { check: number[]; skip: number[]; needDoctor: number[]; duplicate: number[] } | null;
+  }[];
   clinicDetails: Record<string, string> | null;
   notes: string[];
   error: string | null;
@@ -119,7 +128,15 @@ async function toAiRunViews(clinicId: string, showCost: boolean): Promise<AiRunV
     status: r.status,
     files: r.files,
     // The storage key stays on the server.
-    outputs: r.outputs.map(({ entity, rows, errors, duplicates, warnings, needDoctor }) => ({ entity, rows, errors, duplicates, warnings, needDoctor: needDoctor ?? 0 })),
+    outputs: r.outputs.map(({ entity, rows, errors, duplicates, warnings, needDoctor, rowNumbers }) => ({
+      entity,
+      rows,
+      errors,
+      duplicates,
+      warnings,
+      needDoctor: needDoctor ?? 0,
+      rowNumbers: rowNumbers ?? null,
+    })),
     clinicDetails: r.clinicDetails,
     notes: r.notes,
     error: r.error,

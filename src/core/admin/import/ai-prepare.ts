@@ -420,6 +420,10 @@ type Output = {
   /** Of `errors`: rows refused ONLY because their doctor is not at the clinic yet —
    *  fixed by adding the doctor, not by editing the row. Absent on older runs. */
   needDoctor?: number;
+  /** WHICH rows, as the downloaded file's row numbers (the header is row 1, so the
+   *  first record is row 2 — what Excel shows). Absent on older runs (owner,
+   *  2026-12-13: "it does not say which row to check"). */
+  rowNumbers?: { check: number[]; skip: number[]; needDoctor: number[]; duplicate: number[] };
 };
 
 /** Clean, check with the Import page's own validators, and write one CSV per kind. */
@@ -472,6 +476,7 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
     const errorRows = new Set<number>();
     const doctorMissing = new Set<number>();
     const otherError = new Set<number>();
+    const duplicateRows = new Set<number>();
     const add = (i: number, level: "error" | "warning", message: string, missingDoctor = false) => {
       const msg = level === "error" ? `Will be skipped: ${message}` : message;
       const list = extra.get(i) ?? [];
@@ -494,6 +499,7 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
     for (const issue of preview.issues) {
       const i = issue.row - 2; // +2 in the validators: 1-based rows + the header line
       if (i < 0 || i >= rows.length) continue;
+      if (issue.duplicate) duplicateRows.add(i);
       let msg = issue.message;
       let missingDoctor = false;
       // Not in the clinic YET is not a problem when it is in the files being prepared —
@@ -513,9 +519,27 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
     }
     const csv = outputCsv(entity, rows, extra);
     const key = await saveClinicFile(clinicId, "import-ai", Buffer.from(csv, "utf8"), "csv");
-    const warnings = rows.filter((r, i) => !errorRows.has(i) && (r.warnings.length > 0 || (extra.get(i)?.length ?? 0) > 0)).length;
-    const needDoctor = [...doctorMissing].filter((i) => !otherError.has(i)).length;
-    outputs.push({ entity, key, rows: rows.length, errors: errorRows.size, duplicates: preview.duplicates, warnings, needDoctor });
+    // A row already in the clinic is counted once, as that — not also "to check".
+    const checkIdx = rows
+      .map((r, i) => i)
+      .filter((i) => !errorRows.has(i) && !duplicateRows.has(i) && (rows[i].warnings.length > 0 || (extra.get(i)?.length ?? 0) > 0));
+    const needDoctorIdx = [...doctorMissing].filter((i) => !otherError.has(i));
+    const fileRow = (list: Iterable<number>) => [...list].sort((a, b) => a - b).map((i) => i + 2);
+    outputs.push({
+      entity,
+      key,
+      rows: rows.length,
+      errors: errorRows.size,
+      duplicates: preview.duplicates,
+      warnings: checkIdx.length,
+      needDoctor: needDoctorIdx.length,
+      rowNumbers: {
+        check: fileRow(checkIdx),
+        skip: fileRow(otherError),
+        needDoctor: fileRow(needDoctorIdx),
+        duplicate: fileRow([...duplicateRows].filter((i) => !errorRows.has(i))),
+      },
+    });
   }
   return outputs;
 }

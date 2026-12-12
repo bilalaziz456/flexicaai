@@ -187,7 +187,11 @@ A card at the top of the same page: upload what the clinic handed over — PDFs,
 `.xlsx` (every sheet), JPG/PNG/WebP photos; up to 10 files, 25 MB in one upload — and
 get back one CSV per kind of record found (patients, doctors, procedures, clinical
 notes, old invoices / payments / expenses / doctor payouts), **in the Import template**,
-numbered in the order to import them (`01-patients.csv` …). **What it costs** (owner, 2026-12-13): every Claude call is metered into `ai_usage`
+numbered in the order to import them (`01-patients.csv` …). Each prepared file on the card says "Total N rows", then each kind on its own line
+WITH its row numbers in the downloaded file (header = row 1, as Excel shows): to check,
+need their doctor added first, would be skipped, already in the clinic (skipped) — a row
+already in the clinic is counted only there, not also "to check" (owner, 2026-12-13;
+`outputs.rowNumbers`, first 12 shown then "and N more"; runs before then show counts only). **What it costs** (owner, 2026-12-13): every Claude call is metered into `ai_usage`
 tied to its run (`import_run_id`), and it is the COMPANY's onboarding cost — left out
 of the clinic's serving cost and margin, counted in the P&L with operating expenses.
 Each run shows "cost Rs …" (with bank charges), Serving cost has an "AI file

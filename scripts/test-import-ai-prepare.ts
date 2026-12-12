@@ -256,6 +256,10 @@ async function main() {
     check("a doctor not added yet says what to do", silvana.ai_warnings.includes("add the doctor first"), true);
     const dps = run.outputs.find((o) => o.entity === "doctor_procedure_shares")!;
     check("…and is counted apart from other skips", [dps.errors, dps.needDoctor], [2, 1]);
+    // Which rows, as the downloaded file numbers them (header = row 1).
+    const silvanaRow = shares.rows.indexOf(silvana) + 2;
+    check("…and its row number is given", dps.rowNumbers?.needDoctor, [silvanaRow]);
+    check("…the other skipped row too", dps.rowNumbers?.skip.length, 1);
 
     const visits = parseCsv((await readAiOutput(cid, runId, "visits"))!.data.toString("utf8"));
     check("a patient in the patients file is not 'not found'", visits.rows[0].ai_warnings.includes("not found"), false);
