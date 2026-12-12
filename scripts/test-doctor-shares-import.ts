@@ -30,6 +30,11 @@ async function main() {
   check("40%", pct(parseSharePct("40 %")), 40);
   check("blank", pct(parseSharePct("")), "blank");
   check("33.3% rounded", pct(parseSharePct("33.3%")), 33);
+  check("70.0percentage (a clinic's PDF)", pct(parseSharePct("70.0percentage")), 70);
+  check("50 percent", pct(parseSharePct("50 percent")), 50);
+  check("40 %age", pct(parseSharePct("40 %age")), 40);
+  check("25 pct", pct(parseSharePct("25 pct")), 25);
+  check("0.0percentage", pct(parseSharePct("0.0percentage")), 0);
   check("60/40 → the first, warned", [pct(parseSharePct("60/40")), !!(parseSharePct("60/40") as { warning?: string }).warning], [60, true]);
   check("60/50 is not a split", pct(parseSharePct("60/50")), "error");
   check("Rs 1,500 of 5000 = 30%", pct(parseSharePct("Rs 1,500", "5000")), 30);

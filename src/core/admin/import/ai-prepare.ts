@@ -410,7 +410,17 @@ function takeDocument(data: DocRead, file: string, found: Found, notes: string[]
   }
 }
 
-type Output = { entity: string; key: string; rows: number; errors: number; duplicates: number; warnings: number };
+type Output = {
+  entity: string;
+  key: string;
+  rows: number;
+  errors: number;
+  duplicates: number;
+  warnings: number;
+  /** Of `errors`: rows refused ONLY because their doctor is not at the clinic yet —
+   *  fixed by adding the doctor, not by editing the row. Absent on older runs. */
+  needDoctor?: number;
+};
 
 /** Clean, check with the Import page's own validators, and write one CSV per kind. */
 async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
@@ -460,11 +470,16 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
     const preview = await previewImport(clinicId, entity, "prepared.csv", buf, null, { allIssues: true });
     const extra = new Map<number, string[]>();
     const errorRows = new Set<number>();
-    const add = (i: number, level: "error" | "warning", message: string) => {
+    const doctorMissing = new Set<number>();
+    const otherError = new Set<number>();
+    const add = (i: number, level: "error" | "warning", message: string, missingDoctor = false) => {
       const msg = level === "error" ? `Will be skipped: ${message}` : message;
       const list = extra.get(i) ?? [];
       if (!list.includes(msg)) extra.set(i, [...list, msg]);
-      if (level === "error") errorRows.add(i);
+      if (level === "error") {
+        errorRows.add(i);
+        (missingDoctor ? doctorMissing : otherError).add(i);
+      }
     };
     // The share and procedure checks the validator does not reach before the doctor exists.
     rows.forEach((r, i) => {
@@ -480,6 +495,7 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
       const i = issue.row - 2; // +2 in the validators: 1-based rows + the header line
       if (i < 0 || i >= rows.length) continue;
       let msg = issue.message;
+      let missingDoctor = false;
       // Not in the clinic YET is not a problem when it is in the files being prepared —
       // it will be, once those are imported first.
       if (isPatientNotFound(msg)) {
@@ -487,17 +503,19 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
         msg = `${msg} — not in the patients file either`;
       } else if (isDoctorNotFound(msg)) {
         if (refs.hasDoctor(rows[i].values)) continue;
-        msg = `${msg} — not in the doctors file either`;
+        missingDoctor = true;
+        msg = `${msg} — not at the clinic and not in a doctors file: add the doctor first (Team or a Doctors file), then import this row`;
       } else if (isProcedureNotFound(msg)) {
         if (refs.hasProcedure(rows[i].values.procedure ?? "")) continue;
         msg = msg.replace(" — import the Procedures file first", "") + " — not in the procedures file either";
       }
-      add(i, issue.level, msg);
+      add(i, issue.level, msg, missingDoctor);
     }
     const csv = outputCsv(entity, rows, extra);
     const key = await saveClinicFile(clinicId, "import-ai", Buffer.from(csv, "utf8"), "csv");
     const warnings = rows.filter((r, i) => !errorRows.has(i) && (r.warnings.length > 0 || (extra.get(i)?.length ?? 0) > 0)).length;
-    outputs.push({ entity, key, rows: rows.length, errors: errorRows.size, duplicates: preview.duplicates, warnings });
+    const needDoctor = [...doctorMissing].filter((i) => !otherError.has(i)).length;
+    outputs.push({ entity, key, rows: rows.length, errors: errorRows.size, duplicates: preview.duplicates, warnings, needDoctor });
   }
   return outputs;
 }

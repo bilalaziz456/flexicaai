@@ -100,7 +100,7 @@ export type AiRunView = {
   id: string;
   status: string;
   files: { name: string; size: number }[];
-  outputs: { entity: string; rows: number; errors: number; duplicates: number; warnings: number }[];
+  outputs: { entity: string; rows: number; errors: number; duplicates: number; warnings: number; needDoctor: number }[];
   clinicDetails: Record<string, string> | null;
   notes: string[];
   error: string | null;
@@ -115,7 +115,7 @@ async function toAiRunViews(clinicId: string): Promise<AiRunView[]> {
     status: r.status,
     files: r.files,
     // The storage key stays on the server.
-    outputs: r.outputs.map(({ entity, rows, errors, duplicates, warnings }) => ({ entity, rows, errors, duplicates, warnings })),
+    outputs: r.outputs.map(({ entity, rows, errors, duplicates, warnings, needDoctor }) => ({ entity, rows, errors, duplicates, warnings, needDoctor: needDoctor ?? 0 })),
     clinicDetails: r.clinicDetails,
     notes: r.notes,
     error: r.error,

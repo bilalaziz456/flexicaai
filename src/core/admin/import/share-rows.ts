@@ -11,13 +11,17 @@ import { parseAmount } from "./types";
  */
 export type ShareReading = { pct: number; warning?: string } | { error: string } | { blank: true };
 
+// "%", and the words old systems print instead: "70.0percentage", "70 percent",
+// "70 pct", "70 %age", "70 per cent" (a clinic's PDF, 2026-12-13).
+const PERCENT_WORD = /(%\s*age|per\s*cent(age)?|pct|%)/gi;
+
 export function parseSharePct(raw: string, priceRaw?: string): ShareReading {
   const t = (raw ?? "").trim();
   if (!t) return { blank: true };
 
   // "60/40", "60:40", "60-40" — a split. Which side is the doctor's is a convention,
   // not a fact, so the first number is taken and the row says so.
-  const split = /^(\d{1,3}(?:\.\d+)?)\s*%?\s*[/:-]\s*(\d{1,3}(?:\.\d+)?)\s*%?$/.exec(t);
+  const split = /^(\d{1,3}(?:\.\d+)?)\s*%?\s*[/:-]\s*(\d{1,3}(?:\.\d+)?)\s*%?$/.exec(t.replace(PERCENT_WORD, "%"));
   if (split) {
     const a = Number(split[1]);
     const b = Number(split[2]);
@@ -28,8 +32,8 @@ export function parseSharePct(raw: string, priceRaw?: string): ShareReading {
   }
 
   const isRupees = /(rs\.?|pkr|\/-)/i.test(t);
-  const isPercent = /%/.test(t);
-  const n = Number(t.replace(/(rs\.?|pkr|\/-|%)/gi, "").replace(/[,\s]/g, ""));
+  const isPercent = new RegExp(PERCENT_WORD.source, "i").test(t);
+  const n = Number(t.replace(PERCENT_WORD, "").replace(/(rs\.?|pkr|\/-)/gi, "").replace(/[,\s]/g, ""));
   if (!Number.isFinite(n) || n < 0) return { error: `Share "${t}" could not be read` };
 
   // A share in RUPEES ("Rs 1,500", or a plain number bigger than 100) is a percent of

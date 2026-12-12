@@ -294,7 +294,14 @@ function RunItem({ clinicId, run, onDeleted }: { clinicId: string; run: AiRunVie
                   <p className="text-xs text-muted-foreground">
                     {o.rows} row{o.rows === 1 ? "" : "s"}
                     {o.warnings > 0 && <span className="text-warning-text"> · {o.warnings} to check</span>}
-                    {o.errors > 0 && <span className="text-destructive-text"> · {o.errors} would be skipped</span>}
+                    {o.needDoctor > 0 && (
+                      <span className="text-warning-text">
+                        {" "}· {o.needDoctor} need their doctor added first
+                      </span>
+                    )}
+                    {o.errors - o.needDoctor > 0 && (
+                      <span className="text-destructive-text"> · {o.errors - o.needDoctor} would be skipped</span>
+                    )}
                     {o.duplicates > 0 && <span> · {o.duplicates} already in the clinic</span>}
                   </p>
                 </div>

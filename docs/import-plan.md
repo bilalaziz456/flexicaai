@@ -222,7 +222,9 @@ shares file (§11): a share column per doctor (each cell → that doctor's row f
 procedure, empty cells skipped), a doctor column, or one share column naming no doctor
 (given to every doctor in the doctors file and already at the clinic, each row warned
 "for all doctors — check"). "Dr X gets 30% of all treatments" goes to Doctor shares.
-Shares are copied as written; the share and procedure checks are run here as well,
+A row refused only because its doctor is not at the clinic (nor in a doctors file) says
+"add the doctor first", and the card counts these apart ("N need their doctor added
+first") from rows that would be skipped for anything else. Shares are copied as written; the share and procedure checks are run here as well,
 because the validator stops at a doctor who is not at the clinic yet. Import order:
 patients, procedures, doctors, doctor shares, doctor procedure shares, visits, old money.
 
@@ -248,7 +250,8 @@ How a doctor is paid, in the same storage as the staff record's share editor
   name in the clinic's list (import Procedures first). A pair already at that share is a
   duplicate; a different one is replaced and warned.
 - **Reading a share** (`share-rows.ts#parseSharePct`, pure, shared with the AI): "40",
-  "40%" → 40; "33.3%" → 33, warned; "60/40" → 60 for the doctor, warned to check;
+  "40%" → 40, and the words old systems print for % ("70.0percentage", "50 percent",
+  "40 %age", "25 pct" — a clinic's PDF, 2026-12-13); "33.3%" → 33, warned; "60/40" → 60 for the doctor, warned to check;
   "Rs 1,500" (or a plain number over 100) → a percent of `price`, else of the
   procedure's list price ("Worked out from Rs 1500 of Rs 5000 = 30%"); no price, more
   than the price, over 100%, or words → refused.

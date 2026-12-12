@@ -117,7 +117,7 @@ export const importAiRuns = pgTable(
     files: jsonb("files").$type<{ name: string; size: number; type: string; key: string | null }[]>().notNull().default([]),
     // One CSV per kind of record found, with the import page's counts for it.
     outputs: jsonb("outputs")
-      .$type<{ entity: string; key: string; rows: number; errors: number; duplicates: number; warnings: number }[]>()
+      .$type<{ entity: string; key: string; rows: number; errors: number; duplicates: number; warnings: number; needDoctor?: number }[]>()
       .notNull()
       .default([]),
     // The clinic's own details, if the files named them (shown, never applied).

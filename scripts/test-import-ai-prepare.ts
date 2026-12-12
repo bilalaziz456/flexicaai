@@ -173,7 +173,11 @@ async function main() {
                 notes: ["Page 4 is blank"],
               }
             : {
-                tables: [{ entity: "fin_payment", rows: [{ page: 11, values: [{ field: "patient_name", value: "Ayesha Khan" }, { field: "amount", value: "2,000" }, { field: "payment_date", value: "13/04/2024" }], uncertain: "" }] }],
+                tables: [
+                  { entity: "fin_payment", rows: [{ page: 11, values: [{ field: "patient_name", value: "Ayesha Khan" }, { field: "amount", value: "2,000" }, { field: "payment_date", value: "13/04/2024" }], uncertain: "" }] },
+                  // A doctor who is at neither the clinic nor the doctors file.
+                  { entity: "doctor_procedure_shares", rows: [{ page: 12, values: [{ field: "doctor", value: "Dr Silvana Iftekhar" }, { field: "procedure", value: "Root canal" }, { field: "share", value: "70.0percentage" }], uncertain: "" }] },
+                ],
                 clinicDetails: [],
                 notes: [],
               };
@@ -230,13 +234,18 @@ async function main() {
     check(
       "one row per doctor column and procedure, empty cells skipped; the share-for-all row given to the known doctor",
       shares.rows.map(line),
-      ["Dr Faisal Karim|Root canal|40%|10000", "Dr Faisal Karim|Implant|Rs 20,000|80000", "Dr Faisal Karim|Scaling|30%|"],
+      ["Dr Faisal Karim|Root canal|40%|10000", "Dr Faisal Karim|Implant|Rs 20,000|80000", "Dr Silvana Iftekhar|Root canal|70.0percentage|", "Dr Faisal Karim|Scaling|30%|"],
     );
     check("a doctor in the doctors file and a procedure in the procedures file are not 'not found'", shares.rows.slice(0, 2).every((r) => !r.ai_warnings.includes("not found")), true);
     check("a share in rupees is worked out by the import, and said", shares.rows[1].ai_warnings.includes("Rs 20000 of Rs 80000 = 25%"), true);
-    check("a share for all doctors says so", shares.rows[2].ai_warnings.includes("for all doctors"), true);
-    check("…and a procedure in neither file will be skipped", shares.rows[2].ai_warnings.includes("Will be skipped: Procedure not found (Scaling) — not in the procedures file either"), true);
+    check("a share for all doctors says so", shares.rows[3].ai_warnings.includes("for all doctors"), true);
+    check("…and a procedure in neither file will be skipped", shares.rows[3].ai_warnings.includes("Will be skipped: Procedure not found (Scaling) — not in the procedures file either"), true);
     check("the file name", (await readAiOutput(cid, runId, "doctor_procedure_shares"))!.filename, "05-doctor-procedure-shares.csv");
+    const silvana = shares.rows.find((r) => r.doctor === "Dr Silvana Iftekhar")!;
+    check("'70.0percentage' is read (no share warning)", silvana.ai_warnings.includes("Share"), false);
+    check("a doctor not added yet says what to do", silvana.ai_warnings.includes("add the doctor first"), true);
+    const dps = run.outputs.find((o) => o.entity === "doctor_procedure_shares")!;
+    check("…and is counted apart from other skips", [dps.errors, dps.needDoctor], [2, 1]);
 
     const visits = parseCsv((await readAiOutput(cid, runId, "visits"))!.data.toString("utf8"));
     check("a patient in the patients file is not 'not found'", visits.rows[0].ai_warnings.includes("not found"), false);
