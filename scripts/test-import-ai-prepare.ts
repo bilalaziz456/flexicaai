@@ -72,7 +72,7 @@ async function main() {
   check("…and says so", doc[0].warnings.some((w) => w.includes("password was not copied")), true);
   check("a field of another kind is dropped", cleanRows("procedures", [{ values: { name: "RCT", phone: "0300" }, source: "x", notes: [] }])[0].values, { name: "RCT" });
   check("output columns end with ours", outputColumns("procedures").slice(-2), ["ai_warnings", "ai_source"]);
-  check("file names in import order", [outputFileName("patients"), outputFileName("fin_payment")], ["01-patients.csv", "06-old-payment.csv"]);
+  check("file names in import order", [outputFileName("patients"), outputFileName("fin_payment")], ["01-patients.csv", "08-old-payment.csv"]);
 
   // ── A whole run, AI stubbed ──
   const [clinic] = await db.insert(clinics).values({ name: `AI PREPARE TEST ${Date.now()}` }).returning({ id: clinics.id });
@@ -92,6 +92,11 @@ async function main() {
     ds.addRow(["Name", "Mobile", "Speciality", "CNIC", "Password"]);
     ds.addRow(["Dr Faisal Karim", "03451234567", "Orthodontist", "35202-1111111-1", "faisal123"]);
     wb.addWorksheet("Summary").addRow(["Total patients", 3]);
+    // A price list with each doctor's share in their own column.
+    const pl = wb.addWorksheet("Price list");
+    pl.addRow(["Treatment", "Charges", "Dr Faisal Karim", "Dr. Faisal karim (old)"]);
+    pl.addRow(["Root canal", "Rs 10,000", "40%", ""]);
+    pl.addRow(["Implant", "80,000", "Rs 20,000", ""]);
     const xlsx = Buffer.from(await wb.xlsx.writeBuffer());
 
     const pdf = await PDFDocument.create();
@@ -102,11 +107,37 @@ async function main() {
     const reader: AiReader = {
       async mapSheet({ sheet, rows }) {
         if (sheet === "Summary") return { data: { headerRow: -1, tables: [], clinicDetails: [], note: "totals only" }, usage };
+        if (sheet === "Price list") {
+          return {
+            data: {
+              headerRow: 0,
+              tables: [
+                { entity: "procedures", columns: [{ field: "name", column: 0 }, { field: "price", column: 1 }], doctorColumns: [] },
+                { entity: "doctor_procedure_shares", columns: [{ field: "procedure", column: 0 }, { field: "price", column: 1 }], doctorColumns: [{ column: 2, doctor: "Dr Faisal Karim" }, { column: 3, doctor: "Dr. Faisal karim (old)" }] },
+              ],
+              clinicDetails: [],
+              note: "",
+            },
+            usage,
+          };
+        }
+        if (sheet === null && rows[0]?.[0] === "Service") {
+          // One share column, no doctor: the share is everyone's.
+          return {
+            data: {
+              headerRow: 0,
+              tables: [{ entity: "doctor_procedure_shares", columns: [{ field: "procedure", column: 0 }, { field: "share", column: 1 }], doctorColumns: [] }],
+              clinicDetails: [],
+              note: "",
+            },
+            usage,
+          };
+        }
         if (sheet === "Doctors") {
           return {
             data: {
               headerRow: 0,
-              tables: [{ entity: "doctors", columns: [{ field: "full_name", column: 0 }, { field: "phone", column: 1 }, { field: "specialty", column: 2 }, { field: "cnic", column: 3 }, { field: "password", column: 4 }] }],
+              tables: [{ entity: "doctors", columns: [{ field: "full_name", column: 0 }, { field: "phone", column: 1 }, { field: "specialty", column: 2 }, { field: "cnic", column: 3 }, { field: "password", column: 4 }], doctorColumns: [] }],
               clinicDetails: [],
               note: "",
             },
@@ -117,7 +148,7 @@ async function main() {
         return {
           data: {
             headerRow: 1,
-            tables: [{ entity: "patients", columns: [{ field: "full_name", column: 1 }, { field: "phone", column: 2 }, { field: "registered_on", column: 3 }, { field: "opening_balance", column: 4 }] }],
+            tables: [{ entity: "patients", columns: [{ field: "full_name", column: 1 }, { field: "phone", column: 2 }, { field: "registered_on", column: 3 }, { field: "opening_balance", column: 4 }], doctorColumns: [] }],
             clinicDetails: [{ name: "clinic_name", value: "Smile Dental" }],
             note: "",
           },
@@ -158,6 +189,7 @@ async function main() {
         { name: "staff.xlsx", type: "", data: xlsx },
         { name: "notes.pdf", type: "application/pdf", data: pdfBuf },
         { name: "old.xls", type: "", data: Buffer.from("x") },
+        { name: "shares.csv", type: "text/csv", data: Buffer.from("Service,Doctor share\r\nScaling,30%\r\n", "utf8") },
       ],
     });
     const [before] = await db.select({ files: importAiRuns.files }).from(importAiRuns).where(and(eq(importAiRuns.clinicId, cid), eq(importAiRuns.id, runId)));
@@ -168,16 +200,16 @@ async function main() {
     const [run] = await db.select().from(importAiRuns).where(and(eq(importAiRuns.clinicId, cid), eq(importAiRuns.id, runId)));
     check("done", run.status, "done");
     check("a 12-page PDF is read ten pages at a time", docCalls, [[1, 10], [11, 12]]);
-    check("outputs in import order", run.outputs.map((o) => o.entity), ["patients", "doctors", "visits", "fin_payment"]);
+    check("outputs in import order", run.outputs.map((o) => o.entity), ["patients", "procedures", "doctors", "doctor_procedure_shares", "visits", "fin_payment"]);
     check("sources deleted from disk", sourceKeys.some((k) => existsSync(storagePath(k))), false);
     check("…and their keys forgotten", run.files.every((f) => f.key === null), true);
     check("first clinic detail found wins", [run.clinicDetails?.clinic_name, run.clinicDetails?.phone], ["Smile Dental", "042-1234567"]);
     check(".xls explained", run.notes.some((n) => n.includes("save it as .xlsx")), true);
     check("empty sheet explained", run.notes.some((n) => n.includes("Summary") && n.includes("totals only")), true);
     check("PDF notes kept", run.notes.some((n) => n.includes("Page 4 is blank")), true);
-    check("tokens added up (2 sheets + 1 csv + 2 pdf parts)", [run.inputTokens, run.outputTokens], [5000, 1000]);
+    check("tokens added up (3 sheets + 2 csv + 2 pdf parts)", [run.inputTokens, run.outputTokens], [7000, 1400]);
     const metered = await db.select({ id: aiUsage.id }).from(aiUsage).where(eq(aiUsage.clinicId, cid));
-    check("every call metered", metered.length, 5);
+    check("every call metered", metered.length, 7);
 
     const patients = await readAiOutput(cid, runId, "patients");
     const p = parseCsv(patients!.data.toString("utf8"));
@@ -191,6 +223,20 @@ async function main() {
     check("the doctor's old password is not in the file", doctors.rows[0].password, "");
     check("…and the row says so", doctors.rows[0].ai_warnings.includes("password was not copied"), true);
     check("sheet named in the source", doctors.rows[0].ai_source, "staff.xlsx › Doctors, row 2");
+
+    console.log("Doctors' shares from a price list:");
+    const shares = parseCsv((await readAiOutput(cid, runId, "doctor_procedure_shares"))!.data.toString("utf8"));
+    const line = (r: Record<string, string>) => `${r.doctor}|${r.procedure}|${r.share}|${r.price}`;
+    check(
+      "one row per doctor column and procedure, empty cells skipped; the share-for-all row given to the known doctor",
+      shares.rows.map(line),
+      ["Dr Faisal Karim|Root canal|40%|10000", "Dr Faisal Karim|Implant|Rs 20,000|80000", "Dr Faisal Karim|Scaling|30%|"],
+    );
+    check("a doctor in the doctors file and a procedure in the procedures file are not 'not found'", shares.rows.slice(0, 2).every((r) => !r.ai_warnings.includes("not found")), true);
+    check("a share in rupees is worked out by the import, and said", shares.rows[1].ai_warnings.includes("Rs 20000 of Rs 80000 = 25%"), true);
+    check("a share for all doctors says so", shares.rows[2].ai_warnings.includes("for all doctors"), true);
+    check("…and a procedure in neither file will be skipped", shares.rows[2].ai_warnings.includes("Will be skipped: Procedure not found (Scaling) — not in the procedures file either"), true);
+    check("the file name", (await readAiOutput(cid, runId, "doctor_procedure_shares"))!.filename, "05-doctor-procedure-shares.csv");
 
     const visits = parseCsv((await readAiOutput(cid, runId, "visits"))!.data.toString("utf8"));
     check("a patient in the patients file is not 'not found'", visits.rows[0].ai_warnings.includes("not found"), false);

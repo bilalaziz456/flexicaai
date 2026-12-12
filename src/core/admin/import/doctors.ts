@@ -168,6 +168,8 @@ export async function commitDoctors(
         flexibleHours: false,
         dailyAppointmentLimit: d.dailyAppointmentLimit,
         consultationFee: d.consultationFee,
+        consultationSharePct: d.consultationSharePct,
+        procedureSharePct: d.procedureSharePct,
         nationalIdCountry: d.nationalId.country,
         nationalIdHash: d.hash,
         nationalIdMasked: d.masked,

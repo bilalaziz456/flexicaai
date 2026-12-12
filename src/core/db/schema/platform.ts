@@ -59,6 +59,15 @@ import { softDeleteColumns } from "@/core/db/schema/_shared";
  * (soft-delete the batch). Company-side record of a per-clinic action. See
  * docs/import-plan.md.
  */
+/** One row an import changed: which, and its values before and after (null = no row). */
+export type ImportUndoEntry = {
+  kind: "doctor" | "procedure_share";
+  doctorId: string;
+  procedureId?: string;
+  before: Record<string, number> | null;
+  after: Record<string, number>;
+};
+
 export const importBatches = pgTable(
   "import_batches",
   {
@@ -77,6 +86,10 @@ export const importBatches = pgTable(
     createdBy: uuid("created_by"),
     createdByName: text("created_by_name"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // An import that CHANGES existing rows rather than adding them (doctor shares,
+    // owner 2026-12-13) keeps what it changed: per row, the values before and after,
+    // so Undo can put back the old ones — and leave alone any changed since.
+    undoData: jsonb("undo_data").$type<ImportUndoEntry[]>(),
   },
   (t) => [index("import_batches_clinic_idx").on(t.clinicId, t.createdAt)],
 );

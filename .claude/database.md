@@ -639,6 +639,16 @@ writes for this doctor's patient waits for this doctor; the clinic admin's per-d
 unchanged). Indexes: (`appointment_id`); (`clinic_id`,`status`);
 (`approver_doctor_id`,`status`).
 
+### `import_batches.undo_data` — what an import CHANGED (owner, 2026-12-13, `0172`)
+jsonb, null for an import that only ADDS rows (those undo by soft-deleting the batch's
+rows). The doctor shares imports (`doctor_shares`, `doctor_procedure_shares`) change
+doctors already at the clinic instead, so each batch keeps, per row, `{kind: "doctor" |
+"procedure_share", doctorId, procedureId?, before, after}` (`before` null = there was no
+override). Undo puts `before` back only where the value still equals `after` — a share
+edited by hand since is left alone — and removes an override the import created
+(`doctor_procedure_shares` is a settings table the share editor itself replaces
+outright). `core/admin/import/doctor-shares.ts#undoShareBatch`.
+
 ### `import_ai_runs` — AI-prepared import files (owner, 2026-12-13, `0171`)
 One row per upload on the Import page's **Prepare files with AI** card: the super admin
 or the clinic's account manager uploads what a new clinic handed over (PDF, CSV, XLSX,

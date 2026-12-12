@@ -10,6 +10,11 @@ export type ImportEntity =
   | "visits"
   // A clinic's doctors, each a sign-in account (owner, 2026-12-11).
   | "doctors"
+  // A doctor's consultation fee + shares, and per-procedure shares (owner, 2026-12-13).
+  // They UPDATE doctors already at the clinic (or imported just before); undo puts the
+  // old values back (batches.ts).
+  | "doctor_shares"
+  | "doctor_procedure_shares"
   // Financial-history archive (read-only, per-transaction). See
   // docs/financial-archive-plan.md. One generic `imported_transactions` table; the
   // entity picks the transaction TYPE + column catalog for that upload pass.

@@ -20,6 +20,8 @@ const LABELS: Record<string, string> = {
   patients: "Patients",
   doctors: "Doctors",
   procedures: "Procedures",
+  doctor_shares: "Doctor shares",
+  doctor_procedure_shares: "Doctor procedure shares",
   visits: "Clinical notes",
   fin_invoice: "Old invoices",
   fin_payment: "Old payments",

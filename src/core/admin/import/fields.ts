@@ -57,8 +57,28 @@ export const FIELDS: Record<ImportEntity, ImportField[]> = {
     { key: "days", label: "Working days", aliases: ["days", "working_days", "weekdays"] },
     { key: "start_time", label: "From (time)", aliases: ["start_time", "from", "start", "time_from", "opens"] },
     { key: "end_time", label: "To (time)", aliases: ["end_time", "to", "end", "time_to", "closes"] },
+    { key: "consultation_share", label: "Consultation share %", aliases: ["consultation_share", "consultation_share_pct", "consult_share"] },
+    { key: "procedure_share", label: "Procedure share % (all procedures)", aliases: ["procedure_share", "procedure_share_pct", "treatment_share"] },
     { key: "username", label: "Username", aliases: ["username", "user_name", "login"] },
     { key: "password", label: "Password", aliases: ["password", "pass"] },
+  ],
+  // A doctor already at the clinic: fee + shares. A blank cell leaves that value as it is.
+  doctor_shares: [
+    { key: "doctor", label: "Doctor name", aliases: ["doctor", "doctor_name", "name", "full_name", "dentist"] },
+    { key: "cnic", label: "CNIC (best match)", aliases: ["cnic", "national_id", "nic", "cnic_no"] },
+    { key: "phone", label: "Mobile", aliases: ["phone", "mobile", "contact", "cell"] },
+    { key: "consultation_fee", label: "Consultation fee", aliases: ["consultation_fee", "fee", "fees"] },
+    { key: "consultation_share", label: "Consultation share %", aliases: ["consultation_share", "consultation_share_pct", "consult_share"] },
+    { key: "procedure_share", label: "Procedure share % (all procedures)", aliases: ["procedure_share", "procedure_share_pct", "treatment_share", "share"] },
+  ],
+  // One doctor's share on one procedure — replaces their all-procedures share there.
+  doctor_procedure_shares: [
+    { key: "doctor", label: "Doctor name", aliases: ["doctor", "doctor_name", "name", "dentist"] },
+    { key: "cnic", label: "CNIC (best match)", aliases: ["cnic", "national_id", "nic", "cnic_no"] },
+    { key: "phone", label: "Mobile", aliases: ["phone", "mobile", "contact", "cell"] },
+    { key: "procedure", label: "Procedure", required: true, aliases: ["procedure", "procedure_name", "treatment", "service"] },
+    { key: "share", label: "Share (% or Rs)", required: true, aliases: ["share", "doctor_share", "share_pct", "percentage", "commission"] },
+    { key: "price", label: "Price (only for a share in Rs)", aliases: ["price", "rate", "charges"] },
   ],
   // ── Financial-history archive (docs/financial-archive-plan.md) ──
   // Old BILLS. Identify the patient by old no. / phone / name. `amount` is the NET

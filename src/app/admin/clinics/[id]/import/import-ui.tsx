@@ -34,6 +34,8 @@ type BatchView = {
 const LABELS: Record<ImportEntity, string> = {
   patients: "Patients",
   doctors: "Doctors",
+  doctor_shares: "Doctor shares",
+  doctor_procedure_shares: "Doctor procedure shares",
   procedures: "Procedures",
   visits: "Clinical notes",
   fin_invoice: "Invoices",
@@ -41,7 +43,8 @@ const LABELS: Record<ImportEntity, string> = {
   fin_expense: "Expenses",
   fin_payout: "Doctor payouts",
 };
-const RECORD_ENTITIES: ImportEntity[] = ["patients", "doctors", "procedures", "visits"];
+const RECORD_ENTITIES: ImportEntity[] = ["patients", "procedures", "visits"];
+const DOCTOR_ENTITIES: ImportEntity[] = ["doctors", "doctor_shares", "doctor_procedure_shares"];
 const FINANCE_ENTITIES: ImportEntity[] = ["fin_invoice", "fin_payment", "fin_expense", "fin_payout"];
 
 /** The step's number, sized to sit on the title's baseline rather than above it. */
@@ -154,6 +157,7 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
         <CardContent>
         <div className="space-y-3">
           <EntityGroup title="Records" ids={RECORD_ENTITIES} entity={entity} onPick={(id) => { setEntity(id); reset(); }} />
+          <EntityGroup title="Doctors and their shares" ids={DOCTOR_ENTITIES} entity={entity} onPick={(id) => { setEntity(id); reset(); }} />
           <EntityGroup title="Financial history (read-only archive)" ids={FINANCE_ENTITIES} entity={entity} onPick={(id) => { setEntity(id); reset(); }} />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border well p-3">
@@ -435,7 +439,7 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
                   <span className="text-muted-foreground">Undone</span>
                 ) : (
                   <span>
-                    {b.counts.imported ?? 0} imported{b.counts.skipped ? `, ${b.counts.skipped} skipped` : ""}
+                    {b.counts.imported ?? 0} {isShareEntity(b.entity) ? "changed" : "imported"}{b.counts.skipped ? `, ${b.counts.skipped} skipped` : ""}
                   </span>
                 ),
             },
@@ -445,7 +449,7 @@ export function ImportUI({ clinicId, batches }: { clinicId: string; batches: Bat
               header: "",
               align: "right",
               hideOnCard: false,
-              cell: (b) => (b.status === "active" ? <UndoBatchButton clinicId={clinicId} batchId={b.id} /> : null),
+              cell: (b) => (b.status === "active" ? <UndoBatchButton clinicId={clinicId} batchId={b.id} entity={b.entity} /> : null),
             },
           ]}
         />
@@ -504,7 +508,10 @@ function Stat({ label, value, tone = "" }: { label: string; value: number; tone?
 }
 
 /** The per-row "Undo import" action (styled confirm + refresh). */
-function UndoBatchButton({ clinicId, batchId }: { clinicId: string; batchId: string }) {
+/** These imports CHANGE doctors already at the clinic rather than add records. */
+const isShareEntity = (e: string) => e === "doctor_shares" || e === "doctor_procedure_shares";
+
+function UndoBatchButton({ clinicId, batchId, entity }: { clinicId: string; batchId: string; entity: string }) {
   const router = useRouter();
   return (
     <ConfirmDialog
@@ -512,7 +519,11 @@ function UndoBatchButton({ clinicId, batchId }: { clinicId: string; batchId: str
       triggerVariant="ghost"
       triggerClassName="h-6 px-2 text-xs text-destructive hover:text-destructive"
       title="Undo this import?"
-      description="It soft-deletes every record this batch created. You can fix the file and re-import afterwards."
+      description={
+        isShareEntity(entity)
+          ? "Each fee and share it changed goes back to what it was before — except any changed by hand since. You can fix the file and re-import afterwards."
+          : "It soft-deletes every record this batch created. You can fix the file and re-import afterwards."
+      }
       confirmLabel="Undo import"
       confirmVariant="destructive"
       onConfirm={async () => {

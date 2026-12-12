@@ -214,7 +214,47 @@ in the activity log. Each call is metered into `ai_usage`. 10 uploads an hour pe
 A background job (202 + `after()`, the page polls every 5 s); a run stuck 30 minutes is
 marked failed. Old `.xls` cannot be read — save it as `.xlsx`.
 
+**Doctors' shares in a price list** (owner, 2026-12-13) become the Doctor procedure
+shares file (§11): a share column per doctor (each cell → that doctor's row for the
+procedure, empty cells skipped), a doctor column, or one share column naming no doctor
+(given to every doctor in the doctors file and already at the clinic, each row warned
+"for all doctors — check"). "Dr X gets 30% of all treatments" goes to Doctor shares.
+Shares are copied as written; the share and procedure checks are run here as well,
+because the validator stops at a doctor who is not at the clinic yet. Import order:
+patients, procedures, doctors, doctor shares, doctor procedure shares, visits, old money.
+
 `core/admin/import/ai-prepare.ts` (job, prompts, schemas), `ai-prepare-rules.ts` (pure
 cleaning), `core/ai/prompt-runner#runStructuredPrompt`, `POST
 /api/admin/clinics/[id]/import-ai`, `GET …/import-ai/[runId]/[entity]`, `import_ai_runs`
 (`0171`). `scripts/test-import-ai-prepare.ts` (AI stubbed — nothing is sent or paid).
+
+## 11. Doctor shares (owner, 2026-12-13)
+
+How a doctor is paid, in the same storage as the staff record's share editor
+(docs/doctor-shares-plan.md): a consultation fee, a **consultation share %**, an
+**all-procedures share %**, and **per-procedure shares** that replace it on one procedure.
+
+- **Doctors file**: two more columns, `consultation_share` and `procedure_share` (%,
+  blank = 0, as on Add team member).
+- **Doctor shares** (`doctor_shares`): `doctor, cnic, phone, consultation_fee,
+  consultation_share, procedure_share` — for doctors ALREADY at the clinic. A blank cell
+  leaves that value as it is; a changed non-zero value is warned "old → new"; the same
+  values are a duplicate; nothing to change is an error.
+- **Doctor procedure shares** (`doctor_procedure_shares`): `doctor, cnic, phone,
+  procedure, share, price` — one row per doctor and procedure. The procedure is found by
+  name in the clinic's list (import Procedures first). A pair already at that share is a
+  duplicate; a different one is replaced and warned.
+- **Reading a share** (`share-rows.ts#parseSharePct`, pure, shared with the AI): "40",
+  "40%" → 40; "33.3%" → 33, warned; "60/40" → 60 for the doctor, warned to check;
+  "Rs 1,500" (or a plain number over 100) → a percent of `price`, else of the
+  procedure's list price ("Worked out from Rs 1500 of Rs 5000 = 30%"); no price, more
+  than the price, over 100%, or words → refused.
+- **Which doctor**: CNIC (never echoed back), else mobile, else exact name ignoring
+  "Dr." and spacing; two doctors with one name → add the CNIC.
+- **Undo**: these batches change rows rather than add them, so each keeps what it
+  changed (`import_batches.undo_data`, `0172`). Undo puts the old value back only where
+  the value is still what the import wrote — a share edited by hand since stays — and
+  removes an override the import added.
+
+`core/admin/import/doctor-shares.ts`, `share-rows.ts`. `scripts/test-doctor-shares-import.ts`
+(in `npm run test:import`).

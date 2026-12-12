@@ -3,6 +3,7 @@ import { STAFF_PREFIXES, USERNAME_REGEX } from "@/core/types/auth";
 import { parseDoctorSpecialties } from "@/core/users/doctor-specialties";
 import { NATIONAL_ID_REQUIRED, OFFERED_NATIONAL_ID_CODES, parseNationalId } from "@/core/users/national-id";
 import { normalizePhone, parseAmount, type RowResult } from "./types";
+import { parseSharePct } from "./share-rows";
 
 /**
  * Bulk doctor import (owner, 2026-12-11) — the PURE half: one sheet row → a doctor
@@ -22,6 +23,9 @@ export type DoctorRow = {
   /** As typed (≥ 8), or null → the server makes a temporary one. */
   password: string | null;
   consultationFee: number;
+  /** Percents 0–100; blank in the sheet = 0, as on Add team member. */
+  consultationSharePct: number;
+  procedureSharePct: number;
   dailyAppointmentLimit: number;
   availability: DayAvailability[];
 };
@@ -121,6 +125,19 @@ export function validateDoctorRow(row: Record<string, string>): RowResult<Doctor
   // admin sets it on Team. A password alone belongs to a username nobody knows.
   if (password && !username) return { kind: "error", reason: "Add a username too, or leave both username and password blank" };
 
+  // Shares: a percent only — a doctor's share has no price to work rupees out of.
+  const shares: number[] = [];
+  for (const [key, label] of [["consultation_share", "Consultation share"], ["procedure_share", "Procedure share"]] as const) {
+    const r = parseSharePct(cell(row, key));
+    if ("error" in r) return { kind: "error", reason: `${label}: ${r.error}` };
+    if ("blank" in r) shares.push(0);
+    else {
+      if (r.warning) warnings.push(`${label}: ${r.warning}`);
+      shares.push(r.pct);
+    }
+  }
+  const [consultationSharePct, procedureSharePct] = shares;
+
   let consultationFee = 0;
   const rawFee = cell(row, "consultation_fee");
   if (rawFee) {
@@ -167,6 +184,8 @@ export function validateDoctorRow(row: Record<string, string>): RowResult<Doctor
       username,
       password,
       consultationFee,
+      consultationSharePct,
+      procedureSharePct,
       dailyAppointmentLimit,
       availability,
     },

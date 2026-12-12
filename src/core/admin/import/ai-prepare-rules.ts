@@ -1,6 +1,7 @@
 import { csvLine } from "@/core/lib/csv";
 import { toE164 } from "@/core/lib/phone";
 import { FIELDS } from "./fields";
+import { matchName, parseSharePct } from "./share-rows";
 import { IMPORT_TEMPLATES } from "./templates";
 import type { ImportEntity } from "./types";
 
@@ -16,8 +17,10 @@ import type { ImportEntity } from "./types";
 /** What the AI may put a file's rows into — every kind the Import page takes. */
 export const AI_ENTITIES = [
   "patients",
-  "doctors",
   "procedures",
+  "doctors",
+  "doctor_shares",
+  "doctor_procedure_shares",
   "visits",
   "fin_invoice",
   "fin_payment",
@@ -26,7 +29,8 @@ export const AI_ENTITIES = [
 ] as const satisfies readonly ImportEntity[];
 export type AiEntity = (typeof AI_ENTITIES)[number];
 
-/** The order to import the files in: a visit or payment needs its patient first. */
+/** The order to import the files in: a visit or payment needs its patient first, a
+ *  doctor's share on a procedure needs the doctor and the procedure. */
 export const IMPORT_ORDER: AiEntity[] = [...AI_ENTITIES];
 
 /** Every field key any kind has — the AI names fields from this one list. */
@@ -38,7 +42,13 @@ const DATE_FIELDS = new Set(["registered_on", "date_of_birth", "visit_date", "in
 const MONEY_FIELDS = new Set(["opening_balance", "price", "amount", "gross", "discount", "consultation_fee"]);
 
 /** One row the AI found, before cleaning: field → value as it was written. */
-export type FoundRow = { values: Record<string, string>; source: string; notes: string[] };
+export type FoundRow = {
+  values: Record<string, string>;
+  source: string;
+  notes: string[];
+  /** A procedure share the file gives without naming a doctor: it is everyone's. */
+  allDoctors?: boolean;
+};
 /** After cleaning: the values to write, plus what the cleaning wants a person to check. */
 export type CleanRow = { values: Record<string, string>; source: string; warnings: string[] };
 
@@ -198,14 +208,31 @@ export function validationCsv(entity: AiEntity, rows: CleanRow[]): string {
   return [csvLine(cols), ...rows.map((r) => csvLine(cols.map((c) => r.values[c] ?? "")))].join("\r\n") + "\r\n";
 }
 
-const normName = (s: string) => s.trim().toLowerCase().replace(/^(dr\.?|mr\.?|mrs\.?|ms\.?)\s+/, "").replace(/\s+/g, " ");
+const normName = matchName;
+const cnicDigits = (s: string) => (s ?? "").replace(/\D/g, "");
+
+/**
+ * A procedure share with no doctor named ("RCT — doctor's share 40%") is, in our terms,
+ * the same share for every doctor: one row per doctor known — in the prepared doctors
+ * file or already at the clinic — each saying so. With no doctor known it stays one row
+ * without a doctor, which the Import page refuses until one is typed in.
+ */
+export function expandAllDoctors(rows: FoundRow[], doctorNames: string[]): FoundRow[] {
+  const names = [...new Map(doctorNames.filter((n) => n.trim()).map((n) => [normName(n), n.trim()])).values()];
+  return rows.flatMap((r) => {
+    if (!r.allDoctors) return [r];
+    const note = "The file gives this share for all doctors — check it is right for this one";
+    if (names.length === 0) return [{ ...r, allDoctors: false, notes: [...r.notes, "The file names no doctor for this share — type one in"] }];
+    return names.map((n) => ({ ...r, allDoctors: false, values: { ...r.values, doctor: n }, notes: [...r.notes, note] }));
+  });
+}
 
 /**
  * The patients and doctors in the prepared files, so a visit or payment whose patient
  * is IN the patients file is not reported as "not found" — it will be, once that file
  * is imported first. Matched as the Import page matches: old number, phone, name.
  */
-export function referenceIndex(patients: CleanRow[], doctors: CleanRow[]) {
+export function referenceIndex(patients: CleanRow[], doctors: CleanRow[], procs: CleanRow[] = []) {
   const refs = new Set<string>();
   const phones = new Set<string>();
   const names = new Set<string>();
@@ -218,6 +245,11 @@ export function referenceIndex(patients: CleanRow[], doctors: CleanRow[]) {
     if (n) names.add(n);
   }
   const doctorNames = new Set(doctors.map((d) => normName(d.values.full_name ?? "")).filter(Boolean));
+  const doctorCnics = new Set(doctors.map((d) => cnicDigits(d.values.cnic ?? "")).filter(Boolean));
+  const doctorPhones = new Set(
+    doctors.map((d) => toE164(d.values.phone ?? "")).flatMap((p) => (p.valid && p.phone ? [p.phone] : [])),
+  );
+  const procNames = new Set(procs.map((p) => normName(p.values.name ?? "")).filter(Boolean));
   return {
     hasPatient(v: Record<string, string>): boolean {
       const ref = (v.external_ref ?? "").trim().toLowerCase();
@@ -227,8 +259,17 @@ export function referenceIndex(patients: CleanRow[], doctors: CleanRow[]) {
       const n = normName(v.patient_name ?? "");
       return !!n && names.has(n);
     },
-    hasDoctor(name: string): boolean {
-      return doctorNames.has(normName(name));
+    /** By CNIC, mobile or name — as the shares import finds a doctor. */
+    hasDoctor(v: Record<string, string>): boolean {
+      const c = cnicDigits(v.cnic ?? "");
+      if (c && doctorCnics.has(c)) return true;
+      const ph = toE164(v.phone ?? "");
+      if (ph.valid && ph.phone && doctorPhones.has(ph.phone)) return true;
+      const n = normName(v.doctor ?? "");
+      return !!n && doctorNames.has(n);
+    },
+    hasProcedure(name: string): boolean {
+      return procNames.has(normName(name));
     },
   };
 }
@@ -236,9 +277,38 @@ export function referenceIndex(patients: CleanRow[], doctors: CleanRow[]) {
 /** Does this validator message only say the patient / doctor is not in the clinic YET? */
 export const isPatientNotFound = (m: string) => /^patient not found/i.test(m);
 export const isDoctorNotFound = (m: string) => /^doctor not found/i.test(m);
+export const isProcedureNotFound = (m: string) => /^procedure not found/i.test(m);
 
 /** "patients" → "patients.csv" in a download, in the import order (01-patients.csv …). */
 export function outputFileName(entity: AiEntity): string {
   const n = IMPORT_ORDER.indexOf(entity) + 1;
-  return `${pad2(n)}-${entity.replace("fin_", "old-").replace("_", "-")}.csv`;
+  return `${pad2(n)}-${entity.replace("fin_", "old-").replaceAll("_", "-")}.csv`;
+}
+
+export type Check = { level: "error" | "warning"; message: string };
+
+/**
+ * The share checks, for the AI preparation. The Import page's validator finds the
+ * doctor BEFORE it reads the share — and at preparation time the doctor is usually not
+ * at the clinic yet, so it stops at "Doctor not found" (which is then not shown: the
+ * doctor is in the doctors file) and never reads the share. These are the same
+ * readings, worded the same, so where both run the row says it once.
+ */
+export function shareChecks(entity: AiEntity, values: Record<string, string>, priceOf: (procedure: string) => string): Check[] {
+  const out: Check[] = [];
+  const read = (raw: string, price: string | undefined, label: string | null) => {
+    const r = parseSharePct(raw, price);
+    const pre = label ? `${label}: ` : "";
+    if ("error" in r) out.push({ level: "error", message: pre + r.error });
+    else if ("pct" in r && r.warning) out.push({ level: "warning", message: pre + r.warning });
+    return r;
+  };
+  if (entity === "doctor_procedure_shares") {
+    const price = (values.price ?? "").trim() || priceOf(values.procedure ?? "");
+    if ("blank" in read(values.share ?? "", price, null)) out.push({ level: "error", message: "Missing share" });
+  } else if (entity === "doctor_shares") {
+    read(values.consultation_share ?? "", undefined, "Consultation share");
+    read(values.procedure_share ?? "", undefined, "Procedure share");
+  }
+  return out;
 }

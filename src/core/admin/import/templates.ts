@@ -23,9 +23,19 @@ export const IMPORT_TEMPLATES: Record<ImportEntity, { columns: string[]; sample:
     note: "Identify the patient by external_ref (old number), phone, OR exact name. visit_date is optional (defaults to today). doctor is matched to staff by name if it exists. The note text is diagnosis + treatment + note combined, and at least one is required.",
   },
   doctors: {
-    columns: ["title", "full_name", "phone", "specialty", "cnic", "consultation_fee", "daily_limit", "days", "start_time", "end_time", "username", "password"],
-    sample: ["Dr", "Ayesha Khan", "03001234567", "Orthodontist; General Dentist", "35202-1234567-1", "2000", "20", "Mon-Sat", "5:00 PM", "10:00 PM", "", ""],
-    note: "One row per doctor. full_name, phone (mobile), specialty and cnic are required, as on Add team member; several specialties are separated by ; . days (Mon-Sat, Mon,Wed,Fri, daily) + start_time + end_time set visiting hours — leave them blank to set hours later. username + password (at least 8 characters) → the doctor can sign in and sets their own password the first time. Leave BOTH blank and the doctor is added with no login yet — the clinic admin sets it under Team. A password without a username is refused.",
+    columns: ["title", "full_name", "phone", "specialty", "cnic", "consultation_fee", "consultation_share", "procedure_share", "daily_limit", "days", "start_time", "end_time", "username", "password"],
+    sample: ["Dr", "Ayesha Khan", "03001234567", "Orthodontist; General Dentist", "35202-1234567-1", "2000", "50", "30", "20", "Mon-Sat", "5:00 PM", "10:00 PM", "", ""],
+    note: "One row per doctor. full_name, phone (mobile), specialty and cnic are required, as on Add team member; several specialties are separated by ; . days (Mon-Sat, Mon,Wed,Fri, daily) + start_time + end_time set visiting hours — leave them blank to set hours later. username + password (at least 8 characters) → the doctor can sign in and sets their own password the first time. Leave BOTH blank and the doctor is added with no login yet — the clinic admin sets it under Team. A password without a username is refused. consultation_share and procedure_share are percents (0–100) of the consultation fee and of every procedure; blank = 0.",
+  },
+  doctor_shares: {
+    columns: ["doctor", "cnic", "phone", "consultation_fee", "consultation_share", "procedure_share"],
+    sample: ["Dr Ayesha Khan", "35202-1234567-1", "03001234567", "2000", "50", "30"],
+    note: "Doctors already at the clinic (import the Doctors file first). The doctor is found by cnic, else phone, else exact name. consultation_share and procedure_share are percents (0–100); procedure_share is their share of EVERY procedure unless a Doctor procedure share says otherwise. A blank cell leaves that value as it is. Undo puts the old values back.",
+  },
+  doctor_procedure_shares: {
+    columns: ["doctor", "cnic", "phone", "procedure", "share", "price"],
+    sample: ["Dr Ayesha Khan", "35202-1234567-1", "", "Root canal", "40", ""],
+    note: "One row per doctor and procedure whose share differs from their all-procedures share. Import Procedures and Doctors first. The doctor is found by cnic, phone or exact name; the procedure by its name. share is a percent (40 or 40%); a share in rupees (Rs 1,500) is turned into a percent of the price column, or of the procedure's price in the clinic's list when price is blank. A row for a doctor and procedure that already has a share replaces it; Undo puts the old one back.",
   },
   // ── Financial-history archive ──
   fin_invoice: {

@@ -13,7 +13,7 @@ import { logActivity } from "@/core/audit/log";
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 
 const ENTITIES: ImportEntity[] = [
-  "patients", "procedures", "visits", "doctors",
+  "patients", "procedures", "visits", "doctors", "doctor_shares", "doctor_procedure_shares",
   "fin_invoice", "fin_payment", "fin_expense", "fin_payout",
 ];
 function entityOf(v: FormDataEntryValue | null): ImportEntity {

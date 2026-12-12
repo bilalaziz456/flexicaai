@@ -3,7 +3,8 @@ import "server-only";
 import { desc, eq, inArray, lt } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { db } from "@/core/db";
-import { importAiRuns } from "@/core/db/schema";
+import { importAiRuns, procedures, users } from "@/core/db/schema";
+import { matchName } from "./share-rows";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import { newDeleteGroup, softDeleteValues } from "@/core/db/soft-delete";
 import { deleteFileByKey, readFileByKey, saveClinicFile } from "@/core/integrations/storage";
@@ -24,8 +25,11 @@ import {
   CLINIC_DETAIL_KEYS,
   IMPORT_ORDER,
   cleanRows,
+  expandAllDoctors,
   isDoctorNotFound,
   isPatientNotFound,
+  isProcedureNotFound,
+  shareChecks,
   outputCsv,
   outputFileName,
   referenceIndex,
@@ -79,6 +83,10 @@ const ENTITY_HELP: Record<AiEntity, string> = {
   patients: "patients — one row per patient (the patient list / register)",
   doctors: "doctors — one row per doctor working at the clinic",
   procedures: "procedures — the clinic's price list of treatments and services",
+  doctor_shares:
+    "doctor_shares — a doctor's consultation fee, their share of the consultation fee, and their share of ALL procedures (\"Dr X gets 30% of treatments\")",
+  doctor_procedure_shares:
+    "doctor_procedure_shares — a doctor's share of ONE procedure (\"Dr X: RCT 40%\"); one row per doctor and procedure. A share given for a procedure without naming a doctor is a row with no doctor fields",
   visits: "visits — what was found and done at a patient's visit (clinical notes)",
   fin_invoice: "fin_invoice — old bills / invoices issued to patients",
   fin_payment: "fin_payment — money received from patients (receipts); a refund is a negative amount",
@@ -96,7 +104,8 @@ Rules — these matter more than anything else:
 - A field that is not in the file is left out, never guessed. A patient's age is not a date of birth; a bill's total is not a payment unless the file says it was paid.
 - Skip headings, totals, subtotals, page footers and blank lines; they are not records.
 - Where a value is hard to read (handwriting, a smudge, a cut-off cell), copy your best reading and say so in "uncertain".
-- Use each field only for its own kind of record.`;
+- Use each field only for its own kind of record.
+- A doctor's share is copied as written — "40%", "Rs 1,500", "60/40" — never worked out. A price list that also shows doctors' shares holds procedures AND doctor_procedure_shares.`;
 
 const fieldEnum = { type: "string", enum: ALL_FIELD_KEYS };
 const entityEnum = { type: "string", enum: [...AI_ENTITIES] };
@@ -121,9 +130,20 @@ const SHEET_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["entity", "columns"],
+        required: ["entity", "columns", "doctorColumns"],
         properties: {
           entity: entityEnum,
+          // A price list with one share column PER DOCTOR (headed with the doctor's
+          // name): each such column, and the doctor as its heading writes them.
+          doctorColumns: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["column", "doctor"],
+              properties: { column: { type: "integer" }, doctor: { type: "string" } },
+            },
+          },
           columns: {
             type: "array",
             items: {
@@ -185,7 +205,7 @@ const DOC_SCHEMA = {
 
 export type SheetMap = {
   headerRow: number;
-  tables: { entity: AiEntity; columns: { field: string; column: number }[] }[];
+  tables: { entity: AiEntity; columns: { field: string; column: number }[]; doctorColumns: { column: number; doctor: string }[] }[];
   clinicDetails: { name: string; value: string }[];
   note: string;
 };
@@ -215,7 +235,7 @@ export const claudeReader: AiReader = {
 
 ${rows.map((r, i) => `row ${i}: ${JSON.stringify(Object.fromEntries(r.map((c, j) => [j, clip(c)]).filter(([, c]) => c !== "")))}`).join("\n")}
 
-Say which row is the header row (-1 if there is none), and for each kind of record this sheet holds, which column number holds each of its fields. A sheet can hold more than one kind — a bill register that also shows the amount received holds bills AND payments; give each. A sheet that holds no records (a summary, a chart, notes) gets no tables, and "note" says why in a few words. If the sheet names the clinic itself (its name, phone, address…), put that in clinicDetails.`,
+Say which row is the header row (-1 if there is none), and for each kind of record this sheet holds, which column number holds each of its fields. A sheet can hold more than one kind — a bill register that also shows the amount received holds bills AND payments; a price list that shows doctors' shares holds procedures AND doctor_procedure_shares; give each. For doctor_procedure_shares: map "procedure" (and "price" if there is one); if each doctor has their own share column, list those columns in doctorColumns with the doctor's name as the heading writes it; if there is a doctor column, map "doctor" and "share"; if there is one share column and no doctor, map "share" only. Every other table gets an empty doctorColumns. A sheet that holds no records (a summary, a chart, notes) gets no tables, and "note" says why in a few words. If the sheet names the clinic itself (its name, phone, address…), put that in clinicDetails.`,
         },
       ],
     }),
@@ -296,7 +316,10 @@ async function readSheet(
   for (const t of data.tables) {
     const own = new Set(FIELDS[t.entity]?.map((f) => f.key) ?? []);
     const cols = t.columns.filter((c) => own.has(c.field) && c.column >= 0);
-    if (cols.length === 0) continue;
+    // One share column per doctor: each cell becomes that doctor's row for the procedure.
+    const perDoctor = t.entity === "doctor_procedure_shares" ? (t.doctorColumns ?? []).filter((d) => d.column >= 0 && d.doctor.trim()) : [];
+    const namesDoctor = cols.some((c) => c.field === "doctor" || c.field === "cnic" || c.field === "phone");
+    if (cols.length === 0 && perDoctor.length === 0) continue;
     let count = 0;
     for (let r = header + 1; r < matrix.length; r++) {
       const cells = matrix[r];
@@ -308,8 +331,19 @@ async function readSheet(
         // Two columns for one field (first + last name) are joined, in sheet order.
         if (v) values[c.field] = values[c.field] ? `${values[c.field]} ${v}` : v;
       }
+      if (perDoctor.length) {
+        if (!values.procedure) continue;
+        for (const d of perDoctor) {
+          const share = (cells[d.column] ?? "").trim();
+          if (!share) continue;
+          addFound(found, t.entity, { values: { ...values, doctor: d.doctor.trim(), share }, source: `${label}, row ${r + 1}`, notes: [] });
+          count++;
+        }
+        continue;
+      }
       if (Object.keys(values).length === 0) continue;
-      addFound(found, t.entity, { values, source: `${label}, row ${r + 1}`, notes: [] });
+      const allDoctors = t.entity === "doctor_procedure_shares" && !namesDoctor;
+      addFound(found, t.entity, { values, source: `${label}, row ${r + 1}`, notes: [], allDoctors });
       count++;
     }
     if (count === 0) notes.push(`${label}: looked like ${t.entity} but had no rows`);
@@ -370,6 +404,7 @@ function takeDocument(data: DocRead, file: string, found: Found, notes: string[]
         values,
         source: `${file}${r.page > 0 ? `, page ${r.page}` : ""}`,
         notes: uncertain ? [`Hard to read: ${uncertain.slice(0, 200)}`] : [],
+        allDoctors: t.entity === "doctor_procedure_shares" && !values.doctor && !values.cnic && !values.phone,
       });
     }
   }
@@ -379,18 +414,68 @@ type Output = { entity: string; key: string; rows: number; errors: number; dupli
 
 /** Clean, check with the Import page's own validators, and write one CSV per kind. */
 async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
+  const shared = found.get("doctor_procedure_shares");
+  if (shared?.some((r) => r.allDoctors)) {
+    const atClinic = await db
+      .select({ prefix: users.prefix, fullName: users.fullName })
+      .from(users)
+      .where(byClinic(users.clinicId, clinicId, notDeleted(users.deletedAt), eq(users.role, "doctor")));
+    const names = [
+      ...(found.get("doctors") ?? []).map((d) => d.values.full_name ?? ""),
+      ...atClinic.map((d) => [d.prefix, d.fullName].filter(Boolean).join(" ")),
+    ];
+    found.set("doctor_procedure_shares", expandAllDoctors(shared, names));
+  }
   const cleaned = new Map<AiEntity, CleanRow[]>();
   for (const e of IMPORT_ORDER) {
     const rows = found.get(e);
     if (rows?.length) cleaned.set(e, cleanRows(e, rows));
   }
-  const refs = referenceIndex(cleaned.get("patients") ?? [], cleaned.get("doctors") ?? []);
+  const refs = referenceIndex(cleaned.get("patients") ?? [], cleaned.get("doctors") ?? [], cleaned.get("procedures") ?? []);
+
+  // Procedure prices and names, from the prepared file then the clinic's list — for a
+  // share in rupees, and for a share whose procedure is in neither.
+  const priceByName = new Map<string, string>();
+  for (const p of cleaned.get("procedures") ?? []) {
+    const k = matchName(p.values.name ?? "");
+    if (k && p.values.price && !priceByName.has(k)) priceByName.set(k, p.values.price);
+  }
+  const clinicProcs = new Set<string>();
+  if (cleaned.has("doctor_procedure_shares")) {
+    const rows = await db
+      .select({ name: procedures.name, price: procedures.price })
+      .from(procedures)
+      .where(byClinic(procedures.clinicId, clinicId, notDeleted(procedures.deletedAt)));
+    for (const r of rows) {
+      const k = matchName(r.name);
+      clinicProcs.add(k);
+      if (!priceByName.has(k) && r.price > 0) priceByName.set(k, String(r.price));
+    }
+  }
+  const priceOf = (name: string) => priceByName.get(matchName(name)) ?? "";
+
   const outputs: Output[] = [];
   for (const [entity, rows] of cleaned) {
     const buf = new TextEncoder().encode(validationCsv(entity, rows)).buffer as ArrayBuffer;
     const preview = await previewImport(clinicId, entity, "prepared.csv", buf, null, { allIssues: true });
     const extra = new Map<number, string[]>();
     const errorRows = new Set<number>();
+    const add = (i: number, level: "error" | "warning", message: string) => {
+      const msg = level === "error" ? `Will be skipped: ${message}` : message;
+      const list = extra.get(i) ?? [];
+      if (!list.includes(msg)) extra.set(i, [...list, msg]);
+      if (level === "error") errorRows.add(i);
+    };
+    // The share and procedure checks the validator does not reach before the doctor exists.
+    rows.forEach((r, i) => {
+      for (const c of shareChecks(entity, r.values, priceOf)) add(i, c.level, c.message);
+      if (entity === "doctor_procedure_shares") {
+        const name = (r.values.procedure ?? "").trim();
+        if (name && !refs.hasProcedure(name) && !clinicProcs.has(matchName(name))) {
+          add(i, "error", `Procedure not found (${name}) — not in the procedures file either`);
+        }
+      }
+    });
     for (const issue of preview.issues) {
       const i = issue.row - 2; // +2 in the validators: 1-based rows + the header line
       if (i < 0 || i >= rows.length) continue;
@@ -401,14 +486,13 @@ async function writeOutputs(clinicId: string, found: Found): Promise<Output[]> {
         if (refs.hasPatient(rows[i].values)) continue;
         msg = `${msg} — not in the patients file either`;
       } else if (isDoctorNotFound(msg)) {
-        if (refs.hasDoctor(rows[i].values.doctor ?? "")) continue;
+        if (refs.hasDoctor(rows[i].values)) continue;
         msg = `${msg} — not in the doctors file either`;
+      } else if (isProcedureNotFound(msg)) {
+        if (refs.hasProcedure(rows[i].values.procedure ?? "")) continue;
+        msg = msg.replace(" — import the Procedures file first", "") + " — not in the procedures file either";
       }
-      if (issue.level === "error") {
-        errorRows.add(i);
-        msg = `Will be skipped: ${msg}`;
-      }
-      extra.set(i, [...(extra.get(i) ?? []), msg]);
+      add(i, issue.level, msg);
     }
     const csv = outputCsv(entity, rows, extra);
     const key = await saveClinicFile(clinicId, "import-ai", Buffer.from(csv, "utf8"), "csv");

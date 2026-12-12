@@ -5,6 +5,7 @@ import { commitProcedures, previewProcedures } from "./procedures";
 import { commitVisits, previewVisits } from "./visits";
 import { commitDoctors, previewDoctors } from "./doctors";
 import { commitFinancial, previewFinancial } from "./financial";
+import { commitDoctorShares, commitProcedureShares, previewDoctorShares, previewProcedureShares } from "./doctor-shares";
 import { isFinancialEntity, type ImportEntity, type ImportPreview, type ImportResult, type PreviewOptions } from "./types";
 
 export { listBatches, undoBatch, type BatchRow } from "./batches";
@@ -28,6 +29,8 @@ export function previewImport(
   if (entity === "procedures") return previewProcedures(clinicId, filename, buf, mapping, opts);
   if (entity === "visits") return previewVisits(clinicId, filename, buf, mapping, opts);
   if (entity === "doctors") return previewDoctors(clinicId, filename, buf, mapping, opts);
+  if (entity === "doctor_shares") return previewDoctorShares(clinicId, filename, buf, mapping, opts);
+  if (entity === "doctor_procedure_shares") return previewProcedureShares(clinicId, filename, buf, mapping, opts);
   return previewPatients(clinicId, filename, buf, mapping, opts);
 }
 
@@ -45,5 +48,7 @@ export function commitImport(
   if (entity === "procedures") return commitProcedures(clinicId, filename, buf, actor, mapping);
   if (entity === "visits") return commitVisits(clinicId, filename, buf, actor, mapping);
   if (entity === "doctors") return commitDoctors(clinicId, filename, buf, actor, mapping);
+  if (entity === "doctor_shares") return commitDoctorShares(clinicId, filename, buf, actor, mapping);
+  if (entity === "doctor_procedure_shares") return commitProcedureShares(clinicId, filename, buf, actor, mapping);
   return commitPatients(clinicId, filename, buf, actor, mapping);
 }

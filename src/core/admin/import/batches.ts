@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/core/db";
 import { importBatches, importedTransactions, patients, procedures, sessions, users, visits } from "@/core/db/schema";
 import { newDeleteGroup, softDeleteValues } from "@/core/db/soft-delete";
-import type { ImportEntity } from "./types";
+import { undoShareBatch } from "./doctor-shares";
 
 export type BatchRow = {
   id: string;
@@ -58,13 +58,23 @@ export async function undoBatch(
   actor: { id: string },
 ): Promise<boolean> {
   const [batch] = await db
-    .select({ entity: importBatches.entity, status: importBatches.status })
+    .select({ entity: importBatches.entity, status: importBatches.status, undoData: importBatches.undoData })
     .from(importBatches)
     .where(and(eq(importBatches.id, batchId), eq(importBatches.clinicId, clinicId)))
     .limit(1);
   if (!batch || batch.status !== "active") return false;
 
-  const table = TABLE[batch.entity as ImportEntity];
+  // A shares import CHANGED doctors rather than adding rows: put the old values back.
+  if (batch.entity === "doctor_shares" || batch.entity === "doctor_procedure_shares") {
+    await undoShareBatch(clinicId, batch.undoData ?? []);
+    await db
+      .update(importBatches)
+      .set({ status: "undone" })
+      .where(and(eq(importBatches.clinicId, clinicId), eq(importBatches.id, batchId)));
+    return true;
+  }
+
+  const table = TABLE[batch.entity as keyof typeof TABLE];
   if (!table) return false;
 
   const sd = softDeleteValues(actor.id, newDeleteGroup(), false);
