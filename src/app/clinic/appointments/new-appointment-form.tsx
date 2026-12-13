@@ -4,7 +4,7 @@ import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
 import { ActionForm } from "@/core/ui/action-form";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { Check, MessageCircle, Minus, Plus, Printer, Search, Ticket, X } from "lucide-react";
+import { MessageCircle, Minus, Plus, Printer, Search, Ticket, X } from "lucide-react";
 import { closeWhatsAppTab, openWhatsAppTab } from "@/core/ui/whatsapp-on-arrival";
 import { cn } from "@/core/lib/utils";
 import {
@@ -26,6 +26,7 @@ import { Label } from "@/core/ui/label";
 import { TimeSelect } from "@/core/ui/time-select";
 import { useActionToast } from "@/core/ui/toast";
 import { SearchableSelect } from "@/core/ui/searchable-select";
+import { MultiSearchPicker } from "@/core/ui/multi-search-picker";
 import { syncChecked } from "@/core/ui/checkbox-sync";
 import {
   LineDiscountEditor,
@@ -1114,35 +1115,16 @@ export function NewAppointmentForm({
         {procedures.length > 0 ? (
           <div className="space-y-2 sm:col-span-2">
             <Label>Procedures (optional)</Label>
-            <div className="flex flex-wrap gap-2">
-              {procedures.map((p) => {
-                const checked = procSel.has(p.id);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={checked}
-                    onClick={() => toggleProc(p.id)}
-                    className={cn(
-                      "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                      checked ? "border-primary bg-primary/10" : "hover:bg-accent",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-flex size-4 shrink-0 items-center justify-center rounded border",
-                        checked
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-input",
-                      )}
-                    >
-                      {checked ? <Check className="size-3" aria-hidden="true" /> : null}
-                    </span>
-                    {p.name} · {formatPkr(p.price)}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Search, ↑/↓ and Enter — a clinic can have 200 procedures (owner,
+                2026-12-14); what is picked is listed right below, each with a remove. */}
+            <MultiSearchPicker
+              items={procedures.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
+              selected={new Set(procSel.keys())}
+              onToggle={toggleProc}
+              ariaLabel="Add procedures"
+              placeholder={`Search ${procedures.length} procedures — type, ↓ and Enter to add`}
+              addLabel="Add procedures"
+            />
 
             {/* Per-procedure quantity + the line total. A line's only discount is the
                 clinic offer (shown under its name); the patient's own discount is the
@@ -1218,6 +1200,7 @@ export function NewAppointmentForm({
                             ) : null}
                             <span className="font-medium">{formatPkr(line.net)}</span>
                           </span>
+                          <RemoveLineButton label={p.name} onClick={() => toggleProc(p.id)} />
                         </div>
                       </li>
                     );
@@ -1245,33 +1228,14 @@ export function NewAppointmentForm({
           <div className="space-y-2 sm:col-span-2">
             <Label>Services &amp; other charges (optional)</Label>
             {services.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {services.map((p) => {
-                  const checked = svcSel.has(p.id);
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() => toggleSvc(p.id, p.price)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                        checked ? "border-primary bg-primary/10" : "hover:bg-accent",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "inline-flex size-4 shrink-0 items-center justify-center rounded border",
-                          checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
-                        )}
-                      >
-                        {checked ? <Check className="size-3" aria-hidden="true" /> : null}
-                      </span>
-                      {p.name} · {formatPkr(p.price)}
-                    </button>
-                  );
-                })}
-              </div>
+              <MultiSearchPicker
+                items={services.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
+                selected={new Set(svcSel.keys())}
+                onToggle={(id) => toggleSvc(id, services.find((o) => o.id === id)?.price ?? 0)}
+                ariaLabel="Add services"
+                placeholder={`Search ${services.length} services — type, ↓ and Enter to add`}
+                addLabel="Add services"
+              />
             ) : null}
 
             {svcSel.size > 0 || charges.length > 0 ? (
@@ -1332,6 +1296,7 @@ export function NewAppointmentForm({
                               </span>
                             );
                           })()}
+                          <RemoveLineButton label={p.name} onClick={() => toggleSvc(p.id, p.price)} />
                         </div>
                       </li>
                     );
@@ -1815,5 +1780,19 @@ function SaveRow({ fixed, children }: { fixed: boolean; children: React.ReactNod
     <StickyActionBar className="gap-3">{children}</StickyActionBar>
   ) : (
     <div className="flex flex-wrap items-center gap-3">{children}</div>
+  );
+}
+
+/** Takes one picked procedure or service off this bill — 44 px on touch. */
+function RemoveLineButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Remove ${label}`}
+      onClick={onClick}
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground touch:size-11"
+    >
+      <X className="size-4" aria-hidden="true" />
+    </button>
   );
 }

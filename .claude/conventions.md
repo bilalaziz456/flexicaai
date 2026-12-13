@@ -278,6 +278,11 @@ note above it; obvious logic gets none.
   Base UI Autocomplete), never a `<datalist>`: the browser draws a datalist in its own
   style, which cannot be themed and looked like part of another program (owner's report,
   2026-10-20). Any text is still accepted; a suggestion's `label` is shown and searched.
+  **Picking several from a long list is a `MultiSearchPicker`** (`core/ui/multi-search-picker.tsx`,
+  owner 2026-12-14): a search box on a computer (type, ↑/↓, Enter adds and clears the
+  box), an "Add …" button opening a full-height search sheet on touch. What is picked is
+  shown by the caller with its own remove. Used for procedures and services on New
+  appointment / New invoice, where a chip per item became a wall of 200.
   **`Checkbox` vs `Switch` is not cosmetic**: a checkbox is a value you are about to
   SUBMIT, a switch is a state you are CHANGING now. Twenty raw `<input type="checkbox">`
   elements were styled with `accent-color`, which cannot carry a focus ring, an
