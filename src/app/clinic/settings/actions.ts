@@ -6,6 +6,9 @@ import { discountDefaultSchema } from "@/core/clinics/discount-default";
 import { zodErrorMessage } from "@/core/lib/zod-error";
 import { parsePublicContact } from "@/core/clinics/public-contact";
 import { requireWorkspace } from "@/core/auth/user";
+import { can } from "@/core/auth/permissions";
+import { getItemPickers, setItemPickers } from "@/core/users/profile";
+import { itemPickerKeysAllowed } from "@/core/users/item-pickers";
 import { logActivity } from "@/core/audit/log";
 import { asCode, INVOICE_PAPER_ROWS, type InvoicePaperCode } from "@/core/db/vocabulary-seed";
 
@@ -144,6 +147,30 @@ export async function setClinicDiscountDefault(
         : `New discounts are borne by the ${borneBy} by default`,
   });
   // The layout hands the default to every discount box in the workspace.
+  revalidatePath("/clinic", "layout");
+  return { saved: true };
+}
+
+
+/**
+ * The person's OWN choice of search box or tick boxes for procedures and services on
+ * an appointment and an invoice (owner, 2026-12-14). Personal, like Appearance, so
+ * anyone who books or bills sets it for themselves; a key they may not use is left
+ * as it was.
+ */
+export async function setMyItemPickers(_prev: SettingsActionState, formData: FormData): Promise<SettingsActionState> {
+  const user = await requireWorkspace();
+  const allowed = itemPickerKeysAllowed({
+    appointments: can(user, "appointments", "create") || can(user, "appointments", "edit"),
+    invoices: can(user, "billing", "create") || can(user, "billing", "edit"),
+  });
+  if (allowed.length === 0) return { error: "You don't book appointments or make invoices." };
+  const next = { ...(await getItemPickers(user.id)) };
+  for (const k of allowed) {
+    const v = formData.get(k);
+    if (v === "search" || v === "ticks") next[k] = v;
+  }
+  await setItemPickers(user.id, next);
   revalidatePath("/clinic", "layout");
   return { saved: true };
 }

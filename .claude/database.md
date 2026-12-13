@@ -161,7 +161,7 @@ null`), `username` (**unique**, lowercased), `email` (**unique when present**),
 `password_hash` (bcrypt), `role` (→ `user_roles`), `prefix` (name title — Dr/Mr/Miss…, shown
 as "Dr. Bilal Aziz"), `full_name`, `avatar_key` (profile-picture storage key, served
 self-only via `GET /api/me/avatar`), `is_active` (default true),
-`must_change_password` (default false), `theme` (→ `theme_preferences`), `phone`
+`must_change_password` (default false), `theme` (→ `theme_preferences`), `item_pickers` (jsonb, `0174`: the person's own search box / tick boxes for procedures and services on an appointment and an invoice — `core/users/item-pickers.ts`; NULL = search everywhere), `phone`
 (**contact number, E.164** — used for TEAM MEMBERS: a clinic is shown its account
 manager's name and number, so a manager without one is never offered as a contact.
 Nullable at the column but REQUIRED at the form; see migration `0116`). **Doctor-only fields:**

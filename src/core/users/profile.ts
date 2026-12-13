@@ -5,6 +5,8 @@ import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
 import { byClinic, notDeleted } from "@/core/db/tenant";
 import type { DoctorProfileValues } from "@/core/users/doctor-profile";
+import { cache } from "react";
+import { itemPickersOf, type ItemPickers } from "@/core/users/item-pickers";
 
 /**
  * A signed-in user reading their OWN record — CORE per ADR-014.
@@ -44,6 +46,7 @@ export async function getMyProfile(userId: string) {
       treatments: users.treatments,
       treatmentExtras: users.treatmentExtras,
       showInPatientApp: users.showInPatientApp,
+      itemPickers: users.itemPickers,
     })
     .from(users)
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)))
@@ -214,4 +217,23 @@ export async function getMyTotpSecrets(userId: string) {
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)))
     .limit(1);
   return row ?? null;
+}
+
+/** The person's own search-box / tick-box choices for bills, defaults filled in.
+ *  Request-cached: the clinic layout reads it on every page. */
+export const getItemPickers = cache(async (userId: string): Promise<ItemPickers> => {
+  const [row] = await db
+    .select({ itemPickers: users.itemPickers })
+    .from(users)
+    .where(and(eq(users.id, userId), notDeleted(users.deletedAt)))
+    .limit(1);
+  return itemPickersOf(row?.itemPickers);
+});
+
+/** Saves the person's own choices (already validated). */
+export async function setItemPickers(userId: string, value: ItemPickers): Promise<void> {
+  await db
+    .update(users)
+    .set({ itemPickers: value, updatedAt: new Date() })
+    .where(and(eq(users.id, userId), notDeleted(users.deletedAt)));
 }

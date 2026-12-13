@@ -20,6 +20,9 @@ import { PrintingForm } from "./printing-form";
 import { PublicContactForm } from "./public-contact-form";
 import { DiscountDefaultForm } from "./discount-default-form";
 import { ConsultationDefaultForm } from "./consultation-default-form";
+import { ItemPickersForm } from "./item-pickers-form";
+import { itemPickerKeysAllowed, itemPickersOf } from "@/core/users/item-pickers";
+import { can } from "@/core/auth/permissions";
 import { discountDefaultOf } from "@/core/clinics/discount-default";
 import { getThemeCookie } from "@/core/theme/server";
 import { ThemeToggle } from "@/core/ui/theme-toggle";
@@ -71,6 +74,12 @@ export default async function ClinicSettingsPage() {
     ? qualificationSuggestions(doctorQualificationsFor((doctorClinic?.modulesEnabled ?? []) as ModuleId[]))
     : [];
 
+  // Search box or tick boxes for procedures / services — for whoever books or bills.
+  const pickerKeys = itemPickerKeysAllowed({
+    appointments: can(current, "appointments", "create") || can(current, "appointments", "edit"),
+    invoices: can(current, "billing", "create") || can(current, "billing", "edit"),
+  });
+
   const sections: ViewSection[] = [
     { id: "profile", title: "Profile", hint: "Name and contact" },
     { id: "picture", title: "Profile picture", hint: "Your photo" },
@@ -78,6 +87,9 @@ export default async function ClinicSettingsPage() {
       ? [{ id: "patient-profile", title: "Profile for patients", hint: "Degrees, experience, languages" }]
       : []),
     { id: "appearance", title: "Appearance", hint: "Light, dark or system" },
+    ...(pickerKeys.length > 0
+      ? [{ id: "item-pickers", title: "Procedures & services", hint: "Search box or tick boxes" }]
+      : []),
     { id: "password", title: "Password", hint: "Change your password" },
     ...(contact ? [{ id: "account-manager", title: "Account manager", hint: "Who looks after your account" }] : []),
   ];
@@ -181,6 +193,21 @@ export default async function ClinicSettingsPage() {
           <ThemeToggle initial={theme} labelled />
         </CardContent>
       </Card>
+
+      {pickerKeys.length > 0 && u ? (
+        <Card id="item-pickers">
+          <CardHeader>
+            <CardTitle>Procedures &amp; services</CardTitle>
+            <CardDescription>
+              How you pick procedures and services on an appointment and an invoice: a search box, or a tick box
+              for each.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ItemPickersForm value={itemPickersOf(u.itemPickers)} keys={pickerKeys} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card id="password">
         <CardHeader>

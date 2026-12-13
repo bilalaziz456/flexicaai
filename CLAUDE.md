@@ -451,6 +451,10 @@ are in `.env.example`.
   with synonyms and problems: "dil", "chest pain" → Cardiologist). A doctor's label is
   searchable when it names an entry (worked out on read); otherwise its chip says "not
   searched". `scripts/test-specialty-catalog.ts`.
+  **Procedures and services are searched** on New appointment / invoice (owner,
+  2026-12-14, `MultiSearchPicker`: type, ↓, Enter); each person who books or bills can
+  switch any of the four lists back to tick boxes in their own Settings → "Procedures &
+  services" (`users.item_pickers`, `0174`, `core/users/item-pickers.ts`).
   **Reception's appointments list refreshes itself** every 30 s (`core/ui/auto-refresh.tsx`,
   PA-CL-7). **Patients' phones are all E.164** (PA-ID-1, `0163` index on `phone`;
   `npm run db:normalize-phones -- --apply` once per environment).

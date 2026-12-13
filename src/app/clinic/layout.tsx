@@ -7,6 +7,7 @@ import { PaymentNoticePill } from "@/core/ui/payment-notice-pill";
 import { TrialNoticePill } from "@/core/ui/trial-notice-pill";
 import { trialDaysLeft } from "@/core/clinics/status";
 import { requireWorkspace } from "@/core/auth/user";
+import { getItemPickers } from "@/core/users/profile";
 import { endImpersonation } from "@/core/auth/actions";
 import { getClinic } from "@/core/clinics/get-clinic";
 import { getAccountManagerContact, isRecentAssignment } from "@/core/clinics/account-manager";
@@ -48,10 +49,11 @@ export default async function ClinicLayout({
   //
   // The announcements read is fetched here but RENDERED further down, where the notice
   // order is decided: the impersonation banner has to come first.
-  const [clinic, unread, announcements] = await Promise.all([
+  const [clinic, unread, announcements, itemPickers] = await Promise.all([
     getClinic(user.clinicId),
     getUnreadCount(user.clinicId, user.id),
     listActiveForClinic(user.clinicId, user.role),
+    getItemPickers(user.id),
   ]);
   // A clinic admin only sees the activity log if the super admin granted it; the
   // log nav is otherwise gated by the per-user `logs`… (kept as log_access).
@@ -249,6 +251,7 @@ export default async function ClinicLayout({
             appointment: clinic?.consultationTickedOnAppointment ?? false,
             invoice: clinic?.consultationTickedOnInvoice ?? false,
           },
+          itemPickers,
         }}
       >{children}</DiscountDefaultProvider>
     </ClinicShell>

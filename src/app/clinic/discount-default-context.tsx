@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { DiscountDefaultBearer, ShareRatesByDoctor } from "@/core/clinics/discount-default";
+import { DEFAULT_ITEM_PICKERS, type ItemPickers } from "@/core/users/item-pickers";
 
 /**
  * The clinic's default discount bearer, given once by the clinic layout so every
@@ -20,12 +21,16 @@ export type DiscountDefaultValue = {
    *  separate switches in Settings (owner 2026-12-11). Carried here, beside the other
    *  "how a new bill starts" default. */
   consultationTicked: { appointment: boolean; invoice: boolean };
+  /** This person's search box / tick boxes for procedures and services (their own
+   *  Settings, owner 2026-12-14). */
+  itemPickers: ItemPickers;
 };
 
 const DiscountDefaultContext = createContext<DiscountDefaultValue>({
   borneBy: "clinic",
   shareRates: null,
   consultationTicked: { appointment: false, invoice: false },
+  itemPickers: DEFAULT_ITEM_PICKERS,
 });
 
 export function DiscountDefaultProvider({ value, children }: { value: DiscountDefaultValue; children: ReactNode }) {

@@ -456,6 +456,10 @@ export const users = pgTable(
     // admin override that fully replaces those defaults. Free-text (not enums)
     // so the catalog can grow without a schema change.
     permissions: text("permissions").array(),
+    // Search box or tick boxes for procedures / services on an appointment / an
+    // invoice — the person's own choice (core/users/item-pickers.ts, owner 2026-12-14).
+    // NULL = the defaults (search everywhere); validated on write and on read.
+    itemPickers: jsonb("item_pickers").$type<Partial<Record<string, "search" | "ticks">>>(),
     // UI theme preference; "system" follows the OS.
     theme: vocabularyRef<ThemePreferenceCode>(THEME_PREFERENCE_ROWS, "theme")
       .notNull()

@@ -4,7 +4,7 @@ import { formatSpecialties } from "@/core/users/doctor-specialties";
 import { useTenderOptions } from "@/core/ui/vocabulary-provider";
 import { ActionForm } from "@/core/ui/action-form";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { MessageCircle, Minus, Plus, Printer, Search, Ticket, X } from "lucide-react";
+import { Check, MessageCircle, Minus, Plus, Printer, Search, Ticket, X } from "lucide-react";
 import { closeWhatsAppTab, openWhatsAppTab } from "@/core/ui/whatsapp-on-arrival";
 import { cn } from "@/core/lib/utils";
 import {
@@ -247,6 +247,8 @@ export function NewAppointmentForm({
   // A visit with no discount yet starts on the clinic's default (Settings, owner
   // 2026-11-11); one that has a discount keeps the bearer it was saved with.
   const discountDefault = useDiscountDefault();
+  // Search box or tick boxes — the person's own choice in Settings (owner, 2026-12-14).
+  const pickers = discountDefault.itemPickers;
   const hasSavedDiscount = (initial?.discountValue ?? 0) > 0;
   const [borneBy, setBorneBy] = useState<"clinic" | "doctor" | "split">(() => {
     if (!hasSavedDiscount) return discountDefault.borneBy;
@@ -1117,14 +1119,22 @@ export function NewAppointmentForm({
             <Label>Procedures (optional)</Label>
             {/* Search, ↑/↓ and Enter — a clinic can have 200 procedures (owner,
                 2026-12-14); what is picked is listed right below, each with a remove. */}
-            <MultiSearchPicker
-              items={procedures.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
-              selected={new Set(procSel.keys())}
-              onToggle={toggleProc}
-              ariaLabel="Add procedures"
-              placeholder={`Search ${procedures.length} procedures — type, ↓ and Enter to add`}
-              addLabel="Add procedures"
-            />
+            {pickers[invoiceMode ? "invoiceProcedures" : "appointmentProcedures"] === "search" ? (
+              <MultiSearchPicker
+                items={procedures.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
+                selected={new Set(procSel.keys())}
+                onToggle={toggleProc}
+                ariaLabel="Add procedures"
+                placeholder={`Search ${procedures.length} procedures — type, ↓ and Enter to add`}
+                addLabel="Add procedures"
+              />
+            ) : (
+              <TickPicker
+                items={procedures.map((p) => ({ value: p.id, label: `${p.name} · ${formatPkr(p.price)}` }))}
+                selected={procSel}
+                onToggle={toggleProc}
+              />
+            )}
 
             {/* Per-procedure quantity + the line total. A line's only discount is the
                 clinic offer (shown under its name); the patient's own discount is the
@@ -1228,14 +1238,22 @@ export function NewAppointmentForm({
           <div className="space-y-2 sm:col-span-2">
             <Label>Services &amp; other charges (optional)</Label>
             {services.length > 0 ? (
-              <MultiSearchPicker
-                items={services.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
-                selected={new Set(svcSel.keys())}
-                onToggle={(id) => toggleSvc(id, services.find((o) => o.id === id)?.price ?? 0)}
-                ariaLabel="Add services"
-                placeholder={`Search ${services.length} services — type, ↓ and Enter to add`}
-                addLabel="Add services"
-              />
+              pickers[invoiceMode ? "invoiceServices" : "appointmentServices"] === "search" ? (
+                <MultiSearchPicker
+                  items={services.map((p) => ({ value: p.id, label: p.name, detail: formatPkr(p.price) }))}
+                  selected={new Set(svcSel.keys())}
+                  onToggle={(id) => toggleSvc(id, services.find((o) => o.id === id)?.price ?? 0)}
+                  ariaLabel="Add services"
+                  placeholder={`Search ${services.length} services — type, ↓ and Enter to add`}
+                  addLabel="Add services"
+                />
+              ) : (
+                <TickPicker
+                  items={services.map((p) => ({ value: p.id, label: `${p.name} · ${formatPkr(p.price)}` }))}
+                  selected={svcSel}
+                  onToggle={(id) => toggleSvc(id, services.find((o) => o.id === id)?.price ?? 0)}
+                />
+              )
             ) : null}
 
             {svcSel.size > 0 || charges.length > 0 ? (
@@ -1794,5 +1812,47 @@ function RemoveLineButton({ label, onClick }: { label: string; onClick: () => vo
     >
       <X className="size-4" aria-hidden="true" />
     </button>
+  );
+}
+
+/** A tick box per item — the original picker, for whoever turned the search box off
+ *  in Settings. Chips 44 px tall on touch (Screen Rules §07). */
+function TickPicker({
+  items,
+  selected,
+  onToggle,
+}: {
+  items: { value: string; label: string }[];
+  selected: { has: (v: string) => boolean };
+  onToggle: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((it) => {
+        const checked = selected.has(it.value);
+        return (
+          <button
+            key={it.value}
+            type="button"
+            aria-pressed={checked}
+            onClick={() => onToggle(it.value)}
+            className={cn(
+              "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors touch:min-h-11 touch:text-base",
+              checked ? "border-primary bg-primary/10" : "hover:bg-accent",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-flex size-4 shrink-0 items-center justify-center rounded border",
+                checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
+              )}
+            >
+              {checked ? <Check className="size-3" aria-hidden="true" /> : null}
+            </span>
+            {it.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
