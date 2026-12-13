@@ -1,5 +1,6 @@
 "use server";
 
+import { closeResetRequests } from "@/core/auth/reset-requests";
 import { LETTERHEAD_MIME_EXT, MAX_LETTERHEAD_BYTES } from "@/core/clinics/letterhead";
 import { report } from "@/core/observability";
 import { setClinicMrnSeries } from "@/core/patients/mrn";
@@ -1491,6 +1492,7 @@ export async function resetUserPassword(
 
   const passwordHash = await hashPassword(parsed.data.password);
   await resetClinicUserPassword(userId, passwordHash);
+  await closeResetRequests(userId, admin.id);
 
   await logActivity({
     action: "update",

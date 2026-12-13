@@ -1,5 +1,6 @@
 "use server";
 
+import { closeResetRequests, dismissClinicResetRequest } from "@/core/auth/reset-requests";
 import {
   PROFILE_CONFLICT_MESSAGE,
   personFactDifferences,
@@ -535,7 +536,8 @@ export async function resetStaffPassword(
   _prevState: ClinicActionState,
   formData: FormData,
 ): Promise<ClinicActionState> {
-  const { clinicId } = await requireClinicAdmin();
+  const admin = await requireClinicAdmin();
+  const { clinicId } = admin;
 
   const parsed = resetStaffSchema.safeParse({
     password: formData.get("password"),
@@ -546,6 +548,8 @@ export async function resetStaffPassword(
 
   const passwordHash = await hashPassword(parsed.data.password);
   await resetClinicStaffPassword(clinicId, userId, passwordHash);
+  // Any "I forgot my password" request of theirs is answered by this.
+  await closeResetRequests(userId, admin.id);
 
   await logActivity({
     action: "update",
@@ -554,7 +558,25 @@ export async function resetStaffPassword(
     summary: "Reset a team member's password",
   });
   revalidatePath("/clinic/staff");
+  revalidatePath(`/clinic/staff/${userId}`);
   return { saved: true };
+}
+
+/** "Not them": close a forgotten-password request without changing anything — the
+ *  admin checked, and it was not that person asking. */
+export async function dismissStaffResetRequest(userId: string): Promise<void> {
+  const admin = await requireClinicAdmin();
+  const closed = await dismissClinicResetRequest(admin.clinicId, userId, admin.id);
+  if (closed) {
+    await logActivity({
+      action: "update",
+      entity: "staff",
+      entityId: userId,
+      summary: "Dismissed a password reset request",
+    });
+  }
+  revalidatePath("/clinic/staff");
+  revalidatePath(`/clinic/staff/${userId}`);
 }
 
 const updateStaffSchema = z.object({

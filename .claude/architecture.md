@@ -1418,6 +1418,34 @@ person. Old `.xls` is not readable (exceljs) — the run says to save as `.xlsx`
 
 ---
 
+**ADR-041 — Forgot password sends nothing; the owner and full admins must use an authenticator (2026-12-14)**
+
+*Context.* The old "Forgot password" emailed a link, but the server cannot send mail
+reliably (ports 587/465 blocked) and the owner does not want email, SMS or WhatsApp in
+the reset path. Clinic staff already have someone who can vouch for them; the company's
+full admins do not.
+
+*Decision.* (1) **Everyone except full admins files a request in the app**
+(`password_reset_requests`): doctor / receptionist / manager → the clinic's admins
+(bell, Team badge, notice on the staff record); a clinic admin → their account manager,
+or a full admin when there is none or the manager cannot sign in (never a fellow clinic
+admin); the company team → a full admin (`/admin/password-requests`, an Overview card).
+The answer is a temporary password the person must replace at sign-in. The page answers
+the same whether or not the username exists; 3 an hour; a request lapses after 7 days.
+(2) **The owner and full admins reset with their authenticator app** (TOTP, RFC 6238,
+free — no provider) or a backup code, then choose a new password. A code is used once
+(`users.totp_last_step`), 5 wrong tries lock for 15 minutes, every device is signed out,
+the activity log records it. The verified step hands a 10-minute single-use token over an
+httpOnly cookie scoped to `/reset-password`, never in a URL. (3) **The authenticator is
+therefore REQUIRED for them** — one more denial in the shared access predicate
+(`must_set_up_authenticator` → `/setup-authenticator`, after `must_change_password`),
+and it cannot be turned off, only moved to a new phone (with the password). (4) **Last
+resort:** `npm run user:reset-password -- <username>` on the server (SSH only).
+
+*Consequences.* The server clock must stay synced (`timedatectl`) or codes fail.
+Existing full admins are sent to set up the authenticator at their next page load after
+deploy. Changing your own password now signs out your other devices.
+
 ## 6. Deltas — where the code is not yet the architecture
 
 Each is a known, accepted gap with a decision behind it. **Tick items off here as

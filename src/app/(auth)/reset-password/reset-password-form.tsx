@@ -16,7 +16,7 @@ import {
 import { Label } from "@/core/ui/label";
 import { PasswordInput } from "@/core/ui/password-input";
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm() {
   const [state, formAction, pending] = useActionState<AuthActionState, FormData>(
     submitResetAction,
     {},
@@ -25,12 +25,15 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <Card className="p-1.5">
       <CardHeader>
-        <CardTitle className="text-xl">Set a new password</CardTitle>
-        <CardDescription>Choose a new password for your account.</CardDescription>
+        <div className="mb-2 flex gap-1.5" aria-hidden="true">
+          <span className="h-1 flex-1 rounded-full bg-primary" />
+          <span className="h-1 flex-1 rounded-full bg-primary" />
+        </div>
+        <CardTitle className="text-xl">Choose a new password</CardTitle>
+        <CardDescription>At least 8 characters. Every other device will be signed out.</CardDescription>
       </CardHeader>
       <ActionForm action={formAction} state={state}>
         <CardContent className="space-y-4">
-          <input type="hidden" name="token" value={token} />
           <div className="space-y-2">
             <Label htmlFor="password">New password</Label>
             <PasswordInput id="password" name="password" autoComplete="new-password" required />
@@ -47,7 +50,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </CardContent>
         <CardFooter className="border-t-0 bg-transparent pt-4">
           <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Saving…" : "Set new password"}
+            {pending ? "Saving…" : "Save and sign in"}
           </Button>
         </CardFooter>
       </ActionForm>

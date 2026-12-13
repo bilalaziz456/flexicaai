@@ -19,39 +19,7 @@ function shell(bodyHtml: string, footer: string = AUTOMATED_FOOTER): string {
 </div>`;
 }
 
-function button(href: string, label: string): string {
-  return `<a href="${href}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px">${label}</a>`;
-}
-
 export type BuiltEmail = { subject: string; html: string; text: string };
-
-/** Password-reset email with a one-time reset link. */
-export function passwordResetEmail(args: {
-  name: string;
-  link: string;
-  expiresMins: number;
-}): BuiltEmail {
-  const { name, link, expiresMins } = args;
-  const subject = "Reset your FlexicaAI password";
-  const html = shell(
-    `<p style="margin:0 0 12px">Hi ${escapeHtml(name)},</p>
-     <p style="margin:0 0 16px">We received a request to reset your FlexicaAI password. Click below to set a new one. This link expires in <strong>${expiresMins} minutes</strong>.</p>
-     <p style="margin:0 0 20px">${button(link, "Reset password")}</p>
-     <p style="margin:0 0 8px;color:#64748b;font-size:13px">Or paste this link into your browser:</p>
-     <p style="margin:0 0 16px;word-break:break-all;font-size:13px"><a href="${link}" style="color:${BRAND}">${link}</a></p>
-     <p style="margin:0;color:#64748b;font-size:13px">If you didn't request this, you can safely ignore this email. Your password won't change.</p>`,
-  );
-  const text = `Hi ${name},
-
-We received a request to reset your FlexicaAI password. Use the link below within ${expiresMins} minutes to set a new one:
-
-${link}
-
-If you didn't request this, you can ignore this email. Your password won't change.
-
-FlexicaAI`;
-  return { subject, html, text };
-}
 
 /**
  * A website contact-form enquiry, delivered to OUR inbox. Every field is typed by an

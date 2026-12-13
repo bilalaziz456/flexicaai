@@ -93,10 +93,16 @@ export const loginByUser = new Limiter(5, 15 * MIN);
  *  Deliberately generous so a whole clinic behind one NAT isn't locked out. */
 export const loginByIp = new Limiter(50, 15 * MIN);
 
-/** Password-reset requests per identifier (username/email) — throttle abuse/spam. */
-export const resetByIdentifier = new Limiter(3, 15 * MIN);
+/** Forgotten-password requests per username — 3 an hour (owner, 2026-12-14), so a
+ *  clinic admin is not flooded. */
+export const resetByIdentifier = new Limiter(3, 60 * MIN);
 /** Password-reset requests per IP — generous (shared NAT) but caps a spray. */
 export const resetByIp = new Limiter(20, 15 * MIN);
+/** Authenticator-code password resets per username: 5 wrong tries lock it for 15
+ *  minutes (owner, 2026-12-14). A 6-digit code is 1 in a million; this keeps it so. */
+export const totpResetByUser = new Limiter(5, 15 * MIN);
+/** …and per IP, so one address cannot walk through every super admin's username. */
+export const totpResetByIp = new Limiter(20, 15 * MIN);
 
 /**
  * Website contact-form sends per IP. The form is public and every accepted send is an
@@ -179,6 +185,6 @@ export function retryAfterLabel(ms: number): string {
 }
 
 // Periodic cleanup — unref'd so it never keeps the process alive.
-const ALL = [loginByUser, loginByIp, resetByIdentifier, resetByIp, aiScribeByUser, contactByIp];
+const ALL = [loginByUser, loginByIp, resetByIdentifier, resetByIp, totpResetByUser, totpResetByIp, aiScribeByUser, contactByIp];
 const timer = setInterval(() => ALL.forEach((l) => l.prune()), 10 * MIN);
 if (typeof timer === "object" && "unref" in timer) timer.unref();

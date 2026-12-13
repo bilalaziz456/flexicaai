@@ -2,6 +2,7 @@ import {
   Building2,
   Contact,
   FileText,
+  KeyRound,
   LayoutDashboard,
   Megaphone,
   Pill,
@@ -39,6 +40,8 @@ export const ADMIN_NAV: PanelNav = {
     { href: "/admin/doctors", label: "Doctors", Icon: Stethoscope, cap: "doctors:view" },
     { href: "/admin/patients", label: "Patients", Icon: Contact, cap: "patients:view" },
     { href: "/admin/team", label: "Team", Icon: Users, cap: "team:view" },
+    // Everyone in the company: an account manager sees their clinics' admins here.
+    { href: "/admin/password-requests", label: "Password requests", Icon: KeyRound },
     {
       group: "Company finance",
       Icon: Wallet,

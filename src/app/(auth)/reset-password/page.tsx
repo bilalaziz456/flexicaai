@@ -1,44 +1,34 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { validateResetToken } from "@/core/auth/password-reset";
 import { ResetPasswordForm } from "./reset-password-form";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/core/ui/card";
+import { RESET_COOKIE } from "../reset-cookie";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/card";
 
 /**
- * Reset-password page (public). Validates the `?token=` server-side: a good token shows
- * the set-password form; a bad/expired one shows a "request a new link" notice. Setting
- * the password (the action) revokes the user's sessions and redirects to sign in.
+ * Step 2 of a super admin's authenticator reset (public): the token waits in an
+ * HTTP-only cookie for ten minutes. A missing or used one says to start again. Setting
+ * the password signs out every device and returns to Sign in.
  */
-export default async function ResetPasswordPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
-  const { token } = await searchParams;
+export default async function ResetPasswordPage() {
+  const token = (await cookies()).get(RESET_COOKIE)?.value ?? "";
   const valid = token ? await validateResetToken(token) : null;
 
-  if (!valid || !token) {
+  if (!valid) {
     return (
       <Card className="p-1.5">
         <CardHeader>
-          <CardTitle className="text-xl">Reset link invalid</CardTitle>
-          <CardDescription>This password-reset link is invalid or has expired.</CardDescription>
+          <CardTitle className="text-xl">Start again</CardTitle>
+          <CardDescription>This reset has expired or was already used.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm">
-            <Link href="/forgot-password" className="underline underline-offset-4">
-              Request a new reset link
-            </Link>
-          </p>
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+            Back to Forgot password
+          </Link>
         </CardContent>
       </Card>
     );
   }
 
-  return <ResetPasswordForm token={token} />;
+  return <ResetPasswordForm />;
 }

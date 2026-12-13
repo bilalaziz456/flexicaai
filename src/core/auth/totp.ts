@@ -92,6 +92,24 @@ export function verifyTotp(secret: string, code: string, window = 1, now = Date.
   return false;
 }
 
+/**
+ * Like `verifyTotp`, but says WHICH 30-second step the code belongs to (or null), so a
+ * caller can refuse a code it has already accepted once — a password reset must not be
+ * repeatable with the code someone watched being typed.
+ */
+export function totpStepFor(secret: string, code: string, window = 1, now = Date.now()): number | null {
+  const clean = (code ?? "").replace(/\D/g, "");
+  if (clean.length !== DIGITS) return null;
+  const key = base32Decode(secret);
+  const step = Math.floor(now / 1000 / PERIOD);
+  const target = Buffer.from(clean);
+  for (let w = -window; w <= window; w++) {
+    const candidate = Buffer.from(hotp(key, step + w));
+    if (candidate.length === target.length && timingSafeEqual(candidate, target)) return step + w;
+  }
+  return null;
+}
+
 // ---- Backup codes ---------------------------------------------------------
 
 function normalizeBackup(code: string): string {

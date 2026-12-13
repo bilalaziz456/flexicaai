@@ -6,6 +6,7 @@ import { ChevronRight, Download, Phone, Plus, UserPlus } from "lucide-react";
 import { formatPhoneForDisplay } from "@/core/lib/phone";
 import { requireWorkspace } from "@/core/auth/user";
 import { listClinicStaff } from "@/core/users/staff-list";
+import { openClinicResetRequests } from "@/core/auth/reset-requests";
 import { Badge } from "@/core/ui/badge";
 import { buttonVariants } from "@/core/ui/button";
 import { cn } from "@/core/lib/utils";
@@ -56,6 +57,8 @@ export default async function ClinicStaffPage({
     offset: pageOffset(page, pageSize),
     limit: pageSize,
   });
+  // Who asked for a password reset — the clinic admin is the one who answers.
+  const resetRequests = canCreate ? await openClinicResetRequests(clinicId) : new Map<string, Date>();
 
   return (
     <div className="space-y-6">
@@ -152,6 +155,9 @@ export default async function ClinicStaffPage({
                       ) : (
                         <span className="text-muted-foreground">Suspended</span>
                       )}
+                      {resetRequests.has(u.id) ? (
+                        <Badge variant="info" className="ml-2">Password reset requested</Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right">
                       <Link
@@ -193,6 +199,7 @@ export default async function ClinicStaffPage({
                   {u.hasLogin ? `@${u.username}` : <Badge variant="warning">No login yet</Badge>} ·{" "}
                   {u.isActive ? "Active" : "Suspended"}
                 </div>
+                {resetRequests.has(u.id) ? <Badge variant="info">Password reset requested</Badge> : null}
                 <StaffPhone phone={u.phone} />
                 {u.role === "doctor" ? (
                   <div className="text-xs text-muted-foreground">

@@ -26,6 +26,7 @@ export default function robots(): MetadataRoute.Robots {
           "/reception/",
           "/account",
           "/change-password",
+          "/setup-authenticator",
           "/paused",
           "/login",
           "/forgot-password",

@@ -1,4 +1,7 @@
 import { getClinic } from "@/core/clinics/get-clinic";
+import { openClinicResetRequest } from "@/core/auth/reset-requests";
+import { ResetRequestNotice } from "@/core/ui/reset-request-notice";
+import { formatDateTime12h } from "@/core/lib/date-time";
 import { countryCodeForClinic, describeSavedNationalId } from "@/core/users/national-id";
 import type { ModuleId } from "@/core/types/module";
 import {
@@ -20,7 +23,13 @@ import { listUpcomingLeaves } from "@/core/appointments/availability";
 import { notFound } from "next/navigation";
 import { Ban, CalendarClock, CalendarOff, Percent, RotateCcw, ShieldCheck, Stethoscope } from "lucide-react";
 import { requireWorkspace } from "@/core/auth/user";
-import { removeStaffAvatar, setStaffActive, uploadStaffAvatar } from "@/app/clinic/actions";
+import {
+  dismissStaffResetRequest,
+  removeStaffAvatar,
+  resetStaffPassword,
+  setStaffActive,
+  uploadStaffAvatar,
+} from "@/app/clinic/actions";
 import { DoctorLeaves } from "@/app/clinic/schedule/doctor-leaves";
 import { getBookingProcedures } from "@/core/appointments/procedures";
 import { getDoctorActivity } from "@/core/users/doctor-activity";
@@ -83,6 +92,9 @@ export default async function StaffDetailPage({
   }
 
   const label = member.fullName ?? member.username;
+  // "I forgot my password", waiting for a clinic admin (owner, 2026-12-14). A clinic
+  // admin's own request goes to the account manager, never to their fellow admins.
+  const resetRequest = isAdmin && member.hasLogin ? await openClinicResetRequest(clinicId, member.id) : null;
 
   // Admins are peers and can manage each other — but the clinic must never be left
   // with none, so the last active admin's suspend and delete controls are withheld.
@@ -199,6 +211,15 @@ export default async function StaffDetailPage({
           </div>
         ) : null}
       </div>
+
+      {resetRequest ? (
+        <ResetRequestNotice
+          name={label}
+          when={formatDateTime12h(resetRequest.at)}
+          resetAction={resetStaffPassword.bind(null, member.id)}
+          dismissAction={dismissStaffResetRequest.bind(null, member.id)}
+        />
+      ) : null}
 
       {!isAdmin ? (
         <Card>

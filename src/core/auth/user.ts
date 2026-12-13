@@ -5,7 +5,7 @@ import { getSession } from "@/core/auth/session";
 import { getClinic } from "@/core/clinics/get-clinic";
 import { isClinicUsable } from "@/core/clinics/status";
 import { can, VIEW_ONLY_CAPABILITIES, type PermAction } from "@/core/auth/permissions";
-import { canAdmin } from "@/core/auth/admin-permissions";
+import { canAdmin, canManageTeam } from "@/core/auth/admin-permissions";
 import {
   ROLE_HOME_ROUTE,
   type CurrentUser,
@@ -47,6 +47,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
         role: "clinic_admin",
         clinicId: impersonatedClinicId,
         mustChangePassword: false,
+        totpEnabled: user.totpEnabled,
         permissions: null,
         // Read-only: the clinic's own caps intersected down to view-only.
         capabilities: VIEW_ONLY_CAPABILITIES.filter(
@@ -79,6 +80,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     role: user.role as UserRole,
     clinicId: user.clinicId,
     mustChangePassword: user.mustChangePassword,
+    totpEnabled: user.totpEnabled,
     permissions: user.permissions ?? null,
     capabilities,
     impersonation: null,
@@ -113,6 +115,8 @@ type Denial =
   /** Clinic suspended / past-due / cancelled / trial expired. */
   | { kind: "clinic_paused" }
   | { kind: "must_change_password" }
+  /** The owner or a full admin without the authenticator app (it is required). */
+  | { kind: "must_set_up_authenticator" }
   /** Clinic staff with no clinic assigned — unprovisioned. */
   | { kind: "no_clinic" }
   /** Authenticated and in the right panel, but lacks `resource:action`. */
@@ -154,6 +158,14 @@ async function checkAccess(
     return { ok: false, denial: { kind: "must_change_password" } };
   }
 
+  // The owner and full admins must have the authenticator app (owner, 2026-12-14):
+  // it is how they get back in if they forget their password, and they hold every
+  // clinic's data. Viewing a clinic (impersonation) resolves as that clinic's admin,
+  // so it is not this account's panel and is not stopped here.
+  if (user.role === "super_admin" && !user.impersonation && canManageTeam(user) && !user.totpEnabled) {
+    return { ok: false, denial: { kind: "must_set_up_authenticator" } };
+  }
+
   if (opts.requireClinic && !user.clinicId) {
     return { ok: false, denial: { kind: "no_clinic" } };
   }
@@ -177,6 +189,8 @@ function redirectTarget(denial: Denial): string {
       return "/paused";
     case "must_change_password":
       return "/change-password";
+    case "must_set_up_authenticator":
+      return "/setup-authenticator";
     case "no_clinic":
       return "/login?error=no_access";
     case "forbidden":
@@ -196,6 +210,8 @@ function denialResponse(denial: Denial): Response {
         ? [403, "This clinic's access is paused. Contact your administrator."]
         : denial.kind === "must_change_password"
           ? [403, "Change your password before continuing."]
+          : denial.kind === "must_set_up_authenticator"
+          ? [403, "Turn on the authenticator app before continuing."]
           : [403, "Not permitted."];
   return Response.json({ error }, { status });
 }

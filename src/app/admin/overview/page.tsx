@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Building2, ChevronRight } from "lucide-react";
+import { ArrowRight, Building2, ChevronRight, KeyRound } from "lucide-react";
+import { openAdminResetRequests } from "@/core/auth/reset-requests";
 import { requireAdminCapability } from "@/core/auth/user";
 import { canAdmin, canManageTeam, canSeeBilling } from "@/core/auth/admin-permissions";
 import { getCompanyMetrics } from "@/core/admin/metrics";
@@ -128,10 +129,11 @@ export default async function OverviewPage({
   const inactiveDays = (CHURN_DAYS_OPTIONS as readonly number[]).includes(Number(sp.days)) ? Number(sp.days) : defaultDays;
   const canSetDefault = seesAll; // full admins (owner/super_admin) set company-wide
 
-  const [metrics, health, dueAll] = await Promise.all([
+  const [metrics, health, dueAll, resetRequests] = await Promise.all([
     getCompanyMetrics({ ...scope, withCost: showRevenue }),
     getClinicHealth(range, { ...scope, withCost: showRevenue, inactiveDays, anomaly }),
     showBilling ? listDueClinics({ includeUpcoming: true }) : Promise.resolve([]),
+    openAdminResetRequests({ id: user.id, fullAdmin: seesAll }),
   ]);
   const visibleAlerts = seesAll ? dueAll : dueAll.filter((c) => c.assignedTo === user.id);
   const due = visibleAlerts.filter((c) => c.alert !== "upcoming");
@@ -154,6 +156,21 @@ export default async function OverviewPage({
           <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
         </Link>
       </div>
+
+      {resetRequests.length > 0 ? (
+        <Link
+          href="/admin/password-requests"
+          className="flex min-h-11 items-center gap-3 rounded-xl border border-info/30 bg-info/10 p-3 text-sm text-info-text"
+        >
+          <KeyRound className="size-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            <b className="font-semibold">Password requests ({resetRequests.length})</b> ·{" "}
+            {resetRequests.length === 1 ? `${resetRequests[0].name} is` : `${resetRequests.length} people are`} waiting
+            for a temporary password.
+          </span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       <OverviewFilters
         period={range.period}

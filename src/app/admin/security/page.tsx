@@ -1,4 +1,5 @@
 import { requireRole } from "@/core/auth/user";
+import { canManageTeam } from "@/core/auth/admin-permissions";
 import { getMyTotpState } from "@/core/users/profile";
 import { SecurityPanel } from "./security-panel";
 import { SessionPolicy } from "./session-policy";
@@ -27,7 +28,7 @@ export default async function SecurityPage() {
           asks for a 6-digit code from your authenticator app.
         </p>
       </header>
-      <SecurityPanel enabled={enabled} backupCount={backupCount} />
+      <SecurityPanel enabled={enabled} backupCount={backupCount} required={canManageTeam(user)} />
 
       <Card>
         <CardHeader>

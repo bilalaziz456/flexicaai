@@ -181,7 +181,7 @@ export async function enableMyTotp(
 ): Promise<void> {
   await db
     .update(users)
-    .set({ totpSecret: secret, totpEnabled: true, totpBackup: backupHashes, updatedAt: new Date() })
+    .set({ totpSecret: secret, totpEnabled: true, totpBackup: backupHashes, totpLastStep: null, updatedAt: new Date() })
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)));
 }
 

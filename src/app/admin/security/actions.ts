@@ -2,23 +2,13 @@
 
 import { requireRole } from "@/core/auth/user";
 import { verifyCurrentUserPassword } from "@/core/auth/reauth";
-import {
-  consumeBackupCode,
-  generateBackupCodes,
-  generateTotpSecret,
-  otpauthUrl,
-  verifyTotp,
-} from "@/core/auth/totp";
+import { consumeBackupCode, generateBackupCodes } from "@/core/auth/totp";
+import { canManageTeam } from "@/core/auth/admin-permissions";
 import { logActivity } from "@/core/audit/log";
 import { revalidatePath } from "next/cache";
 import { setSessionIdleMinutes } from "@/core/admin/company-settings";
 import { normalizeIdleMinutes, idleLabel } from "@/core/auth/session-idle";
-import {
-  disableMyTotp,
-  enableMyTotp,
-  getMyTotpState,
-  setMyBackupCodes,
-} from "@/core/users/profile";
+import { disableMyTotp, getMyTotpState, setMyBackupCodes } from "@/core/users/profile";
 
 /**
  * Super-admin 2FA (TOTP) enrolment — CORE. Only a super_admin manages their own
@@ -26,60 +16,6 @@ import {
  * before it's marked enabled, and backup codes are shown ONCE. See
  * docs/super-admin-plan.md §11 Feature 1.
  */
-
-const ISSUER = "FlexicaAI";
-
-export type BeginEnrollState = {
-  error?: string;
-  secret?: string;
-  otpauth?: string;
-};
-
-/** Step 1: mint a fresh secret + otpauth URL to display (QR / manual entry).
- *  Nothing is persisted yet — the secret is only stored once a code confirms it. */
-export async function beginTotpEnrollment(): Promise<BeginEnrollState> {
-  const user = await requireRole("super_admin");
-  const secret = generateTotpSecret();
-  const otpauth = otpauthUrl({
-    secret,
-    label: user.email ?? user.username,
-    issuer: ISSUER,
-  });
-  return { secret, otpauth };
-}
-
-export type ConfirmEnrollState = {
-  error?: string;
-  backupCodes?: string[];
-};
-
-/** Step 2: verify a live code against the pending secret, then persist secret +
- *  hashed backup codes and flip `totp_enabled`. Returns the plaintext backup
- *  codes ONCE for the user to save. */
-export async function confirmTotpEnrollment(
-  _prev: ConfirmEnrollState,
-  formData: FormData,
-): Promise<ConfirmEnrollState> {
-  const user = await requireRole("super_admin");
-  const secret = String(formData.get("secret") ?? "");
-  const code = String(formData.get("code") ?? "");
-
-  if (!secret) return { error: "Enrolment expired. Start again." };
-  if (!verifyTotp(secret, code)) {
-    return { error: "That code didn't match. Check your authenticator and try again." };
-  }
-
-  const { codes, hashes } = generateBackupCodes(10);
-  await enableMyTotp(user.id, secret, hashes);
-
-  await logActivity({
-    action: "update",
-    entity: "session",
-    summary: `${user.username} enabled two-factor authentication`,
-  });
-
-  return { backupCodes: codes };
-}
 
 export type DisableState = { error?: string; message?: string };
 
@@ -89,6 +25,11 @@ export async function disableTotp(
   formData: FormData,
 ): Promise<DisableState> {
   const user = await requireRole("super_admin");
+  // Required for the owner and full admins (owner, 2026-12-14) — it is their way back
+  // in if they forget their password.
+  if (canManageTeam(user)) {
+    return { error: "The authenticator is required for full admins. Set it up on a new phone instead of turning it off." };
+  }
   const password = String(formData.get("password") ?? "");
 
   if (!(await verifyCurrentUserPassword(password))) {

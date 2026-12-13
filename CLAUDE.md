@@ -550,6 +550,18 @@ are in `.env.example`.
   E.164 via `toE164`; members added before cannot be saved until one is typed). Shown
   on the Team list (tap to call, "No number yet" when missing), searchable there, and in
   the staff CSV. `formatPhoneForDisplay` (`core/lib/phone.ts`) writes it as the desk does.
+- **Forgot password without sending anything** (owner, 2026-12-14, ADR-041, `0175`):
+  a person who forgot their password files a request in the app — doctor / receptionist
+  / manager → their clinic admins (bell, Team badge, notice on the staff record); a
+  clinic admin → their account manager, else a full admin; the company team → a full
+  admin (`/admin/password-requests` + an Overview card). The answer is "Set temporary
+  password" (a suggestion, Copy; they change it at sign-in) or "Not them, dismiss". The
+  **owner and full admins** reset with their **authenticator app** or a backup code
+  instead — so it is REQUIRED for them (`must_set_up_authenticator` →
+  `/setup-authenticator`, QR code, backup codes; cannot be turned off, only moved to a
+  new phone). Last resort on the server: `npm run user:reset-password -- <username>`.
+  `core/auth/reset-request-rules.ts` (pure), `reset-requests.ts`, `authenticator-reset.ts`,
+  `scripts/test-reset-requests.ts`. Keep the server clock synced.
 - **Doctor leave / vacation** — `doctor_leaves` table. Setting leave cancels the
   doctor's appointments in the range and blocks new bookings. **ACL: `leave`**
   (view/create/edit/delete) — held by receptionist, manager and clinic admin; a doctor

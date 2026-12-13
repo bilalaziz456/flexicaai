@@ -546,6 +546,9 @@ export const users = pgTable(
     totpSecret: text("totp_secret"),
     totpEnabled: boolean("totp_enabled").notNull().default(false),
     totpBackup: text("totp_backup").array(),
+    /** The last 30-second step whose code was used to RESET the password, so one code
+     *  cannot be used twice (0175). Null until the first authenticator reset. */
+    totpLastStep: bigint("totp_last_step", { mode: "number" }),
     // The import batch that created this account (bulk doctor import, owner
     // 2026-12-11); NULL = added in the app. Lets "Undo" trash the whole batch, as for
     // imported patients. No FK — batches are a company-side record.
@@ -645,6 +648,45 @@ export const passwordResetTokens = pgTable(
   (table) => [
     uniqueIndex("password_reset_tokens_hash_unique").on(table.tokenHash),
     index("password_reset_tokens_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * `password_reset_requests` — "I forgot my password", filed from the sign-in screen
+ * (owner, 2026-12-14). NOTHING is sent: the request waits, inside the app, for whoever
+ * may reset this person — `route` says who:
+ *   `clinic_admins`    a doctor / receptionist / manager → their clinic's admins;
+ *   `account_manager`  a clinic admin → the clinic's account manager (`assignee_id`);
+ *   `super_admin`      a clinic admin with no usable manager, or the company team.
+ * One OPEN request per person (partial unique index): asking again refreshes it.
+ * Closed by a reset (`resolution = 'reset'`), a dismissal, or by age — older than
+ * 7 days it counts as expired and the next request starts a new one.
+ * `clinic_id` is the requester's clinic (NULL for the company team).
+ * Not soft-deleted: a request is a short-lived signal, never a record of care.
+ * See `core/auth/reset-requests.ts`.
+ */
+export const passwordResetRequests = pgTable(
+  "password_reset_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clinicId: uuid("clinic_id").references(() => clinics.id, { onDelete: "cascade" }),
+    route: text("route").notNull(),
+    assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    requestCount: integer("request_count").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastRequestedAt: timestamp("last_requested_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolution: text("resolution"),
+  },
+  (table) => [
+    uniqueIndex("password_reset_requests_open_unique")
+      .on(table.userId)
+      .where(sql`${table.resolvedAt} is null`),
+    index("password_reset_requests_clinic_idx").on(table.clinicId),
   ],
 );
 

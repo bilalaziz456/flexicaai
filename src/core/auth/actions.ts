@@ -10,7 +10,7 @@ import {
   THEME_COOKIE_NAME,
 } from "@/core/theme/theme";
 import { revalidatePath } from "next/cache";
-import { createSession, destroySession, getSession, setSessionImpersonation } from "@/core/auth/session";
+import { createSession, destroySession, getSession, revokeOtherSessions, setSessionImpersonation } from "@/core/auth/session";
 import { hashPassword, verifyPassword } from "@/core/auth/password";
 import { consumeBackupCode, verifyTotp } from "@/core/auth/totp";
 import { loginByIp, loginByUser, retryAfterLabel } from "@/core/security/rate-limit";
@@ -197,6 +197,8 @@ export async function changePassword(
     .update(users)
     .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
     .where(eq(users.id, user.id));
+  // A new password ends every OTHER signed-in device; this one stays signed in.
+  await revokeOtherSessions(user.id);
 
   redirect(ROLE_HOME_ROUTE[user.role]);
 }

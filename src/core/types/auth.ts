@@ -149,6 +149,9 @@ export interface CurrentUser {
   clinicId: string | null;
   /** True while the user still has an admin-issued temporary password. */
   mustChangePassword: boolean;
+  /** Whether the authenticator app (TOTP) is on. Required for the owner and full
+   *  admins (owner, 2026-12-14): without it they are sent to /setup-authenticator. */
+  totpEnabled: boolean;
   /**
    * Per-user permission slugs (`resource:action`). NULL means "use the role's
    * defaults" — see `core/auth/permissions.ts`. An explicit (possibly empty)

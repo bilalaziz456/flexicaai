@@ -1,5 +1,6 @@
 "use server";
 
+import { closeResetRequests } from "@/core/auth/reset-requests";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { zodErrorMessage } from "@/core/lib/zod-error";
@@ -257,6 +258,7 @@ export async function resetTeamMemberPasswordAction(
 
   const passwordHash = await hashPassword(password);
   await resetTeamMemberPassword(userId, passwordHash);
+  await closeResetRequests(userId, actor.id);
   await logActivity({ action: "update", entity: "staff", entityId: userId, summary: "Reset a team member's password" });
   return { saved: true };
 }

@@ -209,7 +209,10 @@ per-user `resource:action` grant slugs; NULL = fall back to the role's defaults,
 a non-null array fully replaces them (see `core/auth/permissions.ts`; two-tier
 access = clinic capability ∩ this). **`import_batch_id`** uuid (`0169`, 2026-12-11, no
 FK) — the bulk doctor import that created the account (NULL = added in the app);
-"Undo" trashes the batch's accounts and ends their sessions. Timestamps.
+"Undo" trashes the batch's accounts and ends their sessions. **`totp_last_step`**
+bigint (`0175`, 2026-12-14) — the 30-second step of the last authenticator code used to
+RESET a password, claimed by a conditional update (`totp_last_step < step`) so one code
+cannot reset twice; cleared when the authenticator is set up again. Timestamps.
 Indexes: unique `username`, unique `email`, `clinic_id`.
 
 ### `sessions` — server-side sessions
@@ -233,6 +236,21 @@ session's row is **DELETED**, not merely refused: rejecting it alone would leave
 session that becomes valid again the moment somebody lengthens the window or switches
 the timeout off, resurrecting the very terminal the feature exists to close.
 `scripts/test-session-security.ts`.
+
+### `password_reset_requests` — "I forgot my password", waiting for someone (`0175`)
+Owner, 2026-12-14: nothing is ever emailed or sent; a person who forgot their password
+files a request in the app and someone who can set a temporary password answers it.
+`id`, `user_id` → users (`cascade`), `clinic_id` → clinics (`cascade`, NULL for the
+company team), `route` text (`clinic_admins` | `account_manager` | `super_admin` —
+`core/auth/reset-request-rules.ts#routeResetRequest`), `assignee_id` → users (`set
+null`; the account manager for `account_manager`), `request_count` int default 1 (asking
+again refreshes the open one, never a second row), `created_at`, `last_requested_at`,
+`resolved_at`, `resolved_by`, `resolution` (`reset` | `dismissed` | `expired`). Open =
+unresolved and asked within 7 days (`isOpenRequest`). Partial unique
+`password_reset_requests_open_unique` on `user_id` WHERE `resolved_at IS NULL`; index
+`clinic_id`. Not soft-deleted — a request is closed, not deleted. Read through
+`core/auth/reset-requests.ts` (`unscoped` for the company panel's cross-clinic list;
+the clinic's lists filter `clinic_id`).
 
 ### `patients` — shared across specialties
 `id`, `clinic_id` → clinics (`cascade`), `full_name`, `phone` (WhatsApp number,

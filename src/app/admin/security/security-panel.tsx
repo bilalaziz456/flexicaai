@@ -1,16 +1,9 @@
 "use client";
 
 import { ActionForm } from "@/core/ui/action-form";
-import { useActionState, useState, useTransition } from "react";
-import {
-  beginTotpEnrollment,
-  confirmTotpEnrollment,
-  disableTotp,
-  regenerateBackupCodes,
-  type ConfirmEnrollState,
-  type DisableState,
-  type RegenState,
-} from "./actions";
+import { useActionState } from "react";
+import { disableTotp, regenerateBackupCodes, type DisableState, type RegenState } from "./actions";
+import { BackupCodes, TwoFactorEnroll } from "@/core/ui/two-factor-enroll";
 import { Badge } from "@/core/ui/badge";
 import { Button } from "@/core/ui/button";
 import {
@@ -21,180 +14,39 @@ import {
   CardHeader,
   CardTitle,
 } from "@/core/ui/card";
-import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
 import { PasswordInput } from "@/core/ui/password-input";
-
-/** Split the base32 secret into 4-char groups for readable manual entry. */
-function groupSecret(secret: string): string {
-  return secret.replace(/(.{4})/g, "$1 ").trim();
-}
-
-/** One-time list of backup codes with a copy button. */
-function BackupCodes({ codes, title }: { codes: string[]; title: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="rounded-md border border-warning/35 bg-warning/[0.06] p-4">
-      <p className="text-sm font-medium">{title}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Save these now: each works once and they won&apos;t be shown again. Use one if you
-        lose access to your authenticator.
-      </p>
-      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
-        {codes.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ul>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="mt-3"
-        onClick={() => {
-          void navigator.clipboard?.writeText(codes.join("\n"));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? "Copied" : "Copy all"}
-      </Button>
-    </div>
-  );
-}
 
 export function SecurityPanel({
   enabled,
   backupCount,
+  required,
 }: {
   enabled: boolean;
   backupCount: number;
+  /** The owner or a full admin: the authenticator cannot be turned off. */
+  required: boolean;
 }) {
-  if (enabled) return <EnabledView backupCount={backupCount} />;
-  return <EnrollView />;
-}
-
-// ---- Not enrolled: begin → confirm ---------------------------------------
-
-function EnrollView() {
-  const [enroll, setEnroll] = useState<{ secret: string; otpauth: string } | null>(null);
-  const [beginError, setBeginError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const [confirmState, confirmAction, confirming] = useActionState<
-    ConfirmEnrollState,
-    FormData
-  >(confirmTotpEnrollment, {});
-
-  if (confirmState.backupCodes) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Two-factor authentication is on</CardTitle>
-          <CardDescription>Store your backup codes before you leave this page.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <BackupCodes codes={confirmState.backupCodes} title="Your backup codes" />
-        </CardContent>
-        <CardFooter className="border-t-0">
-          <Button type="button" onClick={() => window.location.reload()}>
-            Done
-          </Button>
-        </CardFooter>
-      </Card>
-    );
-  }
-
+  if (enabled) return <EnabledView backupCount={backupCount} required={required} />;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Set up two-factor authentication</CardTitle>
         <CardDescription>
-          Use any authenticator app (Google Authenticator, Authy, 1Password…).
+          Two-factor authentication is currently <Badge variant="outline">off</Badge>. Use any authenticator app
+          (Google Authenticator, Microsoft Authenticator, Authy…). It costs nothing.
         </CardDescription>
       </CardHeader>
-
-      {!enroll ? (
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Two-factor authentication is currently <Badge variant="outline">off</Badge>.
-          </p>
-          {beginError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {beginError}
-            </p>
-          ) : null}
-          <Button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                setBeginError(null);
-                const res = await beginTotpEnrollment();
-                if (res.error || !res.secret || !res.otpauth) {
-                  setBeginError(res.error ?? "Could not start enrolment.");
-                  return;
-                }
-                setEnroll({ secret: res.secret, otpauth: res.otpauth });
-              })
-            }
-          >
-            {pending ? "Preparing…" : "Enable two-factor"}
-          </Button>
-        </CardContent>
-      ) : (
-        <ActionForm action={confirmAction} state={confirmState}>
-          <CardContent className="space-y-4">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">1. Add this key to your authenticator app</p>
-              <p className="text-xs text-muted-foreground">
-                Choose &ldquo;enter a setup key&rdquo; and paste the key below (type: time-based).
-              </p>
-              <code className="mt-1 block break-all rounded-md bg-muted px-3 py-2 font-mono text-sm tracking-wider">
-                {groupSecret(enroll.secret)}
-              </code>
-              <a
-                href={enroll.otpauth}
-                className="text-xs text-primary-text underline underline-offset-2"
-              >
-                Open in an authenticator app
-              </a>
-            </div>
-            <input type="hidden" name="secret" value={enroll.secret} />
-            <div className="space-y-2">
-              <Label htmlFor="code">2. Enter the 6-digit code it shows</Label>
-              <Input
-                id="code"
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="000000"
-                required
-              />
-            </div>
-            {confirmState.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {confirmState.error}
-              </p>
-            ) : null}
-          </CardContent>
-          <CardFooter className="gap-2 border-t-0">
-            <Button type="submit" disabled={confirming}>
-              {confirming ? "Verifying…" : "Verify & turn on"}
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setEnroll(null)}>
-              Cancel
-            </Button>
-          </CardFooter>
-        </ActionForm>
-      )}
+      <CardContent>
+        <TwoFactorEnroll />
+      </CardContent>
     </Card>
   );
 }
 
 // ---- Enrolled: regenerate codes / disable --------------------------------
 
-function EnabledView({ backupCount }: { backupCount: number }) {
+function EnabledView({ backupCount, required }: { backupCount: number; required: boolean }) {
   const [regenState, regenAction, regenning] = useActionState<RegenState, FormData>(
     regenerateBackupCodes,
     {},
@@ -249,6 +101,20 @@ function EnabledView({ backupCount }: { backupCount: number }) {
         )}
       </Card>
 
+      {required ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Move to a new phone</CardTitle>
+            <CardDescription>
+              Required for full admins, so it can&apos;t be turned off. Got a new phone? Set it up there: the old phone
+              and your old backup codes stop working.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TwoFactorEnroll askPassword startLabel="Set up on a new phone" />
+          </CardContent>
+        </Card>
+      ) : (
       <Card>
         <CardHeader>
           <CardTitle>Turn off two-factor authentication</CardTitle>
@@ -285,6 +151,7 @@ function EnabledView({ backupCount }: { backupCount: number }) {
           </CardFooter>
         </ActionForm>
       </Card>
+      )}
     </div>
   );
 }
