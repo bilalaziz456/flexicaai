@@ -14,17 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/core/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/core/ui/table";
 import { CostFilters } from "./cost-filters";
 import { CostRatesForm } from "./cost-rates-form";
-import { ImportAiCostTable } from "./import-ai-cost-table";
+import { CostByClinicTable, ImportAiCostTable } from "./clinic-cost-tables";
 
 const rs = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -195,26 +187,7 @@ export default async function CostsPage({
               description="Once a clinic runs the scribe or sends a WhatsApp message, its share of the bill appears here."
             />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Clinic</TableHead>
-                  <TableHead className="text-right">Scribe calls</TableHead>
-                  <TableHead className="text-right">WhatsApp</TableHead>
-                  <TableHead className="text-right">Est. cost</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cost.perClinic.map((c) => (
-                  <TableRow key={c.clinicId}>
-                    <TableCell className="font-medium">{c.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.scribeCalls.toLocaleString("en-PK")}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.whatsappMsgs.toLocaleString("en-PK")}</TableCell>
-                    <TableCell className="text-right tabular-nums">{rs(c.costPkr)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <CostByClinicTable rows={cost.perClinic} />
           )}
         </CardContent>
       </Card>
