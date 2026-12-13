@@ -7,6 +7,7 @@ import { Button } from "@/core/ui/button";
 import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
 import { FoldSection } from "@/core/ui/fold-section";
+import { StickyActionBar } from "@/core/ui/action-bar";
 import { SelectField } from "@/core/ui/select-field";
 import { PasswordInput } from "@/core/ui/password-input";
 import { PhoneInput } from "@/core/ui/phone-input";
@@ -59,7 +60,7 @@ export function AddStaffForm({
 
   return (
     <ActionForm action={formAction} state={state} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 desk:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="fullName">Full name <span className="text-destructive-text">*</span></Label>
           <div className="flex gap-2">
@@ -166,12 +167,17 @@ export function AddStaffForm({
         <PermissionMatrix resources={resources} granted={granted} onChange={setGranted} />
       </FoldSection>
 
-      <Button
-        type="submit"
-        disabled={pending || (role === "doctor" && !scheduleValid)}
-      >
-        {pending ? "Adding…" : "Add team member"}
-      </Button>
+      {/* Fixed at the bottom on a phone or tablet — the form is longer than the screen
+          (Screen Rules §07). */}
+      <StickyActionBar>
+        <Button
+          type="submit"
+          disabled={pending || (role === "doctor" && !scheduleValid)}
+          className="touch:h-11 touch:flex-1"
+        >
+          {pending ? "Adding…" : "Add team member"}
+        </Button>
+      </StickyActionBar>
     </ActionForm>
   );
 }

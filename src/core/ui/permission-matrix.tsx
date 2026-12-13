@@ -1,6 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
+import { Switch } from "@/core/ui/switch";
+import { useIsDesk } from "@/core/ui/layout-mode";
 import {
   permId,
   type PermAction,
@@ -113,6 +115,8 @@ export function PermissionMatrix({
   onChange: (next: Set<string>) => void;
 }) {
   const everything = stateOf(granted, allSlugs(resources));
+  const isDesk = useIsDesk();
+  if (!isDesk) return <PermissionSwitches resources={resources} granted={granted} onChange={onChange} />;
   return (
     <div className="space-y-3">
       {[...granted].map((slug) => (
@@ -209,6 +213,79 @@ export function PermissionMatrix({
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The same grid on a phone or tablet: a heading per module that opens and closes, and
+ * inside it one switch per action — rows 44 px tall (Screen Rules §07: "the permission
+ * grid on a staff record becomes one switch per row, under headings that open and
+ * close"). Same rules (View is required for the others), same hidden inputs.
+ */
+function PermissionSwitches({
+  resources,
+  granted,
+  onChange,
+}: {
+  resources: PermResource[];
+  granted: Set<string>;
+  onChange: (next: Set<string>) => void;
+}) {
+  const everything = stateOf(granted, allSlugs(resources));
+  return (
+    <div className="space-y-2">
+      {[...granted].map((slug) => (
+        <input key={slug} type="hidden" name="perm" value={slug} />
+      ))}
+      <label className="flex min-h-11 items-center justify-between gap-3 text-base font-medium">
+        Select all
+        <Switch
+          checked={everything.checked}
+          onCheckedChange={(on) => onChange(setAllPermissions(granted, resources, on))}
+          aria-label="Select all permissions"
+        />
+      </label>
+      <ul className="divide-y divide-border rounded-lg border">
+        {resources.map((r) => {
+          const on = r.actions.filter((a) => granted.has(permId(r.id, a)));
+          const summary =
+            on.length === 0
+              ? "No access"
+              : on.length === r.actions.length
+                ? "Full access"
+                : on.map((a) => (a === "create" && r.createLabel ? r.createLabel : ACTION_LABEL[a])).join(", ");
+          return (
+            <li key={r.id}>
+              <details className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0">
+                    <span className="block text-base font-medium">{r.label}</span>
+                    <span className={cn("block text-sm", on.length ? "text-primary-text" : "text-muted-foreground")}>{summary}</span>
+                  </span>
+                  <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="space-y-1 px-3 pb-2">
+                  {r.actions.map((a) => {
+                    const label = a === "create" && r.createLabel ? r.createLabel : ACTION_LABEL[a];
+                    return (
+                      <label key={a} className="flex min-h-11 items-center justify-between gap-3 text-base">
+                        {label}
+                        <Switch
+                          checked={granted.has(permId(r.id, a))}
+                          onCheckedChange={() => onChange(togglePermission(granted, r, a))}
+                          aria-label={`${label}: ${r.label}`}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-muted-foreground">View is needed for the others: turning View off turns the rest off.</p>
     </div>
   );
 }

@@ -309,6 +309,9 @@ get a visible label underneath or are replaced by labelled rows.
   buttons, or in a "More save options" action sheet when there are more than two.
 - Checkbox groups (the permission grid on a staff record) become **one row per item with
   a switch**, grouped under collapsible headings, on mobile.
+  Built into `PermissionMatrix` (`core/ui/permission-matrix.tsx`, 2026-12-14), so every
+  screen that grants access — Add team member (clinic and super admin), the staff record,
+  a team member's page — gets it without doing anything.
 - Period pickers (Today · 7d · 15d · 30d · Quarter · 6mo · Year): **one horizontally
   scrolling chip row**, never wrapping to a second line; the custom range opens the
   calendar sheet.

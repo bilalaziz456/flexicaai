@@ -144,7 +144,7 @@ export function DoctorScheduleFields({
     // `--nested-surface` the panel itself reads: seven weekday rows in exactly the
     // panel's grey, plus a flexible-hours box with no fill at all, so the whole block
     // was one flat plane scored with hairlines instead of a stack of rows.
-    <div className="space-y-4 rounded-md border well p-3 sm:p-4">
+    <div className="space-y-4 rounded-md border well p-3 desk:p-4">
       <label className="flex items-start gap-3 rounded-md border raised p-3 cursor-pointer hover:bg-muted/50">
         <Checkbox
           className="mt-0.5"
@@ -170,8 +170,8 @@ export function DoctorScheduleFields({
           {WEEKDAYS.map((d) => {
             const day = days.find((x) => x.weekday === d.value)!;
             return (
-              <div key={d.value} className="flex flex-col gap-2 rounded-md border raised p-2 sm:flex-row sm:items-start">
-                <label className="flex min-h-8 items-center gap-2 text-sm sm:w-32 sm:shrink-0">
+              <div key={d.value} className="flex flex-col gap-2 rounded-md border raised p-2 desk:flex-row desk:items-start">
+                <label className="flex min-h-8 items-center gap-2 text-sm desk:w-32 desk:shrink-0">
                   <Checkbox
                     checked={day.on}
                     onCheckedChange={(v) => patchDay(d.value, { on: Boolean(v) })}
@@ -185,9 +185,9 @@ export function DoctorScheduleFields({
                       const invalid = !flexible && !rangeValid(r);
                       return (
                         <div key={i} className="space-y-1">
-                          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+                          <div className="flex flex-col gap-1.5 desk:flex-row desk:items-center desk:gap-2">
                             <div className="flex items-center gap-1.5">
-                              <span className="w-9 shrink-0 text-xs text-muted-foreground sm:hidden">
+                              <span className="w-9 shrink-0 text-xs text-muted-foreground desk:hidden">
                                 From
                               </span>
                               <TimeSelect
@@ -196,11 +196,11 @@ export function DoctorScheduleFields({
                                 onChange={(v) => setRange(d.value, i, { start: v })}
                               />
                             </div>
-                            <span className="hidden text-sm text-muted-foreground sm:inline">
+                            <span className="hidden text-sm text-muted-foreground desk:inline">
                               to
                             </span>
                             <div className="flex items-center gap-1.5">
-                              <span className="w-9 shrink-0 text-xs text-muted-foreground sm:hidden">
+                              <span className="w-9 shrink-0 text-xs text-muted-foreground desk:hidden">
                                 To
                               </span>
                               <TimeSelect
@@ -225,7 +225,7 @@ export function DoctorScheduleFields({
                               value={r.kind}
                               onValueChange={(kind) => setRange(d.value, i, { kind })}
                               options={WINDOW_KINDS}
-                              className="w-36 sm:w-[8.5rem]"
+                              className="w-36 desk:w-[8.5rem]"
                             />
                             {day.ranges.length > 1 ? (
                               <button
@@ -263,7 +263,7 @@ export function DoctorScheduleFields({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 desk:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="dailyLimit">Daily appointment limit</Label>
           <Input

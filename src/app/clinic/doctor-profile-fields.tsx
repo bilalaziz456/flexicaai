@@ -133,7 +133,7 @@ export function DoctorProfileFields({
         </legend>
         <ul className="space-y-2" aria-label="Qualifications">
           {rows.map((r, i) => (
-            <li key={r.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_1.5fr_5rem_auto]">
+            <li key={r.key} className="grid gap-2 desk:grid-cols-[1fr_1fr_1.5fr_5rem_auto]">
               <SuggestInput
                 name="qualDegree"
                 value={r.degree}
@@ -195,7 +195,7 @@ export function DoctorProfileFields({
         ) : null}
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2 desk:grid-cols-[minmax(0,1.3fr)_8rem_8rem_minmax(0,1fr)]">
+      <div className="grid gap-4 desk:grid-cols-[minmax(0,1.3fr)_8rem_8rem_minmax(0,1fr)]">
         <Field label="Practising since" htmlFor="practisingSince" hint={sinceHint} error={sinceError}>
           <Input
             id="practisingSince"

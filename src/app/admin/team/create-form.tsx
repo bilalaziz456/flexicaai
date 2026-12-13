@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionForm } from "@/core/ui/action-form";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { PermissionMatrix } from "@/core/ui/permission-matrix";
 import { ADMIN_RESOURCES, ADMIN_SUBROLE_PRESETS, type AssignableSubRole } from "@/core/auth/admin-permissions";
 import { createSuperAdminAction, type TeamActionState } from "./actions";
@@ -11,7 +11,8 @@ import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
 import { PasswordInput } from "@/core/ui/password-input";
 import { PhoneInput } from "@/core/ui/phone-input";
-import { Toast } from "@/core/ui/toast";
+import { useActionToast } from "@/core/ui/toast";
+import { StickyActionBar } from "@/core/ui/action-bar";
 
 
 export function CreateSuperAdminForm() {
@@ -19,20 +20,17 @@ export function CreateSuperAdminForm() {
     createSuperAdminAction,
     {},
   );
-  const formRef = useRef<HTMLFormElement>(null);
   // Permissions start from the sub-role's preset and follow it when it changes; they
   // can be adjusted before the member is added (owner, 2026-12-10) — Doctor details
   // and every other capability, without a trip to the member's page afterwards.
   const [subRole, setSubRole] = useState<AssignableSubRole>("support");
   const [granted, setGranted] = useState<Set<string>>(() => new Set(ADMIN_SUBROLE_PRESETS.support));
-  useEffect(() => {
-    if (state.saved) formRef.current?.reset();
-  }, [state.saved]);
+  // ActionForm clears the fields once the state says saved.
+  useActionToast(state, { saved: "Team member added." });
 
   return (
-    <ActionForm ref={formRef} action={action} state={state} className="space-y-3">
-      {state.saved ? <Toast message="Team member added." /> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+    <ActionForm action={action} state={state} className="space-y-3">
+      <div className="grid gap-3 desk:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="fullName">Full name</Label>
           <Input id="fullName" name="fullName" required />
@@ -67,7 +65,7 @@ export function CreateSuperAdminForm() {
             }}
             options={[{ value: "super_admin", label: "Super admin: full access" }, { value: "support", label: "Support: clinics, impersonate, announcements" }, { value: "sales", label: "Sales: add & manage clinics" }, { value: "billing", label: "Billing: record payments" }]}
             ariaLabel="subRole"
-            className="h-8 w-full"
+            className="w-full"
           />
         </div>
       </div>
@@ -80,7 +78,13 @@ export function CreateSuperAdminForm() {
         <PermissionMatrix resources={ADMIN_RESOURCES} granted={granted} onChange={setGranted} />
       </div>
       {state.error ? <p className="text-sm text-destructive" role="alert">{state.error}</p> : null}
-      <Button type="submit" disabled={pending}>{pending ? "Adding…" : "Add team member"}</Button>
+      {/* Fixed at the bottom on a phone or tablet: the permission list makes this
+          longer than the screen (Screen Rules §07). */}
+      <StickyActionBar>
+        <Button type="submit" disabled={pending} className="touch:h-11 touch:flex-1">
+          {pending ? "Adding…" : "Add team member"}
+        </Button>
+      </StickyActionBar>
     </ActionForm>
   );
 }

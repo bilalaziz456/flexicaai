@@ -109,8 +109,8 @@ export function DoctorIdentityAndProfile({
         <div
           className={
             singleCountry
-              ? "grid gap-3 sm:max-w-xs"
-              : "grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,20rem)] sm:items-start"
+              ? "grid gap-3 desk:max-w-xs"
+              : "grid gap-3 desk:grid-cols-[minmax(0,14rem)_minmax(0,20rem)] desk:items-start"
           }
         >
           {singleCountry ? (
@@ -166,7 +166,7 @@ export function DoctorIdentityAndProfile({
         </div>
 
         {offer ? (
-          <div className="well flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="well flex flex-col gap-2 rounded-lg border p-3 desk:flex-row desk:items-center desk:justify-between">
             <p className="text-sm">
               This doctor already has a profile on FlexicaAI. Copy it? You can change anything
               before saving.
