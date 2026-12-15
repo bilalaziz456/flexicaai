@@ -1449,11 +1449,12 @@ deploy. Changing your own password now signs out your other devices.
 ("Remember this device", `trusted_devices`, `0176`) — never the password, and with no
 expiry; a password change or reset, "Sign out other devices" and a new authenticator
 forget them, and Security lists them with Forget. The code is still the only way to a
-password RESET. Forgot password shows everyone the request form with a quiet "Company
-admin?" line to the authenticator form; a browser remembered for the owner or a full
-admin opens on the authenticator form (`rememberedAdminUsername`, read from that
-device's own cookie). Asking the username first and then offering the code only to
-admins was rejected: it would let anyone test which usernames are admins.
+password RESET. Forgot password shows everyone the request form with a quiet "Owner or
+full admin?" line to the authenticator form, whose error points back to the request.
+Rejected: asking the username first and then offering the code only to admins (it would
+let anyone test which usernames are admins), and choosing the form by the browser's
+remembered device (tried and removed the same day: a shared computer remembers one
+person, so a sales team member there landed on a code form they could not use).
 
 ## 6. Deltas — where the code is not yet the architecture
 

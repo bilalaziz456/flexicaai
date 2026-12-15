@@ -564,10 +564,11 @@ are in `.env.example`.
   with no expiry; forgotten on Security → Remembered devices, by a password change or
   reset, "Sign out other devices" (keeps this one) or a new authenticator
   (`core/auth/trusted-device.ts`). **Forgot password shows everyone one form**
-  (owner, 2026-12-16): username → Send request, with a quiet "Company admin? Reset with
-  your authenticator app" line; a browser remembered for the owner or a full admin opens
-  straight on the authenticator form (`?request=1` keeps the request form). Never ask the
-  username first and then offer the code — that would reveal which usernames are admins.
+  (owner, 2026-12-16): username → Send request, with a quiet "Owner or full admin? Reset
+  with your authenticator app" line; a failed code points back to Send request. Never ask
+  the username first and then offer the code (it reveals which usernames are admins), and
+  never pick the form from the browser's remembered device (a shared computer remembers
+  one person, so everyone else landed on the code form — the owner's report).
   Last resort on the server: `npm run user:reset-password -- <username>`.
   `core/auth/reset-request-rules.ts` (pure), `reset-requests.ts`, `authenticator-reset.ts`,
   `scripts/test-reset-requests.ts`. Keep the server clock synced.

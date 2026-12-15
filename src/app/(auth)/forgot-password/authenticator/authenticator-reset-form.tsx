@@ -16,13 +16,13 @@ import { Label } from "@/core/ui/label";
  * app, or one of their backup codes if the phone is lost. Step 2 is /reset-password.
  * (Screens artifact, "Forgot password (planned)" 3 and 3b.)
  */
-export function AuthenticatorResetForm({ defaultUsername = "" }: { defaultUsername?: string }) {
+export function AuthenticatorResetForm() {
   const [state, formAction, pending] = useActionState<AuthenticatorResetState, FormData>(
     authenticatorResetAction,
     {},
   );
   const [backup, setBackup] = useState(false);
-  const [username, setUsername] = useState(defaultUsername);
+  const [username, setUsername] = useState("");
 
   return (
     <Card className="p-1.5">
@@ -35,7 +35,7 @@ export function AuthenticatorResetForm({ defaultUsername = "" }: { defaultUserna
         <CardDescription>
           {backup
             ? "Type one of the backup codes you saved when you turned on the authenticator. Each works once."
-            : "Open your authenticator app and type the 6-digit code for FlexicaAI."}
+            : "For the owner and full admins. Open your authenticator app and type the 6-digit code for FlexicaAI."}
         </CardDescription>
       </CardHeader>
       <ActionForm action={formAction} state={state}>
@@ -90,6 +90,15 @@ export function AuthenticatorResetForm({ defaultUsername = "" }: { defaultUserna
               role="alert"
             >
               {state.error}
+              {/* Same for everyone (it never says whether the account has an authenticator),
+                  so someone who came here by mistake finds their way to the right form. */}
+              <span className="mt-2 block text-foreground/80">
+                No authenticator app? Only the owner and full admins have one.{" "}
+                <Link href="/forgot-password" className="font-medium text-primary-text underline underline-offset-2">
+                  Send a request instead
+                </Link>
+                .
+              </span>
             </p>
           ) : null}
         </CardContent>
@@ -115,10 +124,10 @@ export function AuthenticatorResetForm({ defaultUsername = "" }: { defaultUserna
             )}
           </button>
           <Link
-            href="/forgot-password?request=1"
+            href="/forgot-password"
             className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
-            No authenticator? Send a request instead
+            No authenticator app? Send a request instead
           </Link>
           <BackLink href="/login" className="min-h-11">
             Back to sign in
