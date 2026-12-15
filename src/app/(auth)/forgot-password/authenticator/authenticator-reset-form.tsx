@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { KeyRound, Smartphone } from "lucide-react";
 import { ActionForm } from "@/core/ui/action-form";
@@ -15,13 +16,13 @@ import { Label } from "@/core/ui/label";
  * app, or one of their backup codes if the phone is lost. Step 2 is /reset-password.
  * (Screens artifact, "Forgot password (planned)" 3 and 3b.)
  */
-export function AuthenticatorResetForm() {
+export function AuthenticatorResetForm({ defaultUsername = "" }: { defaultUsername?: string }) {
   const [state, formAction, pending] = useActionState<AuthenticatorResetState, FormData>(
     authenticatorResetAction,
     {},
   );
   const [backup, setBackup] = useState(false);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(defaultUsername);
 
   return (
     <Card className="p-1.5">
@@ -113,8 +114,14 @@ export function AuthenticatorResetForm() {
               </>
             )}
           </button>
-          <BackLink href="/forgot-password" className="min-h-11">
-            Back
+          <Link
+            href="/forgot-password?request=1"
+            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            No authenticator? Send a request instead
+          </Link>
+          <BackLink href="/login" className="min-h-11">
+            Back to sign in
           </BackLink>
         </CardFooter>
       </ActionForm>

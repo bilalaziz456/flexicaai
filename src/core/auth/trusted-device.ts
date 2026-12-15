@@ -5,7 +5,9 @@ import { cookies, headers } from "next/headers";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/core/db";
 import type { Executor } from "@/core/db/tx";
-import { trustedDevices } from "@/core/db/schema";
+import { trustedDevices, users } from "@/core/db/schema";
+import { notDeleted } from "@/core/db/tenant";
+import { canManageTeam } from "@/core/auth/admin-permissions";
 import { deviceLabel } from "@/core/auth/device-label";
 import { isProduction } from "@/core/lib/env";
 
@@ -117,4 +119,33 @@ export async function forgetOtherTrustedDevices(userId: string): Promise<number>
     )
     .returning({ id: trustedDevices.id });
   return gone.length;
+}
+
+/**
+ * The username of the owner or full admin this browser is remembered for — so Forgot
+ * password can open on the authenticator form for them (owner, 2026-12-16) while
+ * everyone else sees only "Send request". Read from the httpOnly cookie on THIS
+ * device, so it tells a visitor nothing they could not already see on their own
+ * computer. Does not count as a use (no `last_used_at` touch).
+ */
+export async function rememberedAdminUsername(): Promise<string | null> {
+  const token = (await cookies()).get(TRUSTED_DEVICE_COOKIE)?.value;
+  if (!token) return null;
+  const [row] = await db
+    .select({ username: users.username, role: users.role, permissions: users.permissions })
+    .from(trustedDevices)
+    .innerJoin(users, eq(users.id, trustedDevices.userId))
+    .where(
+      and(
+        eq(trustedDevices.tokenHash, hash(token)),
+        eq(users.isActive, true),
+        eq(users.totpEnabled, true),
+        notDeleted(users.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!row || row.role !== "super_admin" || !canManageTeam({ role: row.role, permissions: row.permissions })) {
+    return null;
+  }
+  return row.username;
 }

@@ -563,7 +563,12 @@ are in `.env.example`.
   tick on the code step skips the CODE (never the password) on that browser from then on,
   with no expiry; forgotten on Security → Remembered devices, by a password change or
   reset, "Sign out other devices" (keeps this one) or a new authenticator
-  (`core/auth/trusted-device.ts`). Last resort on the server: `npm run user:reset-password -- <username>`.
+  (`core/auth/trusted-device.ts`). **Forgot password shows everyone one form**
+  (owner, 2026-12-16): username → Send request, with a quiet "Company admin? Reset with
+  your authenticator app" line; a browser remembered for the owner or a full admin opens
+  straight on the authenticator form (`?request=1` keeps the request form). Never ask the
+  username first and then offer the code — that would reveal which usernames are admins.
+  Last resort on the server: `npm run user:reset-password -- <username>`.
   `core/auth/reset-request-rules.ts` (pure), `reset-requests.ts`, `authenticator-reset.ts`,
   `scripts/test-reset-requests.ts`. Keep the server clock synced.
 - **Doctor leave / vacation** — `doctor_leaves` table. Setting leave cancels the

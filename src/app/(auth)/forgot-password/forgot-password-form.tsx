@@ -14,8 +14,9 @@ import { Label } from "@/core/ui/label";
 /**
  * Forgot password (owner, 2026-12-14) — nothing is sent. The person types their
  * username and the request waits, in the app, for whoever looks after their account.
- * "I have an authenticator app" is offered to EVERYONE, so the page never reveals who
- * is a super admin (Screens artifact, "Forgot password (planned)" 1–2).
+ * The authenticator route is a quiet "Company admin?" line at the bottom, the same for
+ * everyone, so the page never reveals who is an admin (Screens artifact, "Forgot
+ * password (planned)" 1–2; reworded 2026-12-16).
  */
 export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState<RequestResetState, FormData>(requestResetAction, {});
@@ -77,15 +78,21 @@ export function ForgotPasswordForm() {
             <KeyRound className="size-4" aria-hidden="true" />
             {pending ? "Sending…" : "Send request"}
           </Button>
-          <Link
-            href="/forgot-password/authenticator"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary-text underline-offset-4 hover:underline"
-          >
-            <Smartphone className="size-4" aria-hidden="true" />I have an authenticator app
-          </Link>
           <BackLink href="/login" className="min-h-11">
             Back to sign in
           </BackLink>
+          {/* Only the owner and full admins have an authenticator, so this is a quiet line
+              that names them, not a second button everyone has to work out (owner, 2026-12-16). */}
+          <p className="mt-2 border-t pt-3 text-center text-xs text-muted-foreground">
+            Company admin?{" "}
+            <Link
+              href="/forgot-password/authenticator"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline"
+            >
+              <Smartphone className="size-3.5" aria-hidden="true" />
+              Reset with your authenticator app
+            </Link>
+          </p>
         </CardFooter>
       </ActionForm>
     </Card>
