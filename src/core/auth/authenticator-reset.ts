@@ -105,3 +105,22 @@ export async function verifyAuthenticatorForReset(args: {
   );
   return { ok: true, token };
 }
+
+/**
+ * Does this username reset with the authenticator — an active owner or full admin with
+ * it turned on? Forgot password asks this after the username is typed and sends them to
+ * the code instead of filing a request (owner's call, 2026-12-16: one form for everyone,
+ * nothing about authenticators shown to people who have none). The owner accepted that
+ * this tells the page which usernames are full admins; the request limits (3 an hour per
+ * username, 20 per 15 minutes per address) bound how fast anyone can test names.
+ */
+export async function resetsWithAuthenticator(username: string): Promise<boolean> {
+  const name = username.trim().toLowerCase();
+  if (!name) return false;
+  const [user] = await db
+    .select({ role: users.role, permissions: users.permissions, isActive: users.isActive, totpEnabled: users.totpEnabled })
+    .from(users)
+    .where(and(eq(users.username, name), notDeleted(users.deletedAt)))
+    .limit(1);
+  return Boolean(user && user.isActive && user.role === "super_admin" && user.totpEnabled && canManageTeam(user));
+}

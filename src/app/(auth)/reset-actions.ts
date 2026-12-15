@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { zodErrorMessage } from "@/core/lib/zod-error";
 import { consumeResetToken } from "@/core/auth/password-reset";
-import { verifyAuthenticatorForReset } from "@/core/auth/authenticator-reset";
+import { resetsWithAuthenticator, verifyAuthenticatorForReset } from "@/core/auth/authenticator-reset";
 import { closeResetRequests, fileResetRequest } from "@/core/auth/reset-requests";
 import { RESET_REQUEST_SENT } from "@/core/auth/reset-request-rules";
 import { resetByIdentifier, resetByIp } from "@/core/security/rate-limit";
@@ -27,9 +27,18 @@ async function clientIp(): Promise<string> {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }
 
-export type RequestResetState = AuthActionState & { sent?: boolean };
+export type RequestResetState = AuthActionState & {
+  sent?: boolean;
+  /** The owner or a full admin: show the authenticator step for this username. */
+  authenticatorFor?: string;
+};
 
-/** File a request: rate-limited, and the same answer whether or not the account exists. */
+/**
+ * Forgot password's one form. An owner or full admin goes on to their authenticator
+ * code; everyone else files a request and sees the same "Request sent" whether or not
+ * the username exists. `force=1` (an admin who lost their phone AND backup codes)
+ * files a request for them too — it goes to the other full admins.
+ */
 export async function requestResetAction(
   _prev: RequestResetState,
   formData: FormData,
@@ -47,6 +56,9 @@ export async function requestResetAction(
   resetByIdentifier.hit(idKey);
   resetByIp.hit(ipKey);
 
+  if (formData.get("force") !== "1" && (await resetsWithAuthenticator(identifier))) {
+    return { authenticatorFor: identifier.trim().toLowerCase() };
+  }
   await fileResetRequest(identifier);
   return { sent: true, message: RESET_REQUEST_SENT };
 }

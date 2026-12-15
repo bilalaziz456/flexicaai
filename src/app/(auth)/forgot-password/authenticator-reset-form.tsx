@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { KeyRound, Smartphone } from "lucide-react";
 import { ActionForm } from "@/core/ui/action-form";
-import { authenticatorResetAction, type AuthenticatorResetState } from "../../reset-actions";
+import { authenticatorResetAction, type AuthenticatorResetState } from "../reset-actions";
 import { BackLink } from "@/core/ui/back-link";
 import { Button } from "@/core/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/card";
@@ -12,17 +11,27 @@ import { Input } from "@/core/ui/input";
 import { Label } from "@/core/ui/label";
 
 /**
- * Step 1 of a super admin's reset: username + the 6-digit code from their authenticator
- * app, or one of their backup codes if the phone is lost. Step 2 is /reset-password.
+ * Step 1 of an owner's or full admin's reset, shown by Forgot password once their
+ * username is typed (owner, 2026-12-16): the 6-digit code from their authenticator app,
+ * or one of their backup codes if the phone is lost. Step 2 is /reset-password.
  * (Screens artifact, "Forgot password (planned)" 3 and 3b.)
  */
-export function AuthenticatorResetForm() {
+export function AuthenticatorResetForm({
+  username,
+  onNotYou,
+  onRequestInstead,
+}: {
+  username: string;
+  /** Back to the username, to type another. */
+  onNotYou: () => void;
+  /** Lost the phone AND the backup codes: file a request (it goes to the other full admins). */
+  onRequestInstead: () => void;
+}) {
   const [state, formAction, pending] = useActionState<AuthenticatorResetState, FormData>(
     authenticatorResetAction,
     {},
   );
   const [backup, setBackup] = useState(false);
-  const [username, setUsername] = useState("");
 
   return (
     <Card className="p-1.5">
@@ -35,25 +44,25 @@ export function AuthenticatorResetForm() {
         <CardDescription>
           {backup
             ? "Type one of the backup codes you saved when you turned on the authenticator. Each works once."
-            : "For the owner and full admins. Open your authenticator app and type the 6-digit code for FlexicaAI."}
+            : "Open your authenticator app and type the 6-digit code for FlexicaAI."}
         </CardDescription>
       </CardHeader>
       <ActionForm action={formAction} state={state}>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            {/* Controlled, so switching to a backup code keeps what was typed. */}
-            <Input
-              id="username"
-              name="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+          <div className="well flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 text-sm">
+            <span className="min-w-0 truncate">
+              <span className="text-muted-foreground">Username </span>
+              <b className="font-medium">{username}</b>
+            </span>
+            <button
+              type="button"
+              onClick={onNotYou}
+              className="inline-flex min-h-11 shrink-0 items-center font-medium text-primary-text underline-offset-4 hover:underline"
+            >
+              Not you?
+            </button>
           </div>
+          <input type="hidden" name="username" value={username} />
           <div className="space-y-2">
             <Label htmlFor="code">{backup ? "Backup code" : "Code"}</Label>
             {backup ? (
@@ -90,15 +99,6 @@ export function AuthenticatorResetForm() {
               role="alert"
             >
               {state.error}
-              {/* Same for everyone (it never says whether the account has an authenticator),
-                  so someone who came here by mistake finds their way to the right form. */}
-              <span className="mt-2 block text-foreground/80">
-                No authenticator app? Only the owner and full admins have one.{" "}
-                <Link href="/forgot-password" className="font-medium text-primary-text underline underline-offset-2">
-                  Send a request instead
-                </Link>
-                .
-              </span>
             </p>
           ) : null}
         </CardContent>
@@ -123,12 +123,13 @@ export function AuthenticatorResetForm() {
               </>
             )}
           </button>
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          <button
+            type="button"
+            onClick={onRequestInstead}
+            className="inline-flex min-h-11 items-center text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
-            No authenticator app? Send a request instead
-          </Link>
+            Lost your phone and backup codes? Send a request instead
+          </button>
           <BackLink href="/login" className="min-h-11">
             Back to sign in
           </BackLink>

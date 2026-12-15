@@ -1,8 +1,9 @@
 "use client";
 
+import { AuthenticatorResetForm } from "./authenticator-reset-form";
 import Link from "next/link";
-import { useActionState } from "react";
-import { KeyRound, Send, Smartphone } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
+import { KeyRound, Send } from "lucide-react";
 import { ActionForm } from "@/core/ui/action-form";
 import { requestResetAction, type RequestResetState } from "../reset-actions";
 import { BackLink } from "@/core/ui/back-link";
@@ -14,12 +15,31 @@ import { Label } from "@/core/ui/label";
 /**
  * Forgot password (owner, 2026-12-14) — nothing is sent. The person types their
  * username and the request waits, in the app, for whoever looks after their account.
- * The authenticator route is a quiet "Owner or full admin?" line at the bottom, the same for
- * everyone, so the page never reveals who is an admin (Screens artifact, "Forgot
- * password (planned)" 1–2; reworded 2026-12-16).
+ * One form for everyone (owner, 2026-12-16): the owner or a full admin is taken on to
+ * their authenticator code once their username is typed; anyone else sees "Request
+ * sent" (Screens artifact, "Forgot password (planned)" 1–3).
  */
 export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState<RequestResetState, FormData>(requestResetAction, {});
+  const [, startTransition] = useTransition();
+  // "Not you?" hides the code step for the state that showed it; a new submit shows a new one.
+  const [dismissed, setDismissed] = useState<RequestResetState | null>(null);
+
+  if (state.authenticatorFor && dismissed !== state) {
+    const username = state.authenticatorFor;
+    return (
+      <AuthenticatorResetForm
+        username={username}
+        onNotYou={() => setDismissed(state)}
+        onRequestInstead={() => {
+          const fd = new FormData();
+          fd.set("identifier", username);
+          fd.set("force", "1");
+          startTransition(() => formAction(fd));
+        }}
+      />
+    );
+  }
 
   if (state.sent) {
     return (
@@ -81,19 +101,6 @@ export function ForgotPasswordForm() {
           <BackLink href="/login" className="min-h-11">
             Back to sign in
           </BackLink>
-          {/* Only the owner and full admins have an authenticator, so this is a quiet line
-              that names them, not a second button everyone has to work out (owner, 2026-12-16).
-              Not "Company admin": the sales / billing team are company staff without one. */}
-          <p className="mt-2 border-t pt-3 text-center text-xs text-muted-foreground">
-            Owner or full admin?{" "}
-            <Link
-              href="/forgot-password/authenticator"
-              className="inline-flex min-h-11 items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline"
-            >
-              <Smartphone className="size-3.5" aria-hidden="true" />
-              Reset with your authenticator app
-            </Link>
-          </p>
         </CardFooter>
       </ActionForm>
     </Card>
