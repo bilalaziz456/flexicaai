@@ -13,6 +13,7 @@ import { getClinic } from "@/core/clinics/get-clinic";
 import { getAccountManagerContact, isRecentAssignment } from "@/core/clinics/account-manager";
 import { getClinicBalanceSummary } from "@/core/admin/billing";
 import { listActiveForClinic } from "@/core/admin/announcements";
+import { TickerText } from "@/core/ui/ticker-text";
 import { clinicHasFeature } from "@/core/lib/features";
 import { getUnreadCount } from "@/core/notifications/in-app";
 import { accessibleResourceIds, can } from "@/core/auth/permissions";
@@ -193,16 +194,17 @@ export default async function ClinicLayout({
       <div
         key={`ann-${a.id}`}
         className={
-          "flex items-start gap-2 border-b px-4 py-2 text-sm " +
+          "relative flex items-start gap-2 border-b px-4 py-2 text-sm touch:min-h-11 touch:items-center " +
           (warn
             ? "border-warning/35 bg-warning/12 text-warning-text"
             : "border-info/35 bg-info/12 text-info-text")
         }
       >
-        <Megaphone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
+        <Megaphone className="mt-0.5 size-4 shrink-0 touch:mt-0" aria-hidden="true" />
+        {/* One moving line on a phone or tablet, however long it is. */}
+        <TickerText label="Show or hide the whole announcement">
           <span className="font-semibold">{a.title}</span>: {a.body}
-        </span>
+        </TickerText>
       </div>,
     );
   }

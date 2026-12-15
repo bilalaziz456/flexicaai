@@ -538,6 +538,19 @@ html {
   background-color: var(--brand-blue);
 }
 
+/* A long announcement as one moving line on touch (core/ui/ticker-text.tsx). Two equal
+   copies sit side by side, so half the width is exactly one copy; it rests at the start
+   of each round so the title can be read first. */
+@keyframes ticker {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
 /* Pull to refresh is the app's own on a phone or tablet (core/ui/pull-to-refresh.tsx,
    owner 2026-12-16): installed full screen, neither Android nor iOS offers one, so the
    browser's is switched off in the panels too — the same gesture everywhere, and never

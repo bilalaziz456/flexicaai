@@ -101,6 +101,12 @@
    a sheet or menu is open, the pull starts in a box scrolled down, or the drag is
    sideways; a box that must never start it takes `data-no-pull-refresh`. Off on a
    computer.
+6c. **An announcement is one line, however long** (owner, 2026-12-16): on a phone or
+   tablet the bar a clinic sees for a company announcement never wraps. Text too long
+   for the screen moves sideways in a loop, resting at the start of each round; text
+   that fits stays still. A tap opens the whole text (scrolling inside the bar past 40%
+   of the screen), another closes it. Under reduced motion it does not move: one line
+   cut with "…", same tap. `core/ui/ticker-text.tsx`. A computer wraps as before.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,
