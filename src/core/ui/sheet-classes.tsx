@@ -10,7 +10,8 @@
  * A Backdrop part dims the page behind it; tapping it closes the sheet, which is the
  * pop-up's ordinary outside-press dismissal.
  *
- * Pure strings and one presentational component, so any primitive can use them.
+ * Pure strings, so any primitive can use them; `SheetHeader` (the handle, with the
+ * swipe that closes the sheet) is re-exported from its client module.
  */
 
 /** On the Positioner. */
@@ -28,15 +29,5 @@ export const sheetItemCls = "touch:min-h-12 touch:px-3 touch:text-base touch:rou
 export const sheetBackdropCls =
   "fixed inset-0 z-[105] bg-[hsl(var(--shadow-color)/0.5)] transition-opacity duration-300 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 desk:hidden";
 
-/**
- * The grab handle and (optional) heading at the top of a sheet. Touch only — on a
- * computer a dropdown has neither.
- */
-export function SheetHeader({ title }: { title?: React.ReactNode }) {
-  return (
-    <div className="sticky top-0 z-[1] -mx-2 bg-inherit px-4 pt-2 pb-1 desk:hidden" aria-hidden={title ? undefined : true}>
-      <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-border" />
-      {title ? <div className="pt-3 pb-1 font-display text-base font-semibold">{title}</div> : null}
-    </div>
-  );
-}
+/** The grab handle + heading, which also swipes the sheet closed (a client part). */
+export { SheetHeader } from "@/core/ui/sheet-header";

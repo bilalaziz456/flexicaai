@@ -227,6 +227,16 @@ the bottom edge, over a dimmed page.
 | Footer | the action buttons, **sticky**, full width, primary on the right/bottom, padded by the safe area | same |
 | Keyboard | the sheet rises with the on-screen keyboard; the focused field scrolls into view; the footer stays above the keyboard | same |
 
+- **Every sheet closes when swiped down** (owner, 2026-12-16 — a picker that only
+  LOOKED like a sheet ignored the swipe). The sheet follows the finger; let go past
+  90 px, or flick it down, and it slides away; a shorter drag springs back. The drag
+  starts on the handle / header, or on the body when what is under the finger is
+  scrolled to the top — so a long list still scrolls. `Dialog` gets this from Base UI
+  Drawer; the anchored pop-ups (select, searchable picker, "⋯" menu, calendar,
+  multi-picker) get it from `SheetHeader` (`core/ui/sheet-header.tsx`), which closes
+  them with Escape. A new pop-up gets it only by being built from these — a hand-made
+  overlay does not (the notification panel and the Overview follow-up were moved onto
+  `Dialog` for this reason).
 - **Must-answer sheets** (e.g. "Delete this invoice?" with a password) cannot be
   dragged away or closed by tapping outside — only by their buttons.
 - One sheet at a time. A sheet that needs another choice (a date inside a form) **pushes

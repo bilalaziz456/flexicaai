@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { createPortal } from "react-dom";
+import { useState, useTransition } from "react";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/core/ui/button";
+import { Dialog } from "@/core/ui/dialog";
 import { DatePicker } from "@/core/ui/date-picker";
 import { Input } from "@/core/ui/input";
 
@@ -25,8 +25,7 @@ function inDays(n: number): string {
  * Reusable follow-up control for a clinic on the Owner Overview — opens a small modal
  * to set a follow-up date + note, or clear it. Backed by whichever `action` is passed
  * (health-alert snooze OR payment-due promise). Lives inside interactive cells, so
- * RowLink navigation ignores it (it's a real control). Portal + Escape-to-close, same
- * shape as {@link ConfirmDialog}.
+ * RowLink navigation ignores it (it's a real control). Built on the shared `Dialog`.
  */
 export function FollowupModal({
   clinicId,
@@ -57,15 +56,6 @@ export function FollowupModal({
   const [date, setDate] = useState(followupAt ? followupAt.slice(0, 10) : inDays(7));
   const [note, setNote] = useState(followupNote ?? "");
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   function save(clear: boolean) {
     if (pending) return;
     start(async () => {
@@ -91,59 +81,46 @@ export function FollowupModal({
         <span className="hidden sm:inline">{active ? activeLabel : idleLabel}</span>
       </Button>
 
-      {open && typeof document !== "undefined"
-        ? createPortal(
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Follow up: ${clinicName}`}
-                className="relative w-full max-w-sm rounded-xl border bg-card p-5 shadow-xl"
-              >
-                <h2 className="text-base font-semibold break-words">Follow up: {clinicName}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-
-                <div className="mt-4 space-y-3">
-                  <label className="block text-sm">
-                    <span className="mb-1 block text-xs text-muted-foreground">Follow-up date</span>
-                    <DatePicker ariaLabel="Follow-up date" value={date} min={inDays(0)} onChange={setDate} />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="mb-1 block text-xs text-muted-foreground">Note (optional)</span>
-                    <Input
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder={notePlaceholder}
-                      maxLength={300}
-                    />
-                  </label>
-                </div>
-
-                {error ? <p className="mt-3 text-sm text-destructive" role="alert">{error}</p> : null}
-
-                <div className="mt-5 flex items-center justify-between gap-2">
-                  {active ? (
-                    <Button type="button" variant="ghost" onClick={() => save(true)} disabled={pending}>
-                      Clear
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
-                      Cancel
-                    </Button>
-                    <Button type="button" onClick={() => save(false)} disabled={pending || !date}>
-                      {pending ? "Saving…" : "Save"}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      {/* The shared Dialog: a centred modal on a computer, a bottom sheet that swipes
+          away on a phone or tablet (owner, 2026-12-16). */}
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Follow up: ${clinicName}`}
+        description={description}
+        footer={
+          <>
+            {active ? (
+              <Button type="button" variant="ghost" onClick={() => save(true)} disabled={pending} className="desk:mr-auto">
+                Clear
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={() => save(false)} disabled={pending || !date}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs text-muted-foreground">Follow-up date</span>
+            <DatePicker ariaLabel="Follow-up date" value={date} min={inDays(0)} onChange={setDate} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs text-muted-foreground">Note (optional)</span>
+            <Input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={notePlaceholder}
+              maxLength={300}
+            />
+          </label>
+          {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+        </div>
+      </Dialog>
     </>
   );
 }

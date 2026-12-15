@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@/core/lib/utils";
+import { Dialog } from "@/core/ui/dialog";
+import { useIsDesk } from "@/core/ui/layout-mode";
 import type { BellItem } from "@/core/notifications/types";
 import {
   fetchNotifications,
@@ -93,6 +95,68 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
   };
 
   const badge = unread > 9 ? "9+" : String(unread);
+  const isDesk = useIsDesk();
+
+  const markAllButton = (
+    <button
+      type="button"
+      onClick={markAll}
+      disabled={pending || unread === 0}
+      className="rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:text-foreground hover:underline disabled:opacity-40 disabled:no-underline"
+    >
+      Mark all read
+    </button>
+  );
+
+  const list = (
+    <>
+      {!loaded && pending ? (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+      ) : items.length === 0 ? (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+      ) : (
+        <ul>
+          {items.map((n) => {
+            const inner = (
+              <div className="flex gap-2 px-3 py-2.5">
+                <span
+                  className={cn(
+                    "mt-1.5 size-2 shrink-0 rounded-full",
+                    n.read ? "bg-transparent" : "bg-primary",
+                  )}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={cn("truncate text-sm", n.read ? "font-normal" : "font-medium")}>
+                      {n.title}
+                    </span>
+                    <span className="shrink-0 text-[0.7rem] text-muted-foreground">{ago(n.createdAtMs)}</span>
+                  </div>
+                  {n.body ? (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
+                  ) : null}
+                </div>
+              </div>
+            );
+            return (
+              <li key={n.id} className="border-b last:border-0 hover:bg-accent">
+                {n.link ? (
+                  <Link href={n.link} onClick={() => openItem(n.id, n.read)} className="block rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                    {inner}
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => openItem(n.id, n.read)} className="block w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                    {inner}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
 
   return (
     <div className="relative">
@@ -112,72 +176,28 @@ export function NotificationBell({ initialUnread = 0 }: { initialUnread?: number
         ) : null}
       </button>
 
-      {open ? (
+      {open && isDesk ? (
         <>
           {/* Click-away backdrop. */}
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
           <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg">
             <div className="flex items-center justify-between border-b px-3 py-2">
               <span className="text-sm font-medium">Notifications</span>
-              <button
-                type="button"
-                onClick={markAll}
-                disabled={pending || unread === 0}
-                className="rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 hover:text-foreground hover:underline disabled:opacity-40 disabled:no-underline"
-              >
-                Mark all read
-              </button>
+              {markAllButton}
             </div>
-
-            <div className="max-h-96 overflow-y-auto">
-              {!loaded && pending ? (
-                <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>
-              ) : items.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
-              ) : (
-                <ul>
-                  {items.map((n) => {
-                    const inner = (
-                      <div className="flex gap-2 px-3 py-2.5">
-                        <span
-                          className={cn(
-                            "mt-1.5 size-2 shrink-0 rounded-full",
-                            n.read ? "bg-transparent" : "bg-primary",
-                          )}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className={cn("truncate text-sm", n.read ? "font-normal" : "font-medium")}>
-                              {n.title}
-                            </span>
-                            <span className="shrink-0 text-[0.7rem] text-muted-foreground">{ago(n.createdAtMs)}</span>
-                          </div>
-                          {n.body ? (
-                            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                    return (
-                      <li key={n.id} className="border-b last:border-0 hover:bg-accent">
-                        {n.link ? (
-                          <Link href={n.link} onClick={() => openItem(n.id, n.read)} className="block rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                            {inner}
-                          </Link>
-                        ) : (
-                          <button type="button" onClick={() => openItem(n.id, n.read)} className="block w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                            {inner}
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            <div className="max-h-96 overflow-y-auto">{list}</div>
           </div>
         </>
+      ) : null}
+      {/* Phone / tablet: the shared bottom sheet — swipe down, tap outside or Back
+          closes it (owner, 2026-12-16; docs/responsive-ui-rules.md §5). */}
+      {!isDesk ? (
+        <Dialog open={open} onOpenChange={setOpen} title="Notifications" size="md">
+          <div className="-mx-5 -mt-1">
+            <div className="flex justify-end px-5 pb-1">{markAllButton}</div>
+            {list}
+          </div>
+        </Dialog>
       ) : null}
     </div>
   );

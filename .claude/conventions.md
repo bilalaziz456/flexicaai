@@ -265,7 +265,10 @@ note above it; obvious logic gets none.
   (`core/ui/filter-bar.tsx`): the period stays on the page, the rest go in a Filters
   sheet on touch. **A `DataTable` column may say where it goes on the phone card**
   (`card: primary | secondary | amount | status | hidden`). A `Dialog` sheet closes on the phone's
-  Back (`back-closes.ts`); a hand-made overlay does not. Every Download gets a Share
+  Back (`back-closes.ts`); a hand-made overlay does not. **Every sheet closes when swiped
+  down** (owner, 2026-12-16): `Dialog` by Base UI Drawer, the anchored pop-ups by
+  `SheetHeader` (`core/ui/sheet-header.tsx`) — so a pop-up on touch must render
+  `SheetHeader` first inside its Popup, and never be hand-made. Every Download gets a Share
   beside it on touch for free (`share-pdf.tsx`); a hand-rolled download button does not. A record's main actions go in a `StickyActionBar` (bottom bar on touch); a page of
   separate settings sections goes in a `SectionsView`; something else fixed to the bottom
   clears `--bottom-bar-h` + `--action-bar-h`.
