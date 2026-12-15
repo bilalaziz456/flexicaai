@@ -538,6 +538,17 @@ html {
   background-color: var(--brand-blue);
 }
 
+/* Pull to refresh is the app's own on a phone or tablet (core/ui/pull-to-refresh.tsx,
+   owner 2026-12-16): installed full screen, neither Android nor iOS offers one, so the
+   browser's is switched off in the panels too — the same gesture everywhere, and never
+   two refreshes for one pull. Panels only (.app-root); the public site keeps the
+   browser's. Also stops the iPhone's rubber-band dragging the whole app. */
+@media not all and (min-width: 1280px) and (pointer: fine) {
+  html:has(.app-root) {
+    overscroll-behavior-y: none;
+  }
+}
+
 /* Animated jumps for the marketing site's in-page nav, so clicking "Features" glides
    there instead of teleporting.
 

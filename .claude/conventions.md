@@ -265,7 +265,9 @@ note above it; obvious logic gets none.
   (`core/ui/filter-bar.tsx`): the period stays on the page, the rest go in a Filters
   sheet on touch. **A `DataTable` column may say where it goes on the phone card**
   (`card: primary | secondary | amount | status | hidden`). A `Dialog` sheet closes on the phone's
-  Back (`back-closes.ts`); a hand-made overlay does not. **Every sheet closes when swiped
+  Back (`back-closes.ts`); a hand-made overlay does not. **Pull down to refresh** is the shell's
+  (`core/ui/pull-to-refresh.tsx`, owner 2026-12-16) — never add another per page.
+  **Every sheet closes when swiped
   down** (owner, 2026-12-16): `Dialog` by Base UI Drawer, the anchored pop-ups by
   `SheetHeader` (`core/ui/sheet-header.tsx`) — so a pop-up on touch must render
   `SheetHeader` first inside its Popup, and never be hand-made. Every Download gets a Share

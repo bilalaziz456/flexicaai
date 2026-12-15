@@ -20,6 +20,7 @@ import { appTabsEnabled } from "@/core/ui/app-tabs-store";
 // application knowledge was living in shared UI.
 import { ArrowLeft, ChevronRight, LogOut, UserRound } from "lucide-react";
 import { PageTransition } from "@/core/ui/page-transition";
+import { PullToRefresh } from "@/core/ui/pull-to-refresh";
 import { BottomTabBar, MoreSheet, NavRail, pickTabs } from "@/core/ui/touch-nav";
 import { signOut } from "@/core/auth/actions";
 import { Logo } from "@/core/ui/logo";
@@ -630,6 +631,8 @@ export function PanelShell({
         {/* Moving to another page animates in (page-transition.tsx, screen rules §2). */}
         <PageTransition drillParams={currentItem?.drillParams} viewParams={currentItem?.viewParams}>{children}</PageTransition>
       </main>
+      {/* Pull down to refresh on a phone or tablet, also when installed full screen. */}
+      <PullToRefresh />
       {/* Bottom-centre pill stack: connectivity sits at the very bottom, any
           `bottomPill` (e.g. payment-due notice) stacks directly above it. When one is
           absent the other drops to the bottom. `col-reverse` keeps the connection pill

@@ -90,6 +90,17 @@
    `core/ui/page-transition.tsx` — a new kind of screen switch calls it rather than
    inventing its own motion. A filter, period, search, dialog or sheet is not a screen
    change and does not animate this way.
+6b. **Pull down to refresh, everywhere** (owner, 2026-12-16): on a phone or tablet, at
+   the top of any panel page, pulling down shows "Pull to refresh" → "Release to
+   refresh" and fetches the page's data again in place (`router.refresh()` — what is
+   typed and the filters stay). It is the app's own (`core/ui/pull-to-refresh.tsx`, in
+   `PanelShell`), because installed full screen from Chrome or Safari neither Android
+   nor iOS offers one; the browser's own is switched off in the panels on touch
+   (`overscroll-behavior-y: none`), so it is the same gesture in a tab and installed,
+   and never refreshes twice. It stays out of the way when the page is scrolled down,
+   a sheet or menu is open, the pull starts in a box scrolled down, or the drag is
+   sideways; a box that must never start it takes `data-no-pull-refresh`. Off on a
+   computer.
 7. **The system Back works.** Android back / iOS swipe-back closes the open sheet first,
    then goes back a screen. Opening a sheet pushes a history entry for this reason.
 8. **No browser-isms.** No text selection on controls, no long-press image menu on icons,
