@@ -175,6 +175,12 @@ export function PanelShell({
     .map((n) => (isGroup(n) ? { ...n, items: n.items.filter(visible) } : n))
     .filter((n) => (isGroup(n) ? n.items.length > 0 : visible(n)));
 
+  // The More sheet's Settings row: shown when the settings page is in this person's
+  // menu, or the panel's menu never lists it (the clinic's /account-style pages).
+  const listsHref = (list: NavNode[], href: string) =>
+    list.some((n) => (isGroup(n) ? n.items.some((i) => i.href === href) : n.href === href));
+  const showSettings = listsHref(visibleNodes, accountHref) || !listsHref(nodes, accountHref);
+
   // Keyboard shortcuts from the SAME filtered list, so Alt+I does nothing for someone
   // whose menu has no Invoices.
   const navShortcuts: NavShortcut[] = visibleNodes
@@ -461,6 +467,7 @@ export function PanelShell({
         tabs={touchTabs}
         isActive={isActive}
         accountHref={accountHref}
+        showSettings={showSettings}
         userName={userName}
         identityLabel={identityLabel}
         avatar={<SelfAvatar key={avatarVersion} version={avatarVersion} initials={userInitials} className="size-8" />}

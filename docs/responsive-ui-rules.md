@@ -149,7 +149,9 @@ artifact (every clinic screen, phone and tablet, iPhone and Android, with its sh
   - Doctor: Today · Clinical notes · Patients · Schedule · More
   - Clinic admin: Dashboard · Appointments · Patients · Reports · More
 - **More** opens a full-height sheet with the rest of the menu (grouped like the web
-  sidebar), the person's **Account settings** and **Sign out**.
+  sidebar), then a labelled **Settings** row (⚙ Settings, the person's picture and name, ›; it is
+  the clinic's Settings page or the company panel's Account settings, shown only to someone who
+  may open it and never repeated as a tile above) and **Sign out** (owner, 2026-12-16).
 - What moves OFF the mobile top bar into More: sign out, the app-tabs strip (open tabs
   are a desktop idea and are hidden on mobile), the avatar.
 - **Search** is an icon that opens a full-screen search sheet with the keyboard up.

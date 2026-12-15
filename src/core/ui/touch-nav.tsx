@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Menu, Settings } from "lucide-react";
+import { ChevronRight, LogOut, Menu, Settings } from "lucide-react";
 import { signOut } from "@/core/auth/actions";
 import { Dialog } from "@/core/ui/dialog";
 import { cn } from "@/core/lib/utils";
@@ -163,6 +163,7 @@ export function MoreSheet({
   tabs,
   isActive,
   accountHref,
+  showSettings,
   userName,
   identityLabel,
   avatar,
@@ -173,12 +174,16 @@ export function MoreSheet({
   tabs: NavItem[];
   isActive: (i: NavItem) => boolean;
   accountHref: string;
+  /** False when the person may not open the settings page (the shell decides). */
+  showSettings: boolean;
   userName: string;
   identityLabel: string;
   avatar: React.ReactNode;
 }) {
   const inTabs = (i: NavItem) => tabs.some((t) => t.href === i.href);
-  const loose = nodes.filter((n): n is NavItem => !isNavGroup(n) && !inTabs(n));
+  // Settings is its own labelled row at the bottom (Screens artifact, "More, as a
+  // sheet"; owner, 2026-12-16) rather than a tile, so it is taken out of the grid.
+  const loose = nodes.filter((n): n is NavItem => !isNavGroup(n) && !inTabs(n) && n.href !== accountHref);
   const groups = nodes
     .filter(isNavGroup)
     .map((g) => ({ ...g, items: g.items.filter((i) => !inTabs(i) && i.href !== accountHref) }))
@@ -196,12 +201,22 @@ export function MoreSheet({
           </section>
         ))}
         <div className="flex flex-col divide-y divide-border/70 rounded-2xl border border-border/70 well">
-          <Link href={accountHref} onClick={close} className="flex min-h-14 items-center gap-3 px-4 text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
-            {avatar}
-            <span className="min-w-0 flex-1 truncate">{userName}</span>
-            <Settings className="size-5 text-muted-foreground" aria-hidden="true" />
-            <span className="sr-only">Settings</span>
-          </Link>
+          {showSettings ? (
+            <Link
+              href={accountHref}
+              onClick={close}
+              aria-current={isActive({ href: accountHref, label: "Settings", Icon: Settings }) ? "page" : undefined}
+              className="flex min-h-14 items-center gap-3 px-4 text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              <Settings className="size-5 text-primary-text" aria-hidden="true" />
+              <span className="flex-1">Settings</span>
+              <span className="flex min-w-0 items-center gap-2 text-sm font-normal text-muted-foreground">
+                {avatar}
+                <span className="max-w-[9rem] truncate">{userName}</span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          ) : null}
           <form action={signOut}>
             <button type="submit" className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[0.9375rem] font-semibold text-destructive-text outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
               <LogOut className="size-5" aria-hidden="true" />
