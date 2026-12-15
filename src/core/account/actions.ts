@@ -20,6 +20,7 @@
  */
 
 
+import { forgetOtherTrustedDevices } from "@/core/auth/trusted-device";
 import { toE164, PHONE_ERROR } from "@/core/lib/phone";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -257,6 +258,8 @@ export async function signOutOtherDevices(
   }
 
   const ended = await revokeOtherSessions(user.id);
+  // Other browsers remembered at the authenticator step will be asked for the code again.
+  await forgetOtherTrustedDevices(user.id);
 
   await logActivity({
     action: "update",

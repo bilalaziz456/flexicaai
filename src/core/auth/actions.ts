@@ -13,6 +13,7 @@ import { revalidatePath } from "next/cache";
 import { createSession, destroySession, getSession, revokeOtherSessions, setSessionImpersonation } from "@/core/auth/session";
 import { hashPassword, verifyPassword } from "@/core/auth/password";
 import { consumeBackupCode, verifyTotp } from "@/core/auth/totp";
+import { forgetTrustedDevices, isTrustedDevice, rememberThisDevice } from "@/core/auth/trusted-device";
 import { loginByIp, loginByUser, retryAfterLabel } from "@/core/security/rate-limit";
 import { requireUser } from "@/core/auth/user";
 import { logActivityAs } from "@/core/audit/log";
@@ -109,7 +110,9 @@ export async function signIn(
   // nothing on its own (no separate session/cookie needed). TOTP failures DO count
   // toward the brute-force gate (the username counter isn't reset until 2FA also
   // passes), throttling code-guessing.
-  if (user.totpEnabled && user.totpSecret) {
+  // A browser remembered at an earlier code step skips the code (owner, 2026-12-16) —
+  // never the password, which was verified above.
+  if (user.totpEnabled && user.totpSecret && !(await isTrustedDevice(user.id))) {
     const totp = (formData.get("totp") as string | null)?.trim() ?? "";
     if (!totp) {
       return {
@@ -133,6 +136,7 @@ export async function signIn(
       countFailure();
       return { totpRequired: true, error: "Invalid authentication code." };
     }
+    if (formData.get("remember") === "1") await rememberThisDevice(user.id);
   }
 
   // Correct credentials (and 2FA, if enabled) — clear the failure count.
@@ -197,8 +201,10 @@ export async function changePassword(
     .update(users)
     .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
     .where(eq(users.id, user.id));
-  // A new password ends every OTHER signed-in device; this one stays signed in.
+  // A new password ends every OTHER signed-in device (this one stays signed in) and
+  // forgets every remembered device, so the next sign-in elsewhere asks for the code.
   await revokeOtherSessions(user.id);
+  await forgetTrustedDevices(user.id);
 
   redirect(ROLE_HOME_ROUTE[user.role]);
 }

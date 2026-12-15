@@ -9,7 +9,7 @@
  *
  * Sets a temporary password (printed once, here), makes them choose their own at
  * sign-in, signs them out everywhere, closes any waiting request, and writes the
- * activity log. Touches nothing else — not 2FA, not permissions.
+ * activity log. Forgets remembered devices too. Touches nothing else — not 2FA, not permissions.
  *
  * Standalone (like `db:seed`): own pool, reads .env.local, no "server-only" imports.
  */
@@ -19,7 +19,7 @@ import { randomInt } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { activityLogs, passwordResetRequests, sessions, users } from "../src/core/db/schema";
+import { activityLogs, passwordResetRequests, sessions, trustedDevices, users } from "../src/core/db/schema";
 import { suggestTemporaryPassword } from "../src/core/auth/reset-request-rules";
 
 config({ path: process.env.APP_ENV ?? ".env.local" });
@@ -46,6 +46,7 @@ async function main() {
         .set({ passwordHash, mustChangePassword: true, updatedAt: new Date() })
         .where(eq(users.id, user.id));
       await tx.delete(sessions).where(eq(sessions.userId, user.id));
+      await tx.delete(trustedDevices).where(eq(trustedDevices.userId, user.id));
       await tx
         .update(passwordResetRequests)
         .set({ resolvedAt: new Date(), resolution: "reset" })

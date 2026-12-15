@@ -252,6 +252,17 @@ unresolved and asked within 7 days (`isOpenRequest`). Partial unique
 `core/auth/reset-requests.ts` (`unscoped` for the company panel's cross-clinic list;
 the clinic's lists filter `clinic_id`).
 
+### `trusted_devices` — "Remember this device" at sign-in (`0176`)
+Owner, 2026-12-16: a browser that passed the authenticator code once, with the tick,
+skips the code (never the password) at later sign-ins. `id`, `user_id` → users
+(`cascade`), `token_hash` (**unique**; SHA-256 of the opaque `flx_td` cookie token),
+`label` ("Chrome on Windows", from the user agent, display only), `created_at`,
+`last_used_at`. **No expiry** (owner's call); the cookie is renewed on each use
+because browsers cap a cookie at ~400 days. Rows are DELETED (like `sessions`) on
+Forget / Forget all (Security), a password change or reset, "Sign out other devices"
+(all but this browser), a new or removed authenticator, and a team member's
+suspend / deactivate / delete. `core/auth/trusted-device.ts`. Index `user_id`.
+
 ### `patients` — shared across specialties
 `id`, `clinic_id` → clinics (`cascade`), `full_name`, `phone` (WhatsApp number,
 primary contact), `email`, `date_of_birth`, `gender`, `address`, `notes`,

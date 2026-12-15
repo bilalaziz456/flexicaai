@@ -4,6 +4,7 @@ import { requireRole } from "@/core/auth/user";
 import { verifyCurrentUserPassword } from "@/core/auth/reauth";
 import { consumeBackupCode, generateBackupCodes } from "@/core/auth/totp";
 import { canManageTeam } from "@/core/auth/admin-permissions";
+import { forgetTrustedDevice, forgetTrustedDevices } from "@/core/auth/trusted-device";
 import { logActivity } from "@/core/audit/log";
 import { revalidatePath } from "next/cache";
 import { setSessionIdleMinutes } from "@/core/admin/company-settings";
@@ -109,4 +110,22 @@ export async function saveSessionIdle(
   });
   revalidatePath("/admin/security");
   return { saved: true };
+}
+
+/** Forget one remembered device (it will be asked for the code at its next sign-in). */
+export async function forgetDevice(deviceId: string): Promise<void> {
+  const user = await requireRole("super_admin");
+  if (await forgetTrustedDevice(user.id, deviceId)) {
+    await logActivity({ action: "update", entity: "session", summary: `${user.username} forgot a remembered device` });
+  }
+  revalidatePath("/admin/security");
+}
+
+export async function forgetAllDevices(): Promise<void> {
+  const user = await requireRole("super_admin");
+  const n = await forgetTrustedDevices(user.id);
+  if (n > 0) {
+    await logActivity({ action: "update", entity: "session", summary: `${user.username} forgot ${n} remembered devices` });
+  }
+  revalidatePath("/admin/security");
 }

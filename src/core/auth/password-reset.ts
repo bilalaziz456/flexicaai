@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetTrustedDevices } from "@/core/auth/trusted-device";
 import { createHash, randomBytes } from "crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/core/db";
@@ -85,6 +86,7 @@ export async function consumeResetToken(
       .where(and(eq(passwordResetTokens.userId, row.userId), isNull(passwordResetTokens.usedAt)));
     // A reset implies possible compromise → drop all sessions; they must log in fresh.
     await tx.delete(sessions).where(eq(sessions.userId, row.userId));
+    await forgetTrustedDevices(row.userId, tx);
     return { ok: true, userId: row.userId };
   });
 }

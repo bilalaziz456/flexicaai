@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/core/ui/checkbox";
 import { ActionForm } from "@/core/ui/action-form";
 import { useActionState, useState } from "react";
 import Link from "next/link";
@@ -102,6 +103,17 @@ export function LoginForm({
               <p className="text-xs text-muted-foreground">
                 Lost your device? Enter one of your backup codes instead.
               </p>
+              {/* Skips the CODE here from now on, never the password (owner, 2026-12-16).
+                  Not ticked by default: a shared reception computer should not be remembered. */}
+              <label className="flex min-h-11 items-center gap-3 pt-1 text-sm">
+                <Checkbox name="remember" value="1" />
+                <span>
+                  Remember this device
+                  <span className="block text-xs text-muted-foreground">
+                    Don&apos;t ask for a code on this device again. Only on your own computer or phone.
+                  </span>
+                </span>
+              </label>
             </div>
           ) : null}
 

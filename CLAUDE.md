@@ -559,7 +559,11 @@ are in `.env.example`.
   **owner and full admins** reset with their **authenticator app** or a backup code
   instead — so it is REQUIRED for them (`must_set_up_authenticator` →
   `/setup-authenticator`, QR code, backup codes; cannot be turned off, only moved to a
-  new phone). Last resort on the server: `npm run user:reset-password -- <username>`.
+  new phone). **"Remember this device"** (owner, 2026-12-16, `0176` `trusted_devices`): a
+  tick on the code step skips the CODE (never the password) on that browser from then on,
+  with no expiry; forgotten on Security → Remembered devices, by a password change or
+  reset, "Sign out other devices" (keeps this one) or a new authenticator
+  (`core/auth/trusted-device.ts`). Last resort on the server: `npm run user:reset-password -- <username>`.
   `core/auth/reset-request-rules.ts` (pure), `reset-requests.ts`, `authenticator-reset.ts`,
   `scripts/test-reset-requests.ts`. Keep the server clock synced.
 - **Doctor leave / vacation** — `doctor_leaves` table. Setting leave cancels the

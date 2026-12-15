@@ -1445,6 +1445,11 @@ resort:** `npm run user:reset-password -- <username>` on the server (SSH only).
 *Consequences.* The server clock must stay synced (`timedatectl`) or codes fail.
 Existing full admins are sent to set up the authenticator at their next page load after
 deploy. Changing your own password now signs out your other devices.
+*Amended 2026-12-16 (owner):* the code at sign-in can be skipped on a remembered browser
+("Remember this device", `trusted_devices`, `0176`) — never the password, and with no
+expiry; a password change or reset, "Sign out other devices" and a new authenticator
+forget them, and Security lists them with Forget. The code is still the only way to a
+password RESET.
 
 ## 6. Deltas — where the code is not yet the architecture
 

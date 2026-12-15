@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetTrustedDevices } from "@/core/auth/trusted-device";
 import { and, asc, count, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/core/db";
 import { clinics, sessions, users } from "@/core/db/schema";
@@ -95,6 +96,7 @@ export async function suspendTeamMember(userId: string): Promise<void> {
       .set({ isActive: false, deactivatedAt: null, updatedAt: new Date() })
       .where(eq(users.id, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await forgetTrustedDevices(userId, tx);
   });
 }
 
@@ -112,6 +114,7 @@ export async function deactivateTeamMember(userId: string): Promise<void> {
       .set({ isActive: false, deactivatedAt: new Date(), updatedAt: new Date() })
       .where(eq(users.id, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await forgetTrustedDevices(userId, tx);
     await tx
       .update(clinics)
       .set(accountManagerFields(null))
@@ -149,6 +152,7 @@ export async function resetTeamMemberPassword(userId: string, passwordHash: stri
       .set({ passwordHash, mustChangePassword: true, updatedAt: new Date() })
       .where(and(eq(users.id, userId), eq(users.role, "super_admin")));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await forgetTrustedDevices(userId, tx);
   });
 }
 
@@ -206,6 +210,7 @@ export async function softDeleteTeamMember(userId: string, actorId: string): Pro
   await db.transaction(async (tx) => {
     await tx.update(users).set(softDeleteValues(actorId, deleteGroup)).where(eq(users.id, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await forgetTrustedDevices(userId, tx);
     await tx
       .update(clinics)
       .set(accountManagerFields(null))

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { forgetTrustedDevices } from "@/core/auth/trusted-device";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/core/db";
 import { users } from "@/core/db/schema";
@@ -183,6 +184,8 @@ export async function enableMyTotp(
     .update(users)
     .set({ totpSecret: secret, totpEnabled: true, totpBackup: backupHashes, totpLastStep: null, updatedAt: new Date() })
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)));
+  // A new authenticator (a new phone) starts over: every device asks for the code again.
+  await forgetTrustedDevices(userId);
 }
 
 export async function disableMyTotp(userId: string): Promise<void> {
@@ -190,6 +193,7 @@ export async function disableMyTotp(userId: string): Promise<void> {
     .update(users)
     .set({ totpSecret: null, totpEnabled: false, totpBackup: null, updatedAt: new Date() })
     .where(and(eq(users.id, userId), notDeleted(users.deletedAt)));
+  await forgetTrustedDevices(userId);
 }
 
 export async function setMyBackupCodes(userId: string, backupHashes: string[]): Promise<void> {

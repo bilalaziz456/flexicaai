@@ -1233,6 +1233,13 @@
       "when": 1797198483888,
       "tag": "0175_password_reset_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797365642407,
+      "tag": "0176_trusted_devices",
+      "breakpoints": true
     }
   ]
 }

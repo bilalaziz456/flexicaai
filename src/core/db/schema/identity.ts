@@ -628,6 +628,34 @@ export const sessions = pgTable(
 );
 
 /**
+ * `trusted_devices` — "Remember this device" at the authenticator step of sign-in
+ * (owner, 2026-12-16): a browser that passed the code once is not asked again. The
+ * PASSWORD is still asked every time; only the code is skipped. No expiry by the
+ * owner's choice — it ends when the person forgets it on Security, changes or resets
+ * their password, signs out other devices, or sets the authenticator up again.
+ * Keyed by user like `sessions` (no clinic_id, not soft-deleted): the SHA-256 of an
+ * opaque cookie token. `core/auth/trusted-device.ts`.
+ */
+export const trustedDevices = pgTable(
+  "trusted_devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    /** "Chrome on Windows" — from the browser's user agent, for the list on Security. */
+    label: text("label").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("trusted_devices_token_hash_unique").on(table.tokenHash),
+    index("trusted_devices_user_id_idx").on(table.userId),
+  ],
+);
+
+/**
  * `password_reset_tokens` — self-service password reset. Follows the `sessions` pattern
  * (keyed by user; no clinic_id, not soft-deleted): store the SHA-256 of an opaque token,
  * single-use (`used_at`), short expiry. Consuming one revokes the user's sessions.

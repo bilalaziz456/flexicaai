@@ -3,6 +3,7 @@ import { canManageTeam } from "@/core/auth/admin-permissions";
 import { getMyTotpState } from "@/core/users/profile";
 import { SecurityPanel } from "./security-panel";
 import { SessionPolicy } from "./session-policy";
+import { TrustedDevicesCard } from "./trusted-devices-card";
 import { getSessionIdleMinutes } from "@/core/admin/company-settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/card";
 
@@ -25,10 +26,12 @@ export default async function SecurityPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Account security</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Two-factor authentication protects the super-admin panel. Once enabled, sign-in
-          asks for a 6-digit code from your authenticator app.
+          asks for a 6-digit code from your authenticator app — once per device, if you tick
+          &ldquo;Remember this device&rdquo;.
         </p>
       </header>
       <SecurityPanel enabled={enabled} backupCount={backupCount} required={canManageTeam(user)} />
+      {enabled ? <TrustedDevicesCard userId={user.id} /> : null}
 
       <Card>
         <CardHeader>

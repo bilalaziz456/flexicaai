@@ -11,6 +11,7 @@ import {
 } from "../src/core/auth/reset-request-rules";
 import { generateTotpSecret, totpStepFor } from "../src/core/auth/totp";
 import { createHmac } from "node:crypto";
+import { deviceLabel } from "../src/core/auth/device-label";
 
 let failed = 0;
 const check = (name: string, got: unknown, want: unknown) => {
@@ -84,6 +85,13 @@ check("this step's code", totpStepFor(secret, codeAt(secret, step), 1, t), step)
 check("the previous step's code still works (clock drift)", totpStepFor(secret, codeAt(secret, step - 1), 1, t), step - 1);
 check("a code two steps old does not", totpStepFor(secret, codeAt(secret, step - 2), 1, t), null);
 check("letters are refused", totpStepFor(secret, "abcdef", 1, t), null);
+
+console.log("Remembered device label");
+check("Chrome on Windows", deviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"), "Chrome on Windows");
+check("Edge on Windows", deviceLabel("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0"), "Edge on Windows");
+check("Safari on iPhone", deviceLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"), "Safari on iPhone");
+check("Chrome on Android", deviceLabel("Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"), "Chrome on Android");
+check("no user agent", deviceLabel(null), "A browser");
 
 console.log(failed ? `${failed} check(s) FAILED.` : "All checks passed.");
 process.exit(failed ? 1 : 0);
